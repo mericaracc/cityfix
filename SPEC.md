@@ -172,7 +172,15 @@ User accounts, email notifications, browser geolocation ("use my location"), cit
   plus a keyboard-operable button "Place pin at map centre" and "Remove pin". Shows the
   chosen coordinates as text. Map container has an accessible label and a visible hint
   explaining that the pin is optional.
-- **Browse map view:** one marker per issue with coordinates, marker colour by status AND a
+- **Map visible to everyone (v2.1):** the map is no longer hidden behind a toggle.
+  - Home page: a large "Reports across Sarajevo" map right below the hero, showing every
+    report with a pin (same markers/popups/legend as Browse), with a link "Browse all reports".
+  - Browse `/issues`: the map is shown above the results list on every visit (no toggle;
+    remove `view=` from the URL logic). It shows the currently filtered reports. A
+    "Skip map, go to the list" link sits before the map for keyboard and screen-reader users.
+  - Desktop height ~420px, mobile ~300px. Map still loads lazily inside its section and
+    the rest of the page works if tiles fail to load.
+- **Browse map (markers):** one marker per issue with coordinates, marker colour by status AND a
   category icon/letter (not colour alone), popup with title, status text, and a link to the
   detail page. A text line says how many filtered issues have no pin and are only in the list.
 - **Issue detail:** small non-interactive map with the pin when location exists.

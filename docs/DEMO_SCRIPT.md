@@ -25,6 +25,23 @@ CF-JH3T28, district Centar, reported by Emir, is exactly her problem; we will sh
 **Why it matters (about 30 s).** Pick two or three of these (sources checked December 2026; full
 citations in the "Sources" section at the end of this file):
 
+**Sarajevo first** (lead with these, then add one global figure):
+
+- **S1. About 1 in 7 people in our canton.** "UNDP estimates that around 60,000 people with
+  disabilities live in Sarajevo Canton" [5], in a canton of 413,593 people at the 2013 census [6],
+  roughly 14%. (UNDP calls it an estimate; it is not a census count.)
+- **S2. The canton is already building ramps.** UNDP reports that Sarajevo Canton has been
+  removing physical barriers since 2019, mainly by building access ramps [5]. CityFix shows where
+  the next ramp is needed and lets residents follow it until it is built.
+- **S3. Rubbish is a national problem.** The European Environment Agency counts more than 1,400
+  illegal dumpsites in Bosnia and Herzegovina [7] (country-wide; no cantonal count was found).
+- **S4. The canton wants exactly this.** In September 2026 Sarajevo Canton's inspection
+  administration announced it is preparing a digital complaints centre where citizens follow each
+  report with a system-issued code [8]. CityFix is a working prototype of that idea, open to
+  everyone and on a map.
+
+**Global evidence:**
+
 1. **Accessibility affects 1 in 6 people.** "The WHO estimates that 1.3 billion people, about 16%
    of the world's population, live with a significant disability." [1]
 2. **Feedback makes people report again.** "A study of almost 400,000 FixMyStreet users in the UK
@@ -50,7 +67,8 @@ Express on the server; data in a JSON file; Leaflet with OpenStreetMap for the m
 API tests.
 
 **Hand-over:** open the home page (http://localhost:5180). Point at the three live numbers in
-"Sarajevo so far": **18 problems reported, 4 being fixed now, 33% already resolved.**
+"Sarajevo so far": **18 problems reported, 4 being fixed now, 33% already resolved.** Scroll a
+little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded reports have none).
 "B will show you what a resident does."
 
 ---
@@ -83,20 +101,21 @@ API tests.
    clipboard."). Say: "This code is all Amra needs. It is also saved under My reports in this
    browser." **Write the code down or keep it in the clipboard** for Speaker C.
 
-### Step 3: Browse, filter and the map view (about 50 s)
-6. Click **Browse reports** in the header. 19 reports (18 seeded plus ours).
+### Step 3: Browse, filter and the map (about 50 s)
+6. Click **Browse reports** in the header. 19 reports (18 seeded plus ours); the map sits above
+   the list.
 7. Category: **Accessibility** → 5 reports. Status: **Open** → 3 reports (ours and two seeded
    ones).
 8. Point at the address bar: `?category=accessibility&status=open`. "Filters live in the URL, so
    you can bookmark or share a filtered list." Optional: sort by **Most supported**. (District **Centar**
    alone, with no other filter, shows 5 reports.)
-9. **Map moment:** click **Map** in the List / Map toggle (the URL gets `&view=map`). Three
-   markers appear in Sarajevo, one per report, with the text "Every report found has a map pin."
+9. **Map moment:** the map above the list now shows three markers, one per filtered report, with
+   the text "Every report has a map pin."
    Point at the legend: colour is the status, the letter is the category (A = Accessibility), so it
    never depends on colour alone. Click our marker: the popup shows the title, the status and a
    "View details" link. Optional: **Clear filters** shows all 19 reports with the line "3 of 19
-   reports found have no map pin and are only in the list view" and a **Show the list** button,
-   which proves the list is the accessible alternative. Switch back to **List**.
+   reports have no map pin and are only in the list". Press Tab from the filters to show the
+   **Skip map, go to the list** link: the list is the accessible alternative.
 10. Optional: type `ramp` in Search and press **Apply search** → 3 reports with the two filters
     still on (4 with no filters, because the search also matches the resolved Vogošća health
     centre report).
@@ -173,15 +192,15 @@ we are happy to take questions."
 **The day before**
 - [ ] Rehearse the full script twice with a stopwatch; each speaker knows the hand-over lines.
 - [ ] Record a backup screen video of the full click path, and take screenshots of each step
-      (home, report form with pin, success ticket, filtered list, Browse map view, detail with map and timeline, admin row, track result,
+      (home, report form with pin, success ticket, filtered list, home map, Browse map, detail with map and timeline, admin row, track result,
       dashboard). Keep them on the presenting laptop, not only in the cloud.
-- [ ] **Map tiles need internet. Have the List view and screenshots as backup:** screenshot the
-      report-page map with a pin, the Browse map view (filtered and unfiltered) and the detail
-      map. If the tiles do not load, the map area is grey; say so, switch to the **List** view and
+- [ ] **Map tiles need internet. Have the list and screenshots as backup:** screenshot the
+      home map, the report-page map with a pin, the Browse map (filtered and unfiltered) and the detail
+      map. If the tiles do not load, the map area is grey; say so, use the list below the map and
       continue with screenshots for the map moments.
 - [ ] Prepare the demo photo file (JPG/PNG/WebP, under 3 MB, no faces or number plates) in an
       easy-to-find folder, and the report text in a note for pasting.
-- [ ] Re-open the four source links once and check the numbers on your slides match them.
+- [ ] Re-open every source link once (especially [5] UNDP and [7] EEA) and check the numbers on your slides match them.
 
 **30 minutes before**
 - [ ] `node -v` shows 22 or newer.
@@ -194,7 +213,7 @@ we are happy to take questions."
       reseeding does not clear the browser, so a rehearsal vote (`cityfix.upvoted`), old "My
       reports" (`cityfix.myReports`) and a saved admin token would otherwise still be there.
       (DevTools → Application → Storage → Clear site data.)
-- [ ] `npm run dev`, then open http://localhost:5180 and check the home page shows 18 / 4 / 33%, and that the Browse map view shows map tiles.
+- [ ] `npm run dev`, then open http://localhost:5180 and check the home page shows 18 / 4 / 33%, and that the home and Browse maps show map tiles.
 - [ ] Browser zoom set so the back row can read it (about 125 to 150%); close unrelated tabs,
       turn off notifications and do-not-disturb on.
 
@@ -228,3 +247,15 @@ we are happy to take questions."
 4. Chalfin, A., Hansen, B., Lerner, J. & Parker, L. (2022). "Reducing Crime Through Environmental
    Design: Evidence from a Randomized Experiment of Street Lighting in New York City." *Journal of
    Quantitative Criminology*, 38(1), 127–157. Working paper: <https://www.nber.org/papers/w25798>
+5. UNDP Bosnia and Herzegovina, "Providing better conditions for people with disabilities":
+   <https://www.undp.org/bosnia-herzegovina/stories/providing-better-conditions-people-disabilities>
+   (The page blocks automated reading; the 60,000 figure and the "since 2019, mainly ramps" point
+   were seen in search results only. Open the page in a browser and confirm before the talk.)
+6. Sarajevo Canton population, 2013 census (413,593): Institute for Development Planning of
+   Sarajevo Canton, demographic analysis by municipality:
+   <https://zpr.ks.gov.ba/sites/zpr.ks.gov.ba/files/2024-11/demografska_analiza_ks_po_opcinama_13-23.pdf>
+7. European Environment Agency, *Municipal waste management — Bosnia and Herzegovina*:
+   <https://www.eea.europa.eu/themes/waste/waste-management/municipal-waste-management-country/bosnia-and-herzegovina-municipal-waste>
+   (Other sources give 1,000–2,300; the exact number is disputed. Say "more than a thousand".)
+8. Paragraf.ba news, 3 September 2026, on the Sarajevo Canton inspection administration's planned
+   digital complaints centre: <https://www.paragraf.ba/dnevne-vijesti/03092026/03092026-vijest5.html>

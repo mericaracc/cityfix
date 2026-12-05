@@ -32,9 +32,9 @@ Because the app is about accessibility, the app itself is built to be accessible
 
 | Page | Path | What it does |
 |---|---|---|
-| Home | `/` | Mission, three live numbers from `/api/stats`, "How it works", category shortcuts |
+| Home | `/` | Mission, three live numbers from `/api/stats`, a **"Reports across Sarajevo" map** of every report with a pin (with legend and a "Browse all reports" link), "How it works", category shortcuts |
 | Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). Shows a tracking code on success and saves it under "My reports" |
-| Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared. A **List / Map toggle** (`?view=map`) shows one marker per report with a pin: colour = status, letter = category, popup links to the report. A line says how many results have no pin |
+| Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared. A **map above the list** (always visible, with a "Skip map, go to the list" link before it) shows one marker per filtered report with a pin: colour = status, letter = category, popup links to the report. A line says how many results have no pin |
 | Issue detail | `/issues/:id` | Photo or category icon, facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
 | Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
 | Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts (shown by district name) |
@@ -57,8 +57,8 @@ Because the app is about accessibility, the app itself is built to be accessible
 - Images have alt text; decorative SVG icons are `aria-hidden`.
 - Dashboard bars are hidden from screen readers; the numbers are written out as text.
 - Respects `prefers-reduced-motion`; sizes use `rem`, so browser text zoom scales the UI.
-- Maps are never the only way in: the pin is optional, the list view is the default and shows every
-  report, the map has an accessible name, markers show status as colour **and** a category letter
+- Maps are never the only way in: the pin is optional, the Browse list shows every report (a skip link
+  jumps past the map to it), the map has an accessible name, markers show status as colour **and** a category letter
   and have a text `title`, a legend explains them in words, and keyboard users can place a pin with
   a button instead of clicking.
 - Responsive down to 360 px; the wide admin table scrolls sideways and is keyboard-scrollable.
@@ -262,7 +262,7 @@ app from one port.
 - **No user accounts.** Reporting is anonymous on purpose (low barrier). "My reports" lives in the
   browser's `localStorage`, so it does not follow the user to another device.
 - **Maps need internet.** The map pictures (tiles) are loaded from OpenStreetMap, so offline the
-  map area stays grey. Everything else still works, and the List view shows every report.
+  map area stays grey. Everything else still works, and the Browse list shows every report.
   The pin is optional on purpose: a keyboard or screen-reader user can always report with
   district and address alone, and reports without a pin appear only in the list. There is no
   automatic geolocation (GPS) and no address-to-coordinates search; the pin is placed by hand.

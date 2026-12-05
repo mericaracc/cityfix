@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
-import { getStats } from '../api.js';
+import { getIssues, getStats } from '../api.js';
 import { CATEGORIES } from '../constants.js';
 import { formatPercent } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
+import ErrorMessage from '../components/ErrorMessage.jsx';
 import { CategoryIcon } from '../components/Icons.jsx';
+import IssuesMap from '../components/IssuesMap.jsx';
+import LoadingMessage from '../components/LoadingMessage.jsx';
 
 const STEPS = [
   {
@@ -45,6 +48,15 @@ function CityNumbers() {
   );
 }
 
+// Every report on one map, so visitors see the city at a glance.
+function ReportsMap() {
+  const { data: issues, error, loading, reload } = useFetch(() => getIssues(), []);
+
+  if (loading) return <LoadingMessage>Loading the map of reports…</LoadingMessage>;
+  if (error) return <ErrorMessage error={error} onRetry={reload} />;
+  return <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />;
+}
+
 export default function HomePage() {
   useDocumentTitle('Report and track city problems');
 
@@ -78,6 +90,18 @@ export default function HomePage() {
             <CityNumbers />
           </section>
         </div>
+      </section>
+
+      <section aria-labelledby="map-heading" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="map-heading" className="text-2xl font-extrabold tracking-tight text-harbor sm:text-3xl">
+            Reports across Sarajevo
+          </h2>
+          <Link to="/issues" className="font-semibold text-teal-800 underline underline-offset-4">
+            Browse all reports
+          </Link>
+        </div>
+        <ReportsMap />
       </section>
 
       <section aria-labelledby="how-heading" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
