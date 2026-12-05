@@ -112,7 +112,7 @@ cityfix/
 │   ├── package.json
 │   ├── .env.example          # PORT=4000, ADMIN_TOKEN=change-me
 │   ├── data/seed.json        # 18 demo issues (committed); db.json is created from it
-│   ├── scripts/seed.js       # copies seed.json over db.json
+│   ├── scripts/seed.js       # resets db.json from seed.json (dates shifted to today)
 │   ├── uploads/              # uploaded photos (git-ignored except .gitkeep)
 │   ├── src/
 │   │   ├── index.js          # starts the server

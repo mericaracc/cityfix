@@ -131,7 +131,8 @@ relative to the project root. When in doubt, open the file: the comments explain
   `parseStatusChange`, `parseListQuery`. Each trims strings, collects *all* errors, throws once,
   and returns cleaned values.
 - `src/store.js`: the only module that touches `db.json`. `readIssues`, `updateIssues` (promise
-  queue), `resetToSeed`.
+  queue), `resetToSeed` (writes the seed with dates shifted by `shiftSeedDates` so the newest
+  event is two hours ago: one offset for every date, so the order and gaps stay the same).
 - `src/photos.js`: multer configuration (`uploadPhoto`), `savePhoto`, `deletePhoto`.
 - `src/trackingCode.js`: generates `CF-` + 6 random characters from A–Z0–9 with
   `crypto.randomInt`, repeating until the code is unused.
@@ -147,7 +148,7 @@ relative to the project root. When in doubt, open the file: the comments explain
   otherwise with the stack logged only on the server).
 - `data/seed.json`: 18 realistic demo issues across all categories, statuses and six districts.
 - `data/db.json`: the live database (git-ignored, created from the seed).
-- `scripts/seed.js`: calls `resetToSeed()` (copy seed over db). Uses top-level `await` (allowed
+- `scripts/seed.js`: calls `resetToSeed()` (seed with dates moved up to today, written over db). Uses top-level `await` (allowed
   in ES modules).
 - `uploads/.gitkeep`: keeps the empty folder in git.
 - `test/helpers.js`: `setupTestServer()` creates a temp folder, sets `DB_FILE`, `UPLOADS_DIR`,

@@ -1,4 +1,4 @@
-// Resets the database to the demo data: copies data/seed.json over data/db.json.
+// Resets the database to the demo data in data/seed.json, with dates moved up to today.
 import { DB_FILE } from '../src/config.js';
 import { resetToSeed } from '../src/store.js';
 

@@ -1,11 +1,38 @@
-import { copyFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DB_FILE, SEED_FILE } from './config.js';
 
-/** Overwrites the database with the demo data from seed.json. */
+const HOUR = 60 * 60 * 1000;
+
+/** Every date inside one issue: created, updated, each history step and each comment. */
+function datesOf(issue) {
+  return [issue.createdAt, issue.updatedAt, ...issue.history.map((h) => h.at), ...issue.comments.map((c) => c.at)];
+}
+
+/**
+ * Moves every date in the seed data forward by the same amount, so the newest
+ * event happened two hours ago. The demo then always looks recent
+ * ("3 days ago" instead of "5 weeks ago") while the order of events stays the same.
+ */
+export function shiftSeedDates(issues, now = Date.now()) {
+  const newest = Math.max(...issues.flatMap(datesOf).map((date) => Date.parse(date)));
+  const offset = now - 2 * HOUR - newest;
+  const shift = (date) => new Date(Date.parse(date) + offset).toISOString();
+
+  return issues.map((issue) => ({
+    ...issue,
+    createdAt: shift(issue.createdAt),
+    updatedAt: shift(issue.updatedAt),
+    history: issue.history.map((step) => ({ ...step, at: shift(step.at) })),
+    comments: issue.comments.map((comment) => ({ ...comment, at: shift(comment.at) })),
+  }));
+}
+
+/** Overwrites the database with the demo data from seed.json, dated relative to today. */
 export async function resetToSeed() {
+  const seed = JSON.parse(await readFile(SEED_FILE, 'utf8'));
   await mkdir(path.dirname(DB_FILE), { recursive: true });
-  await copyFile(SEED_FILE, DB_FILE);
+  await saveIssues(shiftSeedDates(seed));
 }
 
 /** Returns all issues. On the very first run the database is created from the seed data. */
