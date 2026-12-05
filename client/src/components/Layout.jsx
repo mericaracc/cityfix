@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import DisplaySettings from './DisplaySettings.jsx';
 import { LogoMark } from './Icons.jsx';
 
 const NAV_LINKS = [
@@ -39,8 +40,14 @@ export default function Layout() {
       </a>
 
       <header className="border-b border-slate-200 bg-white">
+        {/* Thin settings strip above the main header row. */}
+        <div className="border-b border-slate-100 bg-slate-50">
+          <div className="mx-auto flex max-w-6xl justify-end px-4 py-1.5 sm:px-6">
+            <DisplaySettings />
+          </div>
+        </div>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5 rounded-md">
+          <Link to="/" className="brand-link flex items-center gap-2.5 rounded-md">
             <LogoMark />
             <span className="text-xl font-extrabold tracking-tight text-harbor">
               CityFix <span className="font-semibold text-teal-700">Sarajevo</span>
