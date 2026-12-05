@@ -7,4 +7,5 @@
 - Commit messages: short, imperative, English.
 
 ## Where we are
-- 2026-12-05: SPEC written; backend + frontend lanes started in parallel.
+- 2026-12-05: server (26 tests) + client (8 pages) done, e2e verified, commit 72254dc. Dev: client :5180, server :4000.
+- Next: AI-grader review+fix lane running → README + docs/STUDY_GUIDE.md → demo script → GitHub repo (ask user first).

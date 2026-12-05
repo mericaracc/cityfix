@@ -50,6 +50,24 @@ describe('PATCH /api/issues/:id/status', () => {
     assert.equal(res.body.history.at(-1).status, 'in_progress');
     assert.equal(res.body.history.at(-1).note, 'Crew sent');
   });
+
+  it('returns 400 for a note longer than 200 characters', async () => {
+    const issue = await firstOpenIssue();
+    const res = await api
+      .patch(`/api/issues/${issue.id}/status`)
+      .set('x-admin-token', ADMIN_TOKEN)
+      .send({ status: 'resolved', note: 'x'.repeat(201) })
+      .expect(400);
+    assert.ok(res.body.details.note);
+  });
+
+  it('returns 404 for an unknown issue', async () => {
+    await api
+      .patch('/api/issues/does-not-exist/status')
+      .set('x-admin-token', ADMIN_TOKEN)
+      .send({ status: 'resolved' })
+      .expect(404);
+  });
 });
 
 describe('DELETE /api/issues/:id', () => {

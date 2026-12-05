@@ -1,8 +1,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 
 /** Absolute path of the /server folder, so paths work no matter where node is started from. */
 const SERVER_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Load server/.env into process.env before reading it below.
+// Variables that are already set (e.g. by the tests) are not overwritten.
+dotenv.config({ path: path.join(SERVER_DIR, '.env'), quiet: true });
 
 export const PORT = Number(process.env.PORT) || 4000;
 export const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';

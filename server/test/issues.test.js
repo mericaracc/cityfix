@@ -127,6 +127,17 @@ describe('POST /api/issues', () => {
 
     assert.ok(res.body.details.photo);
   });
+
+  it('rejects a photo larger than 3 MB', async () => {
+    const tooBig = Buffer.alloc(3 * 1024 * 1024 + 1);
+    const res = await api
+      .post('/api/issues')
+      .field(validIssue)
+      .attach('photo', tooBig, { filename: 'huge.jpg', contentType: 'image/jpeg' })
+      .expect(400);
+
+    assert.match(res.body.details.photo, /3 MB/);
+  });
 });
 
 describe('upvotes and comments', () => {
@@ -159,5 +170,9 @@ describe('upvotes and comments', () => {
     const [first] = (await api.get('/api/issues')).body;
     const res = await api.post(`/api/issues/${first.id}/comments`).send({ text: '   ' }).expect(400);
     assert.ok(res.body.details.text);
+  });
+
+  it('returns 404 when commenting on an unknown issue', async () => {
+    await api.post('/api/issues/does-not-exist/comments').send({ text: 'Hello' }).expect(404);
   });
 });

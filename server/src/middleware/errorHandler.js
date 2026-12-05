@@ -1,4 +1,5 @@
 import multer from 'multer';
+import { MAX_PHOTO_BYTES } from '../config.js';
 import { ValidationError } from '../validation.js';
 
 /** Answers any request that no route handled. */
@@ -8,7 +9,8 @@ export function notFound(req, res) {
 
 /** Turns a multer error (file too big, wrong field) into a readable message. */
 function photoErrorMessage(error) {
-  return error.code === 'LIMIT_FILE_SIZE' ? 'Photo must be 3 MB or smaller' : error.message;
+  if (error.code === 'LIMIT_FILE_SIZE') return `Photo must be ${MAX_PHOTO_BYTES / 1024 / 1024} MB or smaller`;
+  return error.message;
 }
 
 /**
