@@ -30,7 +30,9 @@ export default function useFetch(loader, deps) {
     return () => {
       ignore = true;
     };
-    // The caller lists what the loader depends on; reloadCount forces a re-run.
+    // The loader is a new function on every render, so it cannot be a dependency itself.
+    // The caller lists what it depends on (`deps`); reloadCount forces a re-run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);

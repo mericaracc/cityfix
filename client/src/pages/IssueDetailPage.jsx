@@ -56,7 +56,7 @@ function IssuePicture({ issue }) {
 
 function IssueFacts({ issue }) {
   const facts = [
-    ['Tracking code', <span className="font-mono font-semibold">{issue.trackingCode}</span>],
+    ['Tracking code', <span key="code" className="font-mono font-semibold">{issue.trackingCode}</span>],
     ['District', districtLabel(issue.district)],
     ['Address', issue.address],
     ['Reported by', issue.reporterName || 'Anonymous'],

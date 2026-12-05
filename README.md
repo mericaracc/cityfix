@@ -1,3 +1,5 @@
+[![CI](https://github.com/mericaracc/cityfix/actions/workflows/ci.yml/badge.svg)](https://github.com/mericaracc/cityfix/actions/workflows/ci.yml)
+
 # CityFix Sarajevo
 
 **Report and track urban problems so Sarajevo becomes cleaner, safer and more accessible.**
@@ -33,13 +35,15 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Page | Path | What it does |
 |---|---|---|
 | Home | `/` | Mission, three live numbers from `/api/stats`, a **"Reports across Sarajevo" map** of every report with a pin (with legend and a "Browse all reports" link), "How it works", category shortcuts |
-| Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). Shows a tracking code on success and saves it under "My reports" |
+| Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). Shows a tracking code on success and saves it under "My reports". When a pin is placed, a panel **"Already reported near this spot"** lists open reports within 150 m (nearest first) with a "Me too" button, so people can support an existing report instead of filing a duplicate |
 | Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared. A **map above the list** (always visible, with a "Skip map, go to the list" link before it) shows one marker per filtered report with a pin: colour = status, letter = category, popup links to the report. A line says how many results have no pin |
-| Issue detail | `/issues/:id` | Photo or category icon, facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
+| Issue detail | `/issues/:id` | Photo or category icon (when a report is resolved with an **after photo**, "Before" and "After" photos side by side), facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
 | Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
 | Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts (shown by district name) |
-| Admin | `/admin` | Staff enter the admin token (kept in `sessionStorage`), change status with a note, delete spam |
+| Admin | `/admin` | Staff enter the admin token (kept in `sessionStorage`), change status with a note (when resolving, optionally attach an **after photo**), delete spam |
 | 404 | `*` | Friendly "Page not found" |
+
+**Display settings.** The header has two toggle buttons, **High contrast** and **Larger text**. They are saved in this browser (`localStorage`, key `cityfix.display`) and applied as classes on `<html>`.
 
 ## Accessibility features
 
@@ -61,6 +65,7 @@ Because the app is about accessibility, the app itself is built to be accessible
   jumps past the map to it), the map has an accessible name, markers show status as colour **and** a category letter
   and have a text `title`, a legend explains them in words, and keyboard users can place a pin with
   a button instead of clicking.
+- Display settings in the header: high contrast (black on white, underlined links, stronger borders and focus) and larger text (bigger root font size), both announced with `aria-pressed`.
 - Responsive down to 360 px; the wide admin table scrolls sideways and is keyboard-scrollable.
 
 ## Tech stack
@@ -79,6 +84,8 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Storage | One JSON file via `fs/promises` | No database to install, so the demo starts with one command |
 | Tests | `node:test`, `node:assert`, supertest | Built into Node; supertest calls the Express app without opening a port |
 | Dev tooling | concurrently | `npm run dev` starts server and client together |
+| Linting | ESLint 9 (flat config) with eslint-plugin-react and eslint-plugin-react-hooks | Catches mistakes and rule-of-hooks errors before they reach the browser |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) | On every push and pull request: install, lint, test, build on Node 22 |
 
 No TypeScript, no state library, no chart library, and no map service key or account: every team
 member can read every line.
@@ -114,6 +121,7 @@ handles URLs such as `/issues/123`.
 
 ```
 cityfix/
+├── .github/workflows/ci.yml  # CI: lint, test, build
 ├── package.json              # root scripts (concurrently)
 ├── SPEC.md                   # specification
 ├── docs/
@@ -121,6 +129,7 @@ cityfix/
 │   └── DEMO_SCRIPT.md        # 7-minute presentation plan
 ├── server/
 │   ├── package.json
+│   ├── eslint.config.js      # ESLint flat config (Node globals)
 │   ├── .env.example          # PORT=4000, ADMIN_TOKEN=change-me
 │   ├── data/seed.json        # 18 demo issues at real Sarajevo places (committed); db.json is created from it
 │   ├── scripts/seed.js       # resets db.json from seed.json (dates shifted to today)
@@ -130,6 +139,7 @@ cityfix/
 │   │   ├── app.js            # builds the Express app (exported for tests)
 │   │   ├── config.js         # .env loading, paths, limits
 │   │   ├── constants.js      # categories, statuses, sort options, districts, Sarajevo bounds, text limits
+│   │   ├── geo.js            # haversine distance in metres (nearby reports)
 │   │   ├── store.js          # JSON file persistence with a write queue
 │   │   ├── validation.js     # input validation (incl. district id and map pin), ValidationError
 │   │   ├── photos.js         # multer setup, save/delete photo files
@@ -139,6 +149,7 @@ cityfix/
 │   │   └── middleware/       # requireAdmin.js, errorHandler.js
 │   └── test/                 # issues, admin, stats tests + helpers
 └── client/
+    ├── eslint.config.js      # ESLint flat config (React, hooks)
     ├── package.json, vite.config.js, tailwind.config.js, postcss.config.js, index.html
     └── src/
         ├── main.jsx, App.jsx # entry point and routes
@@ -180,6 +191,7 @@ request. If `db.json` is missing it is created from the seed data on the first r
 | `npm run install:all` | `npm install` in root, `server/` and `client/` |
 | `npm run dev` | Server with `node --watch` on :4000 and Vite on :5180, side by side |
 | `npm run seed` | Resets `server/data/db.json` to the demo data (photos in `uploads/` are kept) |
+| `npm run lint` | ESLint for server and client (0 problems expected) |
 | `npm test` | Runs the server test suite (`node --test`) |
 | `npm run build` | Builds the React app into `client/dist` |
 | `npm start` | Starts the server only; serves the built client if `client/dist` exists |
@@ -192,13 +204,14 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
 | Method | Path | Body / query | Success | Errors |
 |---|---|---|---|---|
 | GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` | 400 unknown category, status, district or sort |
+| GET | `/api/issues/nearby` | `?lat=&lng=&radius=` (lat/lng required, inside the Sarajevo box; radius 10–1000 m, default 150) | 200 `Issue[]`: open or in-progress reports with a pin within the radius, nearest first, max 5, each with a `distance` in metres | 400 |
 | GET | `/api/issues/:id` | | 200 `Issue` | 404 |
 | GET | `/api/issues/track/:code` | code is case-insensitive, surrounding spaces ignored | 200 `Issue` | 404 |
 | POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` (an id, see below), `address` 3–150, `reporterName` 0–60 (default "Anonymous"), optional `photo` (JPG/PNG/WebP, max 3 MB), optional map pin: text fields `lat` and `lng` (or JSON `location: { lat, lng }`) | 201 `Issue` | 400 |
 | POST | `/api/issues/:id/upvote` | | 200 `{ upvotes }` | 404 |
 | POST | `/api/issues/:id/comments` | JSON `{ author?, text }` (text 1–500) | 201 `Comment` | 400, 404 |
-| PATCH | `/api/issues/:id/status` | header `x-admin-token`; JSON `{ status, note? }` (note max 200) | 200 `Issue` | 400, 401, 404 |
-| DELETE | `/api/issues/:id` | header `x-admin-token` | 204 (photo file deleted too) | 401, 404 |
+| PATCH | `/api/issues/:id/status` | header `x-admin-token`; JSON `{ status, note? }` (note max 200), **or** `multipart/form-data` with `status`, `note` and an optional file `afterPhoto` (same type and size rules as `photo`; only allowed when status is `resolved`, otherwise `details.afterPhoto`; a new one replaces the old) | 200 `Issue` | 400, 401, 404 |
+| DELETE | `/api/issues/:id` | header `x-admin-token` | 204 (photo and after photo files deleted too) | 401, 404 |
 | GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts }` | |
 | GET | `/api/health` | | 200 `{ ok: true }` | |
 
@@ -211,6 +224,7 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
   converts to numbers). Both must lie inside the Sarajevo box, latitude 43.78 to 43.92 and
   longitude 18.20 to 18.50; otherwise `400` with `details.location`. A report without a pin is
   fine (district and address are enough).
+- **After photo.** Every issue has `afterPhotoUrl` (a string or `null`; older records without the field count as `null`).
 - `q` searches title, description, address, district id, district label and tracking code, ignoring
   case, so both "Ilidža" and "ilidza" find reports in that district.
 - Unknown `/api` or `/uploads` paths return `404 { "error": "Not found" }`. Malformed JSON returns
@@ -225,15 +239,15 @@ The full issue object is described in `SPEC.md` (Domain section).
 npm test
 ```
 
-39 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
+55 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
 fresh temporary folder (`DB_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
 data before each test, so the real `db.json` is never touched. They cover filtering by district id, sorting and
 search (including district labels), map-pin validation (none, JSON, multipart text, one coordinate only, out of bounds, not a number), tracking codes, creating issues with and without photos, photo type and size limits,
-validation messages, 10 concurrent upvotes (none lost), comments, admin auth (401), status
+validation messages, the haversine distance and the nearby endpoint, after photos, 10 concurrent upvotes (none lost), comments, admin auth (401), status
 changes with history, deletion including the photo file, stats, JSON 404s, malformed JSON, and a
 check that every seeded issue passes the same validation as a new report.
 
-The client has no automated tests; it is checked manually in the browser (for example
+`npm run lint` checks both projects, and the same lint, test and build steps run on GitHub Actions for every push and pull request. The client has no automated tests; it is checked manually in the browser (for example
 keyboard-only use and narrow screen widths).
 
 ## Production build
@@ -282,6 +296,5 @@ app from one port.
   individual staff logins with roles.
 - Server-side protection against repeated votes and spam (rate limiting).
 - A real database (for example SQLite or PostgreSQL) for multiple users and servers.
-- Duplicate detection: suggest existing nearby reports before creating a new one.
 - Automated browser tests for the client, including accessibility checks.
 - Multilingual interface so more residents can participate.

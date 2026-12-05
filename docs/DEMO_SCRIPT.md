@@ -9,7 +9,7 @@ All names and numbers below come from `server/data/seed.json`.
 
 ---
 
-## Part 1: Speaker A, problem and solution (0:00 to 1:45)
+## Part 1: Speaker A, problem and solution (0:00 to 1:40)
 
 **Story (about 45 s).** Open with a relatable scene, for example:
 
@@ -63,7 +63,7 @@ so the city sees what affects the most people. And because accessibility is our 
 itself is built to be accessible."
 
 Name the stack in one sentence: React, Tailwind and React Router in the browser; Node.js and
-Express on the server; data in a JSON file; Leaflet with OpenStreetMap for the map; 39 automated
+Express on the server; data in a JSON file; Leaflet with OpenStreetMap for the map; 55 automated
 API tests.
 
 **Hand-over:** open the home page (http://localhost:5180). Point at the three live numbers in
@@ -73,9 +73,9 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
 
 ---
 
-## Part 2: Speaker B, the citizen side (1:45 to 4:30)
+## Part 2: Speaker B, the citizen side (1:40 to 4:30)
 
-### Step 1: Report an accessibility issue (about 80 s)
+### Step 1: Report an accessibility issue (about 100 s)
 1. Click **Report a problem** (header or hero).
 2. Quick accessibility moment: press **Send report** with the empty form. Point out the red
    error summary at the top that received focus and lists every problem; each item is a link to
@@ -86,8 +86,15 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
    - What is the problem?: `Every morning rental e-scooters are parked across the wheelchair ramp at the Skenderija entrance. Wheelchair users cannot get in.`
    - District: **Centar** (dropdown)
    - Address: `Skenderija, main entrance ramp`
-   - **Map moment:** under the address, point at the map ("Pin on the map (optional)"). Click the
-     map near Skenderija: a rose-coloured pin appears and the text below says "Pin placed at
+   - **Nearby moment (about 15 s):** under the address, point at the map ("Pin on the map
+     (optional)"). First click near the **Marijin Dvor tram stop**. After a short pause the panel
+     **"Already reported near this spot"** appears with the existing ramp report ("Missing curb
+     ramp at Marijin Dvor crossing", status and distance). Say: "Before Amra files a duplicate,
+     she can say *Me too* on the report that exists." **Do not click Me too here** (the counts
+     in Step 4 would change); just point at the button and the View link, and say she could
+     still send her own report.
+   - **Map moment:** now click the map near Skenderija (the panel goes away if nothing is
+     reported close to it): a rose-coloured pin appears and the text below says "Pin placed at
      latitude ..., longitude ...". Say: "The pin is optional. Someone using a keyboard can move
      the map with the arrow keys and press *Place pin at map centre*, and district plus address
      are always enough." Do not scroll-zoom the map (it is off on purpose); use the +/- buttons.
@@ -101,7 +108,7 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
    clipboard."). Say: "This code is all Amra needs. It is also saved under My reports in this
    browser." **Write the code down or keep it in the clipboard** for Speaker C.
 
-### Step 3: Browse, filter and the map (about 50 s)
+### Step 3: Browse, filter and the map (about 35 s)
 6. Click **Browse reports** in the header. 19 reports (18 seeded plus ours); the map sits above
    the list.
 7. Category: **Accessibility** → 5 reports. Status: **Open** → 3 reports (ours and two seeded
@@ -120,7 +127,7 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
     still on (4 with no filters, because the search also matches the resolved Vogošća health
     centre report).
 
-### Step 4: Issue detail, upvote and comment (about 20 s)
+### Step 4: Issue detail, upvote and comment (about 25 s)
 11. In the list (the two filters are still on), open **Missing curb ramp at Marijin Dvor
     crossing** (Amra's story, district Centar, 27 "Me too").
 12. Show the small map "On the map" with the pin at the tram stop, the status timeline (only
@@ -136,47 +143,58 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
 
 ## Part 3: Speaker C, city side, accessibility and impact (4:30 to 7:00)
 
-### Step 5: Admin changes the status (about 40 s)
+**Before the demo, C prepares two small photos** (JPG/PNG/WebP, under 3 MB): the report photo from Step 1
+(the blocked ramp, "before") and an **after photo** (the cleared ramp) in the same folder.
+
+### Step 5: Admin resolves it with an after photo (about 50 s)
 15. Scroll to the footer and click **City staff sign-in** (or open `/admin`).
 16. Enter the admin token from `server/.env` (with the default example file it is `change-me`)
     and click **Sign in**. Mention: "The token is kept only for this browser tab
     (sessionStorage)."
-17. Our new report is the first row (newest first). Set **New status** to **In progress**, note
-    `Inspection booked for Monday`, click **Save**. The green confirmation is announced to screen
-    readers.
+17. Our new report is the first row (newest first). Set **New status** to **Resolved**: an
+    optional **After photo** file input appears. Choose the prepared after photo, note
+    `Scooter parking moved away from the ramp`, click **Save**. The green confirmation is
+    announced to screen readers.
+18. Open the report (the title links to its detail page). The photos now sit side by side,
+    labelled **Before** and **After**, with the timeline below. "Residents see proof, not just a
+    status word."
 
-### Step 6: Track page shows the update (about 25 s)
-18. Click **Track** in the header. Paste the tracking code (lower case also works) and click
+### Step 6: Track page shows the update (about 15 s)
+19. Click **Track** in the header. Paste the tracking code (lower case also works) and click
     **Find report**.
-19. The timeline now shows **Reported**, then **In progress: Inspection booked for Monday**. Point
-    at "My reports" on the right: the report is listed there too.
+20. The timeline shows **Reported**, then **Resolved: Scooter parking moved away from the
+    ramp**. Point at "My reports" on the right: the report is listed there too.
 
-### Step 7: Dashboard (about 25 s)
-20. Click **Dashboard**: 19 problems reported, resolution rate **32%** (6 of 19 resolved),
-    **5** being fixed now. Bars per status and per category, and "Districts with the most
+### Step 7: Dashboard (about 15 s)
+21. Click **Dashboard**: 19 problems reported, resolution rate **37%** (7 of 19 resolved),
+    **4** being fixed now. Bars per status and per category, and "Districts with the most
     reports": **Centar 5** (which now includes our new report), Stari Grad 4, Novo Sarajevo 3,
     Novi Grad 3 and Ilidža 2. "No chart library: plain divs and Tailwind, and every number is also
     written as text."
 
-### Step 8: Accessibility moment (about 30 s)
-21. Click in the browser address bar, then use **only the keyboard**:
+### Step 8: Accessibility moment (about 35 s)
+22. Click in the browser address bar, then use **only the keyboard**:
     - Press **Tab** once: the **Skip to content** link appears. Press Enter.
     - Tab through the page: every element has a clear focus ring.
     - Open a page with Enter: focus moves to the start of the new content and the tab title
       changes, just like a normal page load.
-22. Point at any status badge: "Status is never shown by colour alone; there is always an icon and
+23. Point at any status badge: "Status is never shown by colour alone; there is always an icon and
     a word."
-23. Optional, if rehearsed: turn on VoiceOver (macOS: Cmd + F5) or NVDA on the report form and
+24. **Display settings (about 10 s):** in the header click **Larger text**, then **High
+    contrast**. Text grows, colours switch to black on white with underlined links, and both
+    buttons show a tick and are announced as pressed. "Saved in this browser, no account needed."
+    Switch both off again.
+25. Optional, if rehearsed: turn on VoiceOver (macOS: Cmd + F5) or NVDA on the report form and
     let it read a field with its hint and error. Turn it off right after.
 
-### Step 9: Social impact (about 25 s)
+### Step 9: Social impact (about 20 s)
 - Lower barrier to participation: no account, two minutes, anonymous allowed.
 - Transparency and accountability: every status change is public with a note and a date.
 - Collective voice: "Me too" turns many individual complaints into a visible priority.
 - Inclusion: accessibility barriers are a first-class category, and the tool itself works with a
   keyboard and a screen reader.
 
-### Step 10: Honest limits and future work (about 15 s)
+### Step 10: Honest limits and future work (about 10 s)
 - Today: JSON file storage, upvote limit only in the browser, one shared admin token, the map
   needs internet and the pin is placed by hand.
 - Next: "use my location" and address search, accounts and notifications, server-side vote and spam
@@ -192,7 +210,7 @@ we are happy to take questions."
 **The day before**
 - [ ] Rehearse the full script twice with a stopwatch; each speaker knows the hand-over lines.
 - [ ] Record a backup screen video of the full click path, and take screenshots of each step
-      (home, report form with pin, success ticket, filtered list, home map, Browse map, detail with map and timeline, admin row, track result,
+      (home, report form with pin, success ticket, filtered list, home map, Browse map, detail with map and timeline, nearby panel, admin row with after photo, before/after detail, track result,
       dashboard). Keep them on the presenting laptop, not only in the cloud.
 - [ ] **Map tiles need internet. Have the list and screenshots as backup:** screenshot the
       home map, the report-page map with a pin, the Browse map (filtered and unfiltered) and the detail
@@ -200,6 +218,8 @@ we are happy to take questions."
       continue with screenshots for the map moments.
 - [ ] Prepare the demo photo file (JPG/PNG/WebP, under 3 MB, no faces or number plates) in an
       easy-to-find folder, and the report text in a note for pasting.
+- [ ] **Prepare the after photo** (a second small image of the cleared ramp, same rules) next to
+      the first one, and name the files `before.jpg` and `after.jpg` so they cannot be mixed up.
 - [ ] Re-open every source link once (especially [5] UNDP and [7] EEA) and check the numbers on your slides match them.
 
 **30 minutes before**
@@ -207,11 +227,12 @@ we are happy to take questions."
 - [ ] `server/.env` exists (copy from `server/.env.example`) and you know the `ADMIN_TOKEN`.
 - [ ] Ports 4000 and 5180 are free: `lsof -i :4000 -i :5180` prints nothing. Quit other dev
       servers.
-- [ ] `npm test` passes (39 tests).
+- [ ] `npm run lint` and `npm test` pass (55 tests).
 - [ ] **Reseed:** `npm run seed` so the numbers match this script (18 reports, 33%, 27 "Me too").
 - [ ] **Clear browser storage** for http://localhost:5180, or use a fresh private window:
       reseeding does not clear the browser, so a rehearsal vote (`cityfix.upvoted`), old "My
-      reports" (`cityfix.myReports`) and a saved admin token would otherwise still be there.
+      reports" (`cityfix.myReports`), the display settings (`cityfix.display`, otherwise high
+      contrast or larger text may still be on) and a saved admin token would otherwise still be there.
       (DevTools → Application → Storage → Clear site data.)
 - [ ] `npm run dev`, then open http://localhost:5180 and check the home page shows 18 / 4 / 33%, and that the home and Browse maps show map tiles.
 - [ ] Browser zoom set so the back row can read it (about 125 to 150%); close unrelated tabs,
