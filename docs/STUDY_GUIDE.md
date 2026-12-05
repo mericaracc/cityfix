@@ -8,7 +8,8 @@ relative to the project root. When in doubt, open the file: the comments explain
 ## 1. The big picture in 5 sentences
 
 1. CityFix is a React single-page app (`client/`) plus an Express REST API (`server/`) that lets
-   residents report city problems, get a tracking code, and follow the fix in public.
+   residents of Sarajevo report city problems (optionally with a pin on a map), get a tracking
+   code, and follow the fix in public.
 2. The React app never talks to the server directly from components: every request goes through
    `client/src/api.js`, which calls `fetch('/api/...')`.
 3. In development Vite runs the client on port 5180 and proxies `/api` and `/uploads` to Express on
@@ -30,11 +31,12 @@ relative to the project root. When in doubt, open the file: the comments explain
    separate `photo` state (set by `components/PhotoField.jsx`, which also shows a preview via
    `URL.createObjectURL`).
 2. **Client validation** (`client/src/validation.js`): `handleSubmit` calls
-   `event.preventDefault()` (no full page reload), then `validateReport(values, photo)`. It returns
+   `event.preventDefault()` (no full page reload), then `validateReport(values, location, photo)`. It returns
    an object `{ field: message }`. If it is not empty, `setErrors` stores it, the `ErrorSummary`
    appears, and a `useEffect` on `[errors]` moves focus to the summary. Nothing is sent.
 3. **Building the request** (`ReportPage.jsx` + `api.js`): a `FormData` object is filled with the
-   trimmed values and the photo. `createIssue(formData)` calls `request('/issues', { method:
+   trimmed values, the photo and, if a pin was placed, `lat` and `lng` as two text fields (a
+   `FormData` can only hold text or files). `createIssue(formData)` calls `request('/issues', { method:
    'POST', body: formData })`. No `Content-Type` header is set on purpose: the browser adds
    `multipart/form-data; boundary=...` itself.
 4. **Proxy** (`client/vite.config.js`): the browser sends `POST /api/issues` to
@@ -47,7 +49,7 @@ relative to the project root. When in doubt, open the file: the comments explain
    with a `ValidationError`; `limits.fileSize` (3 MB) makes multer throw a `MulterError`
    (`LIMIT_FILE_SIZE`). Both end up in the error handler as 400.
 7. **Server validation** (`server/src/validation.js`): `parseIssueInput(req.body)` trims every
-   field, checks lengths and the category, and throws one `ValidationError` listing *all* invalid
+   field, checks lengths, the category, the district id and the optional pin (4.12), and throws one `ValidationError` listing *all* invalid
    fields. Express 5 catches the thrown error and calls the error handler → `400 { error:
    'Validation failed', details }`.
 8. **Save the photo** (`photos.js` `savePhoto`): only now is the buffer written to
@@ -89,10 +91,11 @@ relative to the project root. When in doubt, open the file: the comments explain
 1. `pages/IssuesPage.jsx` reads the filters from the URL with `useSearchParams()`; the URL is the
    single source of truth, not component state.
 2. `useFetch(() => getIssues(filters), [queryString])` re-runs whenever the query string changes.
-3. `components/IssueFilters.jsx`: dropdowns call `onChange({ category: value })` immediately; the
-   two text inputs (search, district) are local state and apply only on submit, so the list does
-   not reload on every keystroke.
-4. `updateFilters` copies the current params, sets or deletes keys, and calls
+3. `components/IssueFilters.jsx`: dropdowns (category, status, sort and the district id) call `onChange({ ... })` immediately; the
+   search text input is local state and applies only on submit, so the list does not reload on
+   every keystroke. The List/Map choice is the `view` parameter in the same URL and does not
+   trigger a reload (only the filters are the `useFetch` dependency).
+4. `updateParams` copies the current params, sets or deletes keys, and calls
    `setSearchParams(next, { replace: true })`: the URL changes without adding a history entry per
    tweak.
 5. `getIssues` in `api.js` builds `?category=...&status=...` with `URLSearchParams`, skipping
@@ -100,7 +103,7 @@ relative to the project root. When in doubt, open the file: the comments explain
    array.
 6. Benefits: bookmarkable and shareable URLs, the Back button works, the home page category
    cards can link straight to `/issues?category=road`. A `useEffect` in `IssueFilters` copies URL
-   values back into the text inputs when the URL changes (Clear button, Back button).
+   values back into the search input when the URL changes (Clear button, Back button).
 7. The result count is in an `aria-live="polite"` paragraph so screen readers hear "3 reports
    found" after each change.
 
@@ -126,10 +129,12 @@ relative to the project root. When in doubt, open the file: the comments explain
 - `src/config.js`: loads `server/.env` with dotenv (absolute path, so it works from any folder),
   exports `PORT`, `ADMIN_TOKEN`, file paths and `MAX_PHOTO_BYTES`. `DB_FILE` and `UPLOADS_DIR` can
   be overridden by environment variables for tests.
-- `src/constants.js`: allowed categories, statuses, sort options and text length limits.
+- `src/constants.js`: allowed categories, statuses, sort options, the six `DISTRICTS` (`id` +
+  `label`), `SARAJEVO_BOUNDS` and text length limits.
 - `src/validation.js`: `ValidationError` class plus `parseIssueInput`, `parseCommentInput`,
   `parseStatusChange`, `parseListQuery`. Each trims strings, collects *all* errors, throws once,
-  and returns cleaned values.
+  and returns cleaned values. `parseIssueInput` also checks the district id and the optional map
+  pin (`parseLocation`, see 4.12).
 - `src/store.js`: the only module that touches `db.json`. `readIssues`, `updateIssues` (promise
   queue), `resetToSeed` (writes the seed with dates shifted by `shiftSeedDates` so the newest
   event is two hours ago: one offset for every date, so the order and gaps stay the same).
@@ -140,13 +145,14 @@ relative to the project root. When in doubt, open the file: the comments explain
   comment, status, delete). `/track/:code` is declared before `/:id` so "track" is not read as an
   id.
 - `src/routes/stats.js`: `computeStats(issues)` (counts per status and category, resolution
-  rate, top 5 districts) and `GET /api/stats`.
+  rate, top 5 districts by id) and `GET /api/stats`.
 - `src/middleware/requireAdmin.js`: 401 unless `x-admin-token` equals `ADMIN_TOKEN`; refuses
   everything if no token is configured.
 - `src/middleware/errorHandler.js`: `notFound` (JSON 404) and `errorHandler` (400 for
   validation and multer errors, the original 4xx for Express client errors such as bad JSON, 500
   otherwise with the stack logged only on the server).
-- `data/seed.json`: 18 realistic demo issues across all categories, statuses and six districts.
+- `data/seed.json`: 18 demo issues (examples, not real reports) at real Sarajevo places, across all categories,
+  statuses and the six districts; 15 have a map pin, 3 have none on purpose.
 - `data/db.json`: the live database (git-ignored, created from the seed).
 - `scripts/seed.js`: calls `resetToSeed()` (seed with dates moved up to today, written over db). Uses top-level `await` (allowed
   in ES modules).
@@ -154,11 +160,12 @@ relative to the project root. When in doubt, open the file: the comments explain
 - `test/helpers.js`: `setupTestServer()` creates a temp folder, sets `DB_FILE`, `UPLOADS_DIR`,
   `ADMIN_TOKEN` *before* importing the app (config is read once at import time), returns the app
   and helpers. `validIssue` is a valid body.
-- `test/issues.test.js`, `test/admin.test.js`, `test/stats.test.js`: 30 tests in total,
+- `test/issues.test.js`, `test/admin.test.js`, `test/stats.test.js`: 39 tests in total,
   using `describe`/`it` from `node:test`, `assert/strict`, and `supertest` requests.
 
 ### Client (`client/`)
-- `package.json`: React, React DOM, React Router; dev dependencies Vite, the React plugin,
+- `package.json`: React, React DOM, React Router, **leaflet and react-leaflet** (the only
+  additions beyond the course stack); dev dependencies Vite, the React plugin,
   Tailwind, PostCSS, Autoprefixer.
 - `index.html`: the single HTML page with `<div id="root">` and `lang="en"`; Vite injects the
   bundle. Body classes set the paper background and ink text colour.
@@ -173,12 +180,14 @@ relative to the project root. When in doubt, open the file: the comments explain
 - `src/api.js`: one `request()` helper (network error message, 204 handling, JSON parsing,
   `Error` with `status` and `details`) and one exported function per endpoint.
 - `src/constants.js`: categories with labels and hints, statuses with Tailwind classes, sort
-  options, district suggestions, limits, photo types, storage keys. Class names are written out in
+  options, the six districts (id + label, same as the server), Sarajevo bounds and map
+  centre/zoom, limits, photo types, storage keys. `districtLabel(id)` turns an id into the name. Class names are written out in
   full so Tailwind's scanner finds them.
 - `src/validation.js`: client copy of the rules with friendlier messages; `validateReport`,
   `validateComment`.
 - `src/format.js`: `timeAgo` ("3 days ago") with `Intl.RelativeTimeFormat`, `formatDate`,
   `formatPercent`.
+- `src/mapIcons.js`: `issueIcon(issue)` and `pinIcon`, the map markers made with `L.divIcon`.
 - `src/index.css`: Tailwind directives, global `:focus-visible` ring, component classes (`.btn`,
   `.input`, `.card`, ...) made with `@apply`, the `.ticket` shape, reduced-motion rule.
 
@@ -190,13 +199,15 @@ Hooks (`src/hooks/`)
 
 Pages (`src/pages/`)
 - `HomePage.jsx`: hero, live numbers (`getStats`), "How it works", category links.
-- `ReportPage.jsx`: the report form and the success screen (see 2.1).
-- `IssuesPage.jsx`: URL-synced filters and the card grid (see 2.3).
-- `IssueDetailPage.jsx`: one issue (`useParams` for the id), photo, facts, comments, upvote,
-  timeline; special message for 404.
+- `ReportPage.jsx`: the report form (district dropdown, optional map pin) and the success screen
+  (see 2.1).
+- `IssuesPage.jsx`: URL-synced filters, the List/Map toggle (`?view=map`), the card grid or
+  `IssuesMap` (see 2.3).
+- `IssueDetailPage.jsx`: one issue (`useParams` for the id), photo, facts, small static map when
+  the issue has a pin, comments, upvote, timeline; special message for 404.
 - `TrackPage.jsx`: lookup by code (plain `useState` + async handler, no `useFetch` because it
   runs on submit, not on mount) and "My reports".
-- `DashboardPage.jsx`: key numbers in a `<dl>`, bar panels, top districts list.
+- `DashboardPage.jsx`: key numbers in a `<dl>`, bar panels, top districts list (district labels).
 - `AdminPage.jsx`: token form, issue table, 401 handling (see 2.2).
 - `NotFoundPage.jsx`: 404 with links home.
 
@@ -215,7 +226,10 @@ Components (`src/components/`)
 - `TrackingTicket.jsx`: the code styled as a ticket stub, with a copy button.
 - `CopyButton.jsx`: `navigator.clipboard.writeText`, live-region confirmation, fallback message.
 - `IssueCard.jsx`: card in the browse grid; whole card clickable via `::after`.
-- `IssueFilters.jsx`: the filter form (`role="search"`).
+- `IssueFilters.jsx`: the filter form (`role="search"`), district dropdown built from `DISTRICTS`.
+- `CityMap.jsx`: the one shared map (OpenStreetMap tiles, kept inside Sarajevo); see 4.12.
+- `LocationPicker.jsx`: the optional pin picker on the report form (click + keyboard button).
+- `IssuesMap.jsx`: the Browse map view: markers, popups, legend, "N reports have no pin" line.
 - `StatusBadge.jsx`: icon + word + colour for a status.
 - `CategoryTag.jsx`: icon + category label.
 - `StatusTimeline.jsx`: history as an ordered list (`<ol>`) with icons on a vertical line.
@@ -383,6 +397,71 @@ useEffect(() => {
 - **`IssueDetailPage` `setIssue`**: after posting a comment or upvote, the page updates its local
   copy immutably (`{ ...current, comments: [...current.comments, comment] }`) instead of
   refetching.
+
+### 4.12 The map, the pin and the districts
+
+**Libraries.** `leaflet` draws the map; `react-leaflet` wraps it in React components. They are the
+only things we added to the class stack. The map CSS comes from `import 'leaflet/dist/leaflet.css'`
+in `main.jsx`.
+
+**`CityMap.jsx`: the one base map.** `MapContainer` creates the map with a `center`, `zoom`,
+`minZoom={11}` and `maxBounds` (the Sarajevo box padded a little, `MAP_MAX_BOUNDS`) with
+`maxBoundsViscosity={1}`, so the user cannot drag away from Sarajevo. `scrollWheelZoom` is off so
+scrolling the page never gets stuck on the map. A `TileLayer` with the URL template
+`https://tile.openstreetmap.org/{z}/{x}/{y}.png` fetches the picture squares (tiles) and shows the
+required OpenStreetMap attribution. Everything inside (`Marker`, `Popup`, our own components) is a
+child of `MapContainer`. `forwardRef` hands the Leaflet map object to the parent, which
+`LocationPicker` uses to read the map centre. `interactive={false}` spreads options that switch off
+dragging, zoom and keyboard, which gives the still map on the detail page.
+
+**Accessible name.** react-leaflet gives unknown props to Leaflet, not to the `<div>`, so
+`whenReady` sets `role="region"` and `aria-label` on Leaflet's container element by hand.
+
+**Markers with `L.divIcon` (`mapIcons.js`).** Leaflet's default marker is an image file whose path
+breaks in Vite builds. A `divIcon` is plain HTML we style with Tailwind classes, which also lets us
+draw the status colour (`markerClass` from `constants.js`) **and** the category letter, so a marker
+never relies on colour alone. `className: ''` removes Leaflet's default white box. The letter is
+`aria-hidden`; the `title` set in `IssuesMap` (title, status, category) is the accessible name.
+
+**`LocationPicker.jsx`: click handler.** `useMapEvents({ click })` is a hook that only works
+*inside* the map, so a tiny child component `PlacePinOnClick` calls it and returns `null`. The
+clicked `latlng` is rounded to 6 decimals (about 10 cm) and stored in the form's state as
+`{ lat, lng }` or `null`. The placed pin is a `Marker` with `interactive={false}`, so a click on it
+still reaches the map and moves the pin.
+
+**Keyboard path.** The map container can be focused: arrow keys pan it. The button "Place pin at map
+centre" reads `mapRef.current.getCenter()` and sets the pin there; "Remove pin" clears it and moves
+focus back to the place button (the remove button disappears). The chosen coordinates are written
+as text in an `aria-live="polite"` line, and a hint explains that the pin is optional.
+
+**Why the pin is optional.** A keyboard or screen-reader user must be able to report with
+district + address alone, and the map needs internet for its tiles. So the form never requires a
+pin, the API accepts `location: null`, and Browse says how many results have no pin and are only
+in the list.
+
+**Browse map and detail map.** `IssuesPage` keeps the view in the URL (`?view=map`; list is the
+default). `IssuesMap` filters the issues that have a `location` and draws a `Marker` with a `Popup`
+(title, status badge, link to the detail page) for each; the list is the accessible alternative.
+`IssueDetailPage` shows a small non-interactive map (zoom 16) only when the issue has a location.
+
+**Validation of the pin (`parseLocation` in `server/src/validation.js`).**
+- *Both or neither:* sending only `lat` or only `lng` gives `details.location`: "Send both lat and
+  lng, or neither". Blank (`''`, missing, `null`) counts as not sent.
+- *Bounds:* `SARAJEVO_BOUNDS` is latitude 43.78 to 43.92, longitude 18.20 to 18.50. A point outside
+  gets "Must be a point inside Sarajevo". The client checks the same box (`isInsideSarajevo`) for a
+  quick message.
+- *Multipart text to numbers:* `FormData` can only send text, so `lat` and `lng` arrive as strings
+  like `"43.857"`. `Number(...)` converts them; text that is not a number becomes `NaN`, and
+  `NaN >= min` is false, so it falls outside the bounds and is rejected. JSON bodies may send
+  `location: { lat, lng }` instead. The stored issue always has `location: { lat, lng }` (numbers)
+  or `null`.
+
+**District ids vs labels.** `DISTRICTS` is a list of `{ id, label }`, for example
+`{ id: 'ilidza', label: 'Ilidža' }`. The database, the API, the URL (`?district=ilidza`) and the
+stats use the id; the UI shows the label (`districtLabel(id)`). Reasons: ids are stable and ASCII
+(no `ž`, spaces or capital letters in URLs and filters), the server can check the value against a
+fixed list instead of accepting any free text, and a label can be renamed or translated without touching stored data. Search also
+matches the label (`matchesSearch` in `routes/issues.js`), so typing "Ilidža" works.
 
 ---
 
@@ -643,6 +722,63 @@ useEffect(() => {
     It loads `KEY=value` pairs from `.env` into `process.env`. Secrets (the admin token) and
     machine-specific settings stay out of the source code; `.env.example` documents which variables
     are needed.
+
+### Maps and location
+
+60. **Why Leaflet and react-leaflet if they were not in class?**
+    A map from scratch is far too much work, and the alternatives (Google Maps) need an account and
+    a billing key. Leaflet is small, open source and free, and react-leaflet only wraps it in React
+    components, so the code stays the same style as the rest of the app (`MapContainer`,
+    `TileLayer`, `Marker`). They are the only additions beyond the course stack, and we say so in
+    the README.
+
+61. **What is a tile layer?**
+    A map is not one big image. It is cut into small square pictures (tiles) per zoom level. A
+    `TileLayer` has a URL template (`https://tile.openstreetmap.org/{z}/{x}/{y}.png`) and Leaflet
+    requests only the squares that are on screen, filling in zoom `z` and column `x` / row `y`.
+    The tiles are data from OpenStreetMap, shown with the required attribution link.
+
+62. **What happens without an internet connection?**
+    The tiles cannot load, so the map area stays grey, and markers float on empty ground. The rest
+    of the app works, because the issue data comes from our own server. The list view shows every
+    report and is the default, so the demo has a fallback.
+
+63. **How is the map accessible?**
+    The map is never the only way to do something: the pin is optional, the List view has every
+    report, and each page repeats the location as text (district, address, coordinates). The map
+    container has `role="region"` and an `aria-label`. Markers carry a text `title`, show the
+    status by colour **and** the category by a letter, and a legend explains them in words.
+    Keyboard users pan with the arrow keys and press the "Place pin at map centre" button. Honest
+    limit: moving around many markers by keyboard is still clumsy, which is why the list exists.
+
+64. **Why `L.divIcon` instead of the default marker?**
+    The default icon is an image whose file path is wrong after Vite bundles the app, so the
+    marker appears broken. A `divIcon` is HTML that we style with Tailwind, so there is no image
+    path to break, and we can put a letter and a status colour in it.
+
+65. **Why store district ids and not labels?**
+    Ids (`novo-sarajevo`) are stable, ASCII and safe in URLs; the server validates them against a
+    fixed list so bad values are rejected with a 400; labels can change or be translated without
+    migrating data. The UI converts id to label with `districtLabel`. We also let search match the
+    label so users can type what they see.
+
+66. **How is the pin validated, and why on the server too?**
+    Both coordinates or none; both numbers; inside the Sarajevo box (latitude 43.78 to 43.92,
+    longitude 18.20 to 18.50). The client checks the same rules for fast feedback, but anyone can
+    call the API directly, so the server is the real check, and it answers `400` with
+    `details.location`. For multipart the values arrive as text, so the server runs `Number()`
+    first; text that is not a number becomes `NaN` and fails the range check.
+
+67. **How does a click on the map become a pin?**
+    `useMapEvents({ click })` registers a Leaflet click handler. It must be called from a component
+    rendered *inside* `MapContainer` (it needs the map from React context), so we use a tiny
+    component `PlacePinOnClick` that returns `null`. The handler rounds the `latlng` and passes
+    `{ lat, lng }` to the form state; a `Marker` then renders at that position.
+
+68. **Why is `maxBounds` set on the map?**
+    So the map cannot be dragged away from Sarajevo (`maxBoundsViscosity={1}` makes the edge hard),
+    which fits the server rule that pins must be inside the city box. The bounds are the validation
+    box padded a little so pins near the edge are not stuck against the border.
 
 ### Accessibility / WCAG
 

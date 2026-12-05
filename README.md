@@ -1,11 +1,15 @@
-# CityFix
+# CityFix Sarajevo
 
-**Report and track urban problems so cities become cleaner, safer and more accessible.**
+**Report and track urban problems so Sarajevo becomes cleaner, safer and more accessible.**
 
-CityFix is a small full-stack web app for the fictional city of Riverside. Residents report
-damaged roads, garbage, broken streetlights and accessibility barriers, get a tracking code,
-and follow every report in public until the city fixes it. Neighbours can add a "Me too" and
-comments; city staff update the status with a note at every step.
+CityFix Sarajevo is a small full-stack web app for the city of Sarajevo. Residents of its six
+districts (Stari Grad, Centar, Novo Sarajevo, Novi Grad, Ilidža, Vogošća) report damaged roads,
+garbage, broken streetlights and accessibility barriers, optionally drop a pin on a map, get a
+tracking code, and follow every report in public until the city fixes it. Neighbours can add a
+"Me too" and comments; city staff update the status with a note at every step.
+
+> **Demo data.** The 18 seeded reports are examples placed at real Sarajevo places (Baščaršija,
+> Marijin Dvor, Vrelo Bosne and so on). They are not real reports.
 
 ## The problem
 
@@ -29,11 +33,11 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Page | Path | What it does |
 |---|---|---|
 | Home | `/` | Mission, three live numbers from `/api/stats`, "How it works", category shortcuts |
-| Report | `/report` | Accessible form: category radio cards, inline errors, error summary, photo preview. Shows a tracking code on success and saves it under "My reports" |
-| Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared |
-| Issue detail | `/issues/:id` | Photo or category icon, facts, status timeline, "Me too" button (once per browser), comments |
+| Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). Shows a tracking code on success and saves it under "My reports" |
+| Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared. A **List / Map toggle** (`?view=map`) shows one marker per report with a pin: colour = status, letter = category, popup links to the report. A line says how many results have no pin |
+| Issue detail | `/issues/:id` | Photo or category icon, facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
 | Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
-| Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts |
+| Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts (shown by district name) |
 | Admin | `/admin` | Staff enter the admin token (kept in `sessionStorage`), change status with a note, delete spam |
 | 404 | `*` | Friendly "Page not found" |
 
@@ -53,6 +57,10 @@ Because the app is about accessibility, the app itself is built to be accessible
 - Images have alt text; decorative SVG icons are `aria-hidden`.
 - Dashboard bars are hidden from screen readers; the numbers are written out as text.
 - Respects `prefers-reduced-motion`; sizes use `rem`, so browser text zoom scales the UI.
+- Maps are never the only way in: the pin is optional, the list view is the default and shows every
+  report, the map has an accessible name, markers show status as colour **and** a category letter
+  and have a text `title`, a legend explains them in words, and keyboard users can place a pin with
+  a button instead of clicking.
 - Responsive down to 360 px; the wide admin table scrolls sideways and is keyboard-scrollable.
 
 ## Tech stack
@@ -67,11 +75,13 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Uploads | multer | Parses `multipart/form-data` for the optional photo |
 | Config | dotenv | Reads `server/.env` (port, admin token) so no secret is in the code |
 | CORS | cors | Lets the API be called from another origin; in development the Vite proxy makes calls same-origin anyway |
+| Maps | leaflet 1.9 + react-leaflet 4 | The only additions beyond the course stack. Leaflet is the standard small open-source map library and react-leaflet wraps it as React components (`MapContainer`, `TileLayer`, `Marker`). The map pictures come from free OpenStreetMap tiles, so **maps need an internet connection** (see limitations) |
 | Storage | One JSON file via `fs/promises` | No database to install, so the demo starts with one command |
 | Tests | `node:test`, `node:assert`, supertest | Built into Node; supertest calls the Express app without opening a port |
 | Dev tooling | concurrently | `npm run dev` starts server and client together |
 
-No TypeScript, no state library, no chart library: every team member can read every line.
+No TypeScript, no state library, no chart library, and no map service key or account: every team
+member can read every line.
 
 ## Architecture
 
@@ -86,6 +96,7 @@ No TypeScript, no state library, no chart library: every team member can read ev
    cors → express.json → static /uploads → routes → JSON 404 → error handler
    │
    ├─ routes/issues.js ── validation.js (check input)
+   │                    ├─ constants.js (district ids, Sarajevo bounds)
    │                    ├─ photos.js (multer: photo in memory, saved after validation)
    │                    └─ trackingCode.js
    ├─ routes/stats.js
@@ -111,16 +122,16 @@ cityfix/
 ├── server/
 │   ├── package.json
 │   ├── .env.example          # PORT=4000, ADMIN_TOKEN=change-me
-│   ├── data/seed.json        # 18 demo issues (committed); db.json is created from it
+│   ├── data/seed.json        # 18 demo issues at real Sarajevo places (committed); db.json is created from it
 │   ├── scripts/seed.js       # resets db.json from seed.json (dates shifted to today)
 │   ├── uploads/              # uploaded photos (git-ignored except .gitkeep)
 │   ├── src/
 │   │   ├── index.js          # starts the server
 │   │   ├── app.js            # builds the Express app (exported for tests)
 │   │   ├── config.js         # .env loading, paths, limits
-│   │   ├── constants.js      # categories, statuses, sort options, text limits
+│   │   ├── constants.js      # categories, statuses, sort options, districts, Sarajevo bounds, text limits
 │   │   ├── store.js          # JSON file persistence with a write queue
-│   │   ├── validation.js     # input validation, ValidationError
+│   │   ├── validation.js     # input validation (incl. district id and map pin), ValidationError
 │   │   ├── photos.js         # multer setup, save/delete photo files
 │   │   ├── trackingCode.js   # unique CF-XXXXXX codes
 │   │   ├── routes/issues.js  # /api/issues endpoints
@@ -132,13 +143,14 @@ cityfix/
     └── src/
         ├── main.jsx, App.jsx # entry point and routes
         ├── api.js            # every fetch call
-        ├── constants.js      # categories, statuses, limits, storage keys
+        ├── constants.js      # categories, statuses, districts (id + label), map bounds/centre, limits
+        ├── mapIcons.js       # L.divIcon markers (status colour + category letter)
         ├── validation.js     # client-side form validation (mirrors the server)
         ├── format.js         # dates, relative time, percentages
         ├── index.css         # Tailwind layers, focus ring, buttons, ticket style
         ├── hooks/            # useFetch, useStoredState, useDocumentTitle
         ├── pages/            # one component per route
-        └── components/       # reusable UI pieces
+        └── components/       # reusable UI pieces; CityMap, LocationPicker, IssuesMap are the map parts
 ```
 
 ## Getting started
@@ -179,10 +191,10 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
 
 | Method | Path | Body / query | Success | Errors |
 |---|---|---|---|---|
-| GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` | 400 unknown category, status or sort |
+| GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` | 400 unknown category, status, district or sort |
 | GET | `/api/issues/:id` | | 200 `Issue` | 404 |
 | GET | `/api/issues/track/:code` | code is case-insensitive, surrounding spaces ignored | 200 `Issue` | 404 |
-| POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` 2–60, `address` 3–150, `reporterName` 0–60 (default "Anonymous"), optional `photo` (JPG/PNG/WebP, max 3 MB) | 201 `Issue` | 400 |
+| POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` (an id, see below), `address` 3–150, `reporterName` 0–60 (default "Anonymous"), optional `photo` (JPG/PNG/WebP, max 3 MB), optional map pin: text fields `lat` and `lng` (or JSON `location: { lat, lng }`) | 201 `Issue` | 400 |
 | POST | `/api/issues/:id/upvote` | | 200 `{ upvotes }` | 404 |
 | POST | `/api/issues/:id/comments` | JSON `{ author?, text }` (text 1–500) | 201 `Comment` | 400, 404 |
 | PATCH | `/api/issues/:id/status` | header `x-admin-token`; JSON `{ status, note? }` (note max 200) | 200 `Issue` | 400, 401, 404 |
@@ -190,8 +202,17 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
 | GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts }` | |
 | GET | `/api/health` | | 200 `{ ok: true }` | |
 
-- `district` filters by "contains" and `q` searches title, description, address, district and
-  tracking code; both ignore case.
+- **Districts are ids.** The API accepts and returns the id: `stari-grad`, `centar`,
+  `novo-sarajevo`, `novi-grad`, `ilidza`, `vogosca`. The UI shows the label (Stari Grad, Centar,
+  Novo Sarajevo, Novi Grad, Ilidža, Vogošća). `district` in a request must be one of the ids (400
+  otherwise; an empty filter means "all"), and `?district=` matches exactly.
+- **Map pin.** `location` is `{ lat, lng }` or `null` on every issue. When creating an issue send
+  both `lat` and `lng` or neither (multipart forms send them as two text fields, which the server
+  converts to numbers). Both must lie inside the Sarajevo box, latitude 43.78 to 43.92 and
+  longitude 18.20 to 18.50; otherwise `400` with `details.location`. A report without a pin is
+  fine (district and address are enough).
+- `q` searches title, description, address, district id, district label and tracking code, ignoring
+  case, so both "Ilidža" and "ilidza" find reports in that district.
 - Unknown `/api` or `/uploads` paths return `404 { "error": "Not found" }`. Malformed JSON returns
   400. Any unexpected error returns `500 { "error": "Internal server error" }`; the stack trace is
   logged on the server only.
@@ -204,10 +225,10 @@ The full issue object is described in `SPEC.md` (Domain section).
 npm test
 ```
 
-30 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
+39 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
 fresh temporary folder (`DB_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
-data before each test, so the real `db.json` is never touched. They cover filtering, sorting and
-search, tracking codes, creating issues with and without photos, photo type and size limits,
+data before each test, so the real `db.json` is never touched. They cover filtering by district id, sorting and
+search (including district labels), map-pin validation (none, JSON, multipart text, one coordinate only, out of bounds, not a number), tracking codes, creating issues with and without photos, photo type and size limits,
 validation messages, 10 concurrent upvotes (none lost), comments, admin auth (401), status
 changes with history, deletion including the photo file, stats, JSON 404s, malformed JSON, and a
 check that every seeded issue passes the same validation as a new report.
@@ -240,7 +261,14 @@ app from one port.
   deployment.
 - **No user accounts.** Reporting is anonymous on purpose (low barrier). "My reports" lives in the
   browser's `localStorage`, so it does not follow the user to another device.
-- **No maps or geolocation.** Location is a district plus a free-text address.
+- **Maps need internet.** The map pictures (tiles) are loaded from OpenStreetMap, so offline the
+  map area stays grey. Everything else still works, and the List view shows every report.
+  The pin is optional on purpose: a keyboard or screen-reader user can always report with
+  district and address alone, and reports without a pin appear only in the list. There is no
+  automatic geolocation (GPS) and no address-to-coordinates search; the pin is placed by hand.
+  Tiles come from the public OpenStreetMap server, fine for a demo but not meant for heavy traffic.
+- **Sarajevo only.** The six districts and the map bounds are fixed in `constants.js` (server and
+  client copies that must be kept in sync by hand).
 - **Validation is duplicated.** The client validates for fast feedback, the server validates
   because the client can never be trusted. The limits exist in both `constants.js` files and must
   be kept in sync by hand.
@@ -248,7 +276,8 @@ app from one port.
 
 ## Future work
 
-- Map view and optional geolocation when reporting.
+- Geolocation ("use my location") and address search for the pin, and a self-hosted or paid tile
+  service for heavy use.
 - Accounts for residents (follow reports across devices, notifications by email or push) and
   individual staff logins with roles.
 - Server-side protection against repeated votes and spam (rate limiting).

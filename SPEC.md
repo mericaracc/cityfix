@@ -148,9 +148,7 @@ Civic, trustworthy, warm. Primary teal/emerald, neutral slate, amber accent for
 "in progress". Rounded cards, generous spacing, Inter/system font. Not a generic
 template look — clear hierarchy, real content.
 
-## Seed data
-~18 issues at real Sarajevo places (see Sarajevo section) — labelled as demo data.
-(Previous fictional city "Riverside" removed. Old text: districts Old Town, Riverside, Hillcrest, Market
+## Seed data Histories consistent with status, a few comments; 3 issues have no pin.
 Square, University Quarter, Northgate), with histories and a few comments.
 No photos needed in seed (photoUrl null) — UI shows a category illustration/icon.
 

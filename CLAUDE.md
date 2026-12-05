@@ -8,5 +8,6 @@
 
 ## Where we are
 - 2026-12-05: server (30 tests) + client (8 pages) done, e2e verified, commit 72254dc. Dev: client :5180, server :4000.
-- Review lane: ~86→~90/100, commit ed13186. Docs: README, docs/STUDY_GUIDE.md (59 Q&A), docs/DEMO_SCRIPT.md (stats are [TODO: find source]).
+- Review lane: ~86→~90/100, commit ed13186. Docs: README, docs/STUDY_GUIDE.md (67 Q&A), docs/DEMO_SCRIPT.md (stats are [TODO: find source]).
 - Pushed: https://github.com/mericaracc/cityfix (PUBLIC, main, 155e116). Before demo: change server/.env token, clear browser storage, reseed.
+- v2 Sarajevo + map: commit 8285518, 39 tests.
