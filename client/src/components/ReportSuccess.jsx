@@ -12,10 +12,10 @@ export default function ReportSuccess({ issue, onReportAnother }) {
 
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold tracking-tight text-harbor focus:outline-none sm:text-4xl">
+      <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-black leading-none tracking-tight focus:outline-none sm:text-5xl">
         Thank you. Your report is in.
       </h1>
-      <p className="mx-auto mt-3 max-w-xl text-lg text-slate-700">
+      <p className="mx-auto mt-4 max-w-xl text-lg text-muted">
         Keep this code to check on &ldquo;{issue.title}&rdquo; at any time. It is also saved under My reports in this browser.
       </p>
       <div className="my-8">

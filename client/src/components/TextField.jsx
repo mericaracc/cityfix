@@ -20,10 +20,10 @@ export default function TextField({
     <div className={className}>
       <label htmlFor={id} className="label">
         {label}
-        {optional && <span className="font-normal text-slate-600"> (optional)</span>}
+        {optional && <span className="font-normal text-muted"> (optional)</span>}
       </label>
       {hint && (
-        <p id={hintId} className="mb-1.5 text-sm text-slate-600">
+        <p id={hintId} className="mb-1.5 text-sm text-muted">
           {hint}
         </p>
       )}

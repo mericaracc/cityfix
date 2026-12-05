@@ -66,10 +66,10 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
   return (
     <tr className="align-top">
       <td className="p-3">
-        <Link to={`/issues/${issue.id}`} className="font-semibold text-teal-800 underline-offset-4 hover:underline">
+        <Link to={`/issues/${issue.id}`} className="link">
           {issue.title}
         </Link>
-        <p className="text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted">
           <span className="font-mono">{issue.trackingCode}</span>, {categoryLabel(issue.category)}, {districtLabel(issue.district)}
         </p>
       </td>
@@ -104,7 +104,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
           <div className="mt-3">
             <label htmlFor={photoId} className="text-sm font-semibold">
               After photo<span className="sr-only"> for {issue.title}</span>{' '}
-              <span className="font-normal text-slate-600">(optional)</span>
+              <span className="font-normal text-muted">(optional)</span>
             </label>
             <input
               ref={photoInputRef}
@@ -114,7 +114,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
               aria-invalid={photoError ? 'true' : 'false'}
               aria-describedby={photoError ? `${photoId}-error` : undefined}
               onChange={(event) => setAfterPhoto(event.target.files[0] ?? null)}
-              className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-1.5 file:font-semibold file:text-teal-900"
+              className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border file:border-solid file:border-ink file:bg-transparent file:px-3 file:py-1.5 file:font-bold file:text-ink"
             />
             {photoError && <FieldError id={`${photoId}-error`}>{photoError}</FieldError>}
           </div>

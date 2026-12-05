@@ -45,23 +45,23 @@ export default function NearbyReports({ location }) {
   return (
     <div aria-live="polite">
       {issues.length > 0 && (
-        <section aria-labelledby="nearby-heading" className="rounded-xl border border-amber-300 bg-amber-50 p-4 sm:p-5">
+        <section aria-labelledby="nearby-heading" className="border-y-2 border-ink bg-amber-50 py-4 sm:px-5">
           <h2 id="nearby-heading" className="text-lg font-bold">
             Already reported near this spot
           </h2>
-          <p className="mt-1 text-slate-700">
+          <p className="mt-1 text-muted">
             Is it the same problem? Say &quot;Me too&quot; to support it. If not, you can still send your own report below.
           </p>
-          <ul className="mt-4 space-y-4">
+          <ul className="mt-4 divide-y divide-rule border-t border-ink">
             {issues.map((issue) => (
-              <li key={issue.id} className="rounded-lg border border-amber-200 bg-white p-4">
+              <li key={issue.id} className="py-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h3 className="font-semibold">{issue.title}</h3>
                   <StatusBadge status={issue.status} />
                 </div>
-                <p className="mt-1 text-sm text-slate-700">
+                <p className="mt-1 text-sm text-muted">
                   {formatDistance(issue.distance)}.{' '}
-                  <Link to={`/issues/${issue.id}`} className="font-semibold text-teal-800 underline underline-offset-4">
+                  <Link to={`/issues/${issue.id}`} className="link text-ink">
                     View<span className="sr-only"> {issue.title}</span>
                   </Link>
                 </p>

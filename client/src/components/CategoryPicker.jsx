@@ -4,6 +4,7 @@ import { FieldError } from './TextField.jsx';
 
 // Radio buttons styled as cards. The real <input type="radio"> stays in the
 // page (visually hidden), so arrow keys and screen readers work as usual.
+// The chosen card gets a thick red left edge AND a ✓ mark, so it is not shown by colour alone.
 export default function CategoryPicker({ value, error, onChange }) {
   const errorId = error ? 'category-error' : undefined;
 
@@ -25,12 +26,15 @@ export default function CategoryPicker({ value, error, onChange }) {
             />
             <label
               htmlFor={`category-${category.id}`}
-              className="flex h-full cursor-pointer items-start gap-3 rounded-xl border-2 border-slate-200 bg-white p-4 hover:border-teal-500 peer-checked:border-teal-700 peer-checked:bg-teal-50 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teal-700"
+              className="flex h-full cursor-pointer items-start gap-3 rounded border border-ink bg-white p-4 hover:bg-paper peer-checked:border-l-8 peer-checked:border-l-signal peer-checked:pl-[calc(1rem-7px)] peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink"
             >
-              <CategoryIcon category={category.id} className="mt-0.5 h-6 w-6 shrink-0 text-teal-700" />
+              <CategoryIcon category={category.id} className="mt-0.5 h-6 w-6 shrink-0" />
               <span>
-                <span className="block font-bold">{category.label}</span>
-                <span className="block text-sm text-slate-600">{category.hint}</span>
+                <span className="block font-bold">
+                  {category.label}
+                  {value === category.id && <span aria-hidden="true"> ✓</span>}
+                </span>
+                <span className="block text-sm text-muted">{category.hint}</span>
               </span>
             </label>
           </div>

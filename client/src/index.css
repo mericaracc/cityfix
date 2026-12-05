@@ -10,41 +10,42 @@
 
   /* One clearly visible focus ring for every interactive element (keyboard users). */
   :focus-visible {
-    outline: 3px solid #0f766e;
+    outline: 3px solid #141414;
     outline-offset: 2px;
-    border-radius: 0.25rem;
   }
 }
 
+/* Shared building blocks. Colours come from the tokens in tailwind.config.js. */
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded border px-4 py-2.5 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply btn bg-teal-700 text-white hover:bg-teal-800;
+    @apply btn border-signal bg-signal text-white hover:border-signal-dark hover:bg-signal-dark;
   }
   .btn-secondary {
-    @apply btn border border-slate-300 bg-white text-ink hover:border-teal-700 hover:text-teal-800;
+    @apply btn border-ink bg-transparent text-ink hover:bg-ink hover:text-paper;
   }
   .btn-danger {
-    @apply btn border border-rose-300 bg-white text-rose-800 hover:bg-rose-50;
+    @apply btn border-rose-800 bg-transparent text-rose-800 hover:bg-rose-50;
   }
   .input {
-    @apply block w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink placeholder:text-slate-500 aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-rose-700;
+    @apply block min-h-[2.625rem] w-full rounded border border-ink bg-white px-3 py-2 leading-6 text-ink placeholder:text-muted aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-rose-700;
   }
   .label {
-    @apply mb-1 block font-semibold text-ink;
+    @apply mb-1 block font-bold text-ink;
   }
+  /* A flat box drawn with a hairline, used where content needs grouping. */
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white;
+    @apply border border-ink bg-white;
   }
-
-  /* The tracking-code "ticket stub": notched edges cut with radial gradients. */
-  .ticket {
-    background:
-      radial-gradient(circle at 0 50%, transparent 0.9rem, #fff 0.95rem) left / 51% 100% no-repeat,
-      radial-gradient(circle at 100% 50%, transparent 0.9rem, #fff 0.95rem) right / 51% 100% no-repeat;
-    filter: drop-shadow(0 1px 0 rgb(15 79 76 / 0.25)) drop-shadow(0 8px 20px rgb(15 79 76 / 0.12));
+  /* Small uppercase label: Swiss section numbers, table headers, newspaper kickers. */
+  .micro {
+    @apply text-xs font-bold uppercase tracking-label;
+  }
+  /* Text link: underlined in the signal colour so it is not shown by colour alone. */
+  .link {
+    @apply font-semibold underline decoration-signal decoration-2 underline-offset-4 hover:text-signal-dark;
   }
 }
 
@@ -59,46 +60,40 @@ html.text-lg-mode {
   font-size: 125%;
 }
 
-/* High contrast: near-black text on white, dark borders, underlined links. */
+/* High contrast: black text on white, black rules, underlined links. */
+html.hc body,
 html.hc .bg-paper {
   background-color: #fff;
 }
 html.hc .text-ink,
-html.hc .text-slate-500,
-html.hc .text-slate-600,
-html.hc .text-slate-700,
-html.hc .text-slate-800 {
-  color: #0b0f12;
+html.hc .text-muted {
+  color: #000;
 }
-/* Brand teal text and icons become a very dark teal (about 12:1 on white). */
-html.hc .text-harbor,
-html.hc .text-teal-700,
-html.hc .text-teal-800,
-html.hc .text-teal-900 {
-  color: #073532;
-}
-html.hc .border-slate-100,
-html.hc .border-slate-200,
-html.hc .border-slate-300,
-html.hc .border-slate-400 {
-  border-color: #1f2a30;
-}
-html.hc .card,
-html.hc .input {
-  border-width: 2px;
-  border-color: #0b0f12;
-}
-html.hc .input::placeholder {
-  color: #3a4248;
+/* The red accent becomes a darker red (about 9:1 on white). */
+html.hc .text-signal {
+  color: #8f0f14;
 }
 html.hc .btn-primary,
-html.hc .bg-teal-700,
-html.hc .bg-teal-800 {
-  background-color: #073532;
+html.hc .bg-signal {
+  background-color: #8f0f14;
+  border-color: #8f0f14;
 }
+html.hc .border-rule,
+html.hc .border-ink,
+html.hc .divide-rule > * {
+  border-color: #000;
+}
+html.hc .bg-rule {
+  background-color: #000;
+}
+html.hc .card,
+html.hc .input,
 html.hc .btn-secondary,
 html.hc .btn-danger {
   border-width: 2px;
+}
+html.hc .input::placeholder {
+  color: #333;
 }
 
 /* Status badges: the word stays dark, the border matches it. */
@@ -108,24 +103,19 @@ html.hc .text-amber-900 { color: #451a03; }
 html.hc .border-amber-300 { border-color: #451a03; }
 html.hc .text-emerald-900 { color: #022c22; }
 html.hc .border-emerald-300 { border-color: #022c22; }
-
-/* Home hero: darker green behind pure white text and outlines. */
-html.hc .bg-harbor {
-  background-color: #042220;
-}
-html.hc .bg-harbor .text-teal-50,
-html.hc .bg-harbor .text-teal-100 {
-  color: #fff;
-}
-html.hc .bg-harbor .border-teal-200\/60,
-html.hc .bg-harbor .border-teal-700\/70 {
-  border-color: #fff;
-}
+html.hc .text-slate-800 { color: #000; }
+html.hc .border-slate-300 { border-color: #000; }
 
 /* Underline every text link; buttons, the logo and map controls stay as they are. */
 html.hc a {
   text-decoration-line: underline;
+  text-decoration-color: currentColor;
   text-underline-offset: 0.2em;
+}
+/* All links are underlined here, so the current page gets a thicker, dark red line. */
+html.hc a[aria-current='page'] {
+  text-decoration-thickness: 3px;
+  text-decoration-color: #8f0f14;
 }
 html.hc a[class*='btn'],
 html.hc a.brand-link,
@@ -139,9 +129,6 @@ html.hc :focus-visible:not([tabindex='-1']) {
   outline: 3px solid #000;
   outline-offset: 2px;
   box-shadow: 0 0 0 2px #fff;
-}
-html.hc .bg-harbor :focus-visible {
-  outline-color: #fde047;
 }
 
 /* Respect users who ask the OS for less motion. */

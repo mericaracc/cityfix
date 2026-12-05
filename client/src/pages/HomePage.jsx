@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
 import { getIssues, getStats } from '../api.js';
-import { CATEGORIES } from '../constants.js';
-import { formatPercent } from '../format.js';
+import { CATEGORIES, categoryLabel, districtLabel } from '../constants.js';
+import { formatDate, formatPercent, formatToday, timeAgo } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import { CategoryIcon } from '../components/Icons.jsx';
 import IssuesMap from '../components/IssuesMap.jsx';
+import Kicker from '../components/Kicker.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
+import StatusBadge from '../components/StatusBadge.jsx';
+
+// The Home page is laid out like a newspaper front page (SPEC v4 "Broadsheet").
 
 const STEPS = [
   {
@@ -24,124 +28,248 @@ const STEPS = [
   },
 ];
 
-function CityNumbers() {
-  const { data: stats, error, loading } = useFetch(getStats, []);
-
-  if (loading) return <p role="status" className="text-teal-100">Loading city numbers…</p>;
-  if (error) return <p className="text-teal-100">City numbers are unavailable right now.</p>;
-
-  const numbers = [
-    { value: stats.total, label: 'problems reported' },
-    { value: stats.byStatus.in_progress ?? 0, label: 'being fixed now' },
-    { value: formatPercent(stats.resolutionRate), label: 'already resolved' },
-  ];
-
+// Section heading in newspaper style: serif, sitting on a double rule.
+function PaperHeading({ id, children }) {
   return (
-    <dl className="grid grid-cols-3 divide-x divide-teal-700/60">
-      {numbers.map((item) => (
-        <div key={item.label} className="flex flex-col-reverse px-3 first:pl-0">
-          <dt className="text-sm text-teal-100">{item.label}</dt>
-          <dd className="text-3xl font-extrabold tabular-nums text-white sm:text-4xl">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <h2 id={id} className="border-t-4 border-double border-ink pt-3 font-serif text-2xl font-bold sm:text-3xl">
+      {children}
+    </h2>
   );
 }
 
-// Every report on one map, so visitors see the city at a glance.
-function ReportsMap() {
+function Masthead() {
+  return (
+    <div className="border-b-4 border-double border-ink pb-5 pt-6 text-center">
+      <p className="micro flex flex-wrap justify-between gap-x-4 gap-y-1 border-y border-ink py-1.5">
+        <span>{formatToday()}</span>
+        <span>Sarajevo edition</span>
+        <span>Demo data</span>
+      </p>
+      <h1 className="mt-5 font-serif text-5xl font-bold leading-none tracking-tight sm:text-7xl lg:text-8xl">
+        CityFix Sarajevo
+      </h1>
+      <p className="mx-auto mt-4 max-w-2xl font-serif text-lg italic">
+        Broken roads, overflowing bins, dark streets and blocked ramps, reported by residents and kept on the record until
+        they are fixed.
+      </p>
+    </div>
+  );
+}
+
+// The lead story is the open report most residents have said "me too" to.
+function pickLeadStory(issues) {
+  const open = issues.filter((issue) => issue.status === 'open');
+  const pool = open.length > 0 ? open : issues;
+  return pool.reduce((best, issue) => (!best || issue.upvotes > best.upvotes ? issue : best), null);
+}
+
+function LeadStory({ issue }) {
+  return (
+    <article aria-labelledby="lead-heading">
+      <Kicker>Most supported open report</Kicker>
+      <h2 id="lead-heading" className="mt-2 font-serif text-4xl font-bold leading-tight sm:text-5xl">
+        <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
+          {issue.title}
+        </Link>
+      </h2>
+      <p className="mt-3 text-sm">
+        {categoryLabel(issue.category)} in {districtLabel(issue.district)}. Reported by{' '}
+        <span className="font-bold">{issue.reporterName || 'Anonymous'}</span> on{' '}
+        <time dateTime={issue.createdAt}>{formatDate(issue.createdAt)}</time>
+      </p>
+      <p className="mt-4 line-clamp-5 max-w-prose whitespace-pre-line font-serif text-xl leading-relaxed">
+        {issue.description}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <StatusBadge status={issue.status} />
+        <span className="font-bold">
+          {issue.upvotes} {issue.upvotes === 1 ? 'resident has' : 'residents have'} said me too
+        </span>
+        <Link to={`/issues/${issue.id}`} className="link">
+          Read the full report<span className="sr-only">: {issue.title}</span>
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+function LatestReports({ issues }) {
+  return (
+    <section aria-labelledby="latest-heading">
+      <PaperHeading id="latest-heading">Latest reports</PaperHeading>
+      <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {issues.map((issue) => (
+          <li key={issue.id} className="border-t border-ink pt-3">
+            <Kicker>{categoryLabel(issue.category)}</Kicker>
+            <h3 className="mt-1 font-serif text-xl font-bold leading-snug">
+              <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
+                {issue.title}
+              </Link>
+            </h3>
+            <p className="mt-2 text-sm text-muted">
+              {districtLabel(issue.district)},{' '}
+              <time dateTime={issue.createdAt} title={formatDate(issue.createdAt)}>
+                {timeAgo(issue.createdAt)}
+              </time>
+            </p>
+            <div className="mt-2">
+              <StatusBadge status={issue.status} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NumbersBox() {
+  const { data: stats, error, loading } = useFetch(getStats, []);
+
+  let content;
+  if (loading) content = <p role="status">Loading city numbers…</p>;
+  else if (error) content = <p>City numbers are unavailable right now.</p>;
+  else {
+    const numbers = [
+      { value: stats.total, label: 'problems reported' },
+      { value: stats.byStatus.in_progress ?? 0, label: 'being fixed now' },
+      { value: formatPercent(stats.resolutionRate), label: 'already resolved' },
+    ];
+    content = (
+      <dl className="divide-y divide-rule">
+        {numbers.map((item) => (
+          <div key={item.label} className="flex flex-col-reverse py-3">
+            <dt className="text-sm">{item.label}</dt>
+            <dd className="font-serif text-5xl font-bold leading-none tabular-nums">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+
+  return (
+    <section aria-labelledby="numbers-heading" className="border-2 border-ink bg-white p-5">
+      <h2 id="numbers-heading" className="micro border-b border-ink pb-2">
+        Sarajevo by the numbers
+      </h2>
+      {content}
+    </section>
+  );
+}
+
+function CallToReport() {
+  return (
+    <section aria-labelledby="call-heading">
+      <h2 id="call-heading" className="font-serif text-2xl font-bold leading-snug">
+        See something broken in Sarajevo? Tell the city, then watch it get fixed.
+      </h2>
+      <p className="mt-3 leading-relaxed text-muted">
+        Potholes, overflowing bins, dark streets and blocked ramps make Sarajevo harder to live in, most of all for older
+        people, parents with prams and wheelchair users. Every report stays on a public list and map until it is solved.
+      </p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <Link to="/report" className="btn-primary">
+          Report a problem
+        </Link>
+        <Link to="/issues" className="btn-secondary">
+          Browse reports
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+// Lead story, latest reports and the map all come from one list of reports.
+function FrontPageStories() {
   const { data: issues, error, loading, reload } = useFetch(() => getIssues(), []);
 
-  if (loading) return <LoadingMessage>Loading the map of reports…</LoadingMessage>;
+  if (loading) return <LoadingMessage>Loading the latest reports…</LoadingMessage>;
   if (error) return <ErrorMessage error={error} onRetry={reload} />;
-  return <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />;
+
+  const lead = pickLeadStory(issues);
+  // The API returns the newest reports first.
+  const latest = issues.filter((issue) => issue !== lead).slice(0, 4);
+
+  return (
+    <>
+      {lead ? <LeadStory issue={lead} /> : <p className="font-serif text-xl italic">No reports yet.</p>}
+      {latest.length > 0 && (
+        <div className="mt-12">
+          <LatestReports issues={latest} />
+        </div>
+      )}
+      <section aria-labelledby="map-heading" className="mt-12">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t-4 border-double border-ink pt-3">
+          <h2 id="map-heading" className="font-serif text-2xl font-bold sm:text-3xl">
+            Reports across Sarajevo
+          </h2>
+          <Link to="/issues" className="link">
+            Browse all reports
+          </Link>
+        </div>
+        <figure className="mt-4">
+          <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />
+          <figcaption className="mt-3 border-t border-ink pt-1 font-serif text-sm italic">
+            Every report with a pin, from Vogošća in the north to Ilidža in the west.
+          </figcaption>
+        </figure>
+      </section>
+    </>
+  );
 }
 
 export default function HomePage() {
   useDocumentTitle('Report and track city problems');
 
   return (
-    <>
-      <section className="bg-harbor text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.3fr_1fr] lg:items-end">
-          <div>
-            <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              See something broken in Sarajevo? Tell the city, then watch it get fixed.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-teal-50">
-              Potholes, overflowing bins, dark streets and blocked ramps make Sarajevo harder to live in, from Baščaršija
-              to Ilidža, most of all for older people, parents with prams and wheelchair users. CityFix Sarajevo puts every
-              report on a public list and map until it is solved.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/report" className="btn bg-amber-300 text-ink hover:bg-amber-200">
-                Report a problem
-              </Link>
-              <Link to="/issues" className="btn border border-teal-200/60 text-white hover:bg-teal-800">
-                Browse reports
-              </Link>
-            </div>
-          </div>
+    <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      <Masthead />
 
-          <section aria-labelledby="numbers-heading" className="rounded-2xl border border-teal-700/70 bg-teal-900/40 p-5 sm:p-6">
-            <h2 id="numbers-heading" className="mb-4 font-semibold text-teal-50">
-              Sarajevo so far
-            </h2>
-            <CityNumbers />
-          </section>
+      {/* Front page grid: stories in eight columns, a sidebar in four, split by a vertical rule. */}
+      <div className="mt-8 grid gap-12 lg:grid-cols-12 lg:gap-x-6">
+        <div className="min-w-0 lg:col-span-8">
+          <FrontPageStories />
         </div>
-      </section>
+        <aside aria-label="Take part" className="space-y-10 lg:col-span-4 lg:border-l lg:border-ink lg:pl-6">
+          <CallToReport />
+          <NumbersBox />
+        </aside>
+      </div>
 
-      <section aria-labelledby="map-heading" className="mx-auto max-w-6xl px-4 pt-14 sm:px-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <h2 id="map-heading" className="text-2xl font-extrabold tracking-tight text-harbor sm:text-3xl">
-            Reports across Sarajevo
-          </h2>
-          <Link to="/issues" className="font-semibold text-teal-800 underline underline-offset-4">
-            Browse all reports
-          </Link>
-        </div>
-        <ReportsMap />
-      </section>
+      <div className="mt-14 grid gap-12 lg:grid-cols-12 lg:gap-x-6">
+        <section aria-labelledby="how-heading" className="lg:col-span-7">
+          <PaperHeading id="how-heading">How it works</PaperHeading>
+          <ol className="mt-5 grid gap-6 md:grid-cols-3">
+            {STEPS.map((step, index) => (
+              <li key={step.title}>
+                <p aria-hidden="true" className="font-serif text-5xl font-bold leading-none text-signal">
+                  {index + 1}
+                </p>
+                <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
+                <p className="mt-1 text-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-      <section aria-labelledby="how-heading" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 id="how-heading" className="text-2xl font-extrabold tracking-tight text-harbor sm:text-3xl">
-          How it works
-        </h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="border-t-4 border-teal-700 pt-4">
-              <p className="text-sm font-bold text-teal-800" aria-hidden="true">
-                Step {index + 1}
-              </p>
-              <h3 className="mt-1 text-xl font-bold">{step.title}</h3>
-              <p className="mt-2 text-slate-700">{step.text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="what-heading" className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 id="what-heading" className="text-2xl font-extrabold tracking-tight text-harbor sm:text-3xl">
-            What you can report
-          </h2>
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <section aria-labelledby="what-heading" className="lg:col-span-5">
+          <PaperHeading id="what-heading">What you can report</PaperHeading>
+          <ul className="mt-2 divide-y divide-rule">
             {CATEGORIES.map((category) => (
               <li key={category.id}>
-                <Link
-                  to={`/issues?category=${category.id}`}
-                  className="flex h-full flex-col gap-2 rounded-xl border border-slate-200 p-4 hover:border-teal-600 hover:bg-teal-50"
-                >
-                  <CategoryIcon category={category.id} className="h-7 w-7 text-teal-700" />
-                  <span className="font-bold">{category.label}</span>
-                  <span className="text-sm text-slate-600">{category.hint}</span>
+                <Link to={`/issues?category=${category.id}`} className="group flex items-start gap-3 py-3">
+                  <CategoryIcon category={category.id} className="mt-0.5 h-6 w-6 shrink-0" />
+                  <span>
+                    <span className="block font-bold decoration-signal decoration-2 underline-offset-4 group-hover:underline">
+                      {category.label}
+                    </span>
+                    <span className="block text-sm text-muted">{category.hint}</span>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-    </>
+        </section>
+      </div>
+    </div>
   );
 }

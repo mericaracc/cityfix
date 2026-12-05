@@ -19,11 +19,11 @@ function Svg({ className = 'h-5 w-5', children }) {
   );
 }
 
-export function LogoMark({ className = 'h-9 w-9' }) {
+export function LogoMark({ className = 'h-8 w-8' }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className}>
-      <rect width="32" height="32" rx="8" fill="#0F4F4C" />
-      <path d="M9 17.5l4.5 4.5L23 11" fill="none" stroke="#FCD34D" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="2" fill="#C4161C" />
+      <path d="M8 17l5 5L24 10" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="square" />
     </svg>
   );
 }

@@ -33,13 +33,13 @@ export default function UpvoteButton({ issueId, issueTitle, upvotes, onUpvoted }
         type="button"
         onClick={handleClick}
         disabled={hasVoted || sending}
-        className={hasVoted ? 'btn border border-teal-300 bg-teal-50 text-teal-900' : 'btn-primary'}
+        className={hasVoted ? 'btn border-ink bg-ink text-paper' : 'btn-primary'}
       >
         <HandIcon className="h-5 w-5" />
         {hasVoted ? 'You said me too' : 'Me too, this affects me'}
         {issueTitle && <span className="sr-only">: {issueTitle}</span>}
       </button>
-      <p aria-live="polite" className="mt-2 text-sm text-slate-700">
+      <p aria-live="polite" className="mt-2 text-sm text-muted">
         <span className="font-semibold">{upvotes}</span> {upvotes === 1 ? 'person has' : 'people have'} said me too.
       </p>
       {error && (
