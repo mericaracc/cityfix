@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteIssue, updateIssueStatus } from '../api.js';
-import { LIMITS, STATUSES, categoryLabel, findStatus } from '../constants.js';
+import { LIMITS, STATUSES, categoryLabel, districtLabel, findStatus } from '../constants.js';
 import StatusBadge from './StatusBadge.jsx';
 
 // One table row: change the status (with an optional note) or delete the report.
@@ -50,7 +50,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
           {issue.title}
         </Link>
         <p className="text-sm text-slate-600">
-          <span className="font-mono">{issue.trackingCode}</span>, {categoryLabel(issue.category)}, {issue.district}
+          <span className="font-mono">{issue.trackingCode}</span>, {categoryLabel(issue.category)}, {districtLabel(issue.district)}
         </p>
       </td>
       <td className="p-3">

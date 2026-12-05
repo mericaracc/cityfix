@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { districtLabel } from '../constants.js';
 import { formatDate, timeAgo } from '../format.js';
 import CategoryTag from './CategoryTag.jsx';
 import StatusBadge from './StatusBadge.jsx';
@@ -19,7 +20,7 @@ export default function IssueCard({ issue }) {
       </h3>
       <p className="flex items-center gap-1.5 text-sm text-slate-600">
         <PinIcon className="h-4 w-4 shrink-0" />
-        {issue.district}
+        {districtLabel(issue.district)}
       </p>
       <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-600">
         <span className="inline-flex items-center gap-1.5">

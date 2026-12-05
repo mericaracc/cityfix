@@ -1,4 +1,4 @@
-import { CATEGORIES, LIMITS, SORT_OPTIONS, STATUSES } from './constants.js';
+import { CATEGORIES, DISTRICT_IDS, LIMITS, SARAJEVO_BOUNDS, SORT_OPTIONS, STATUSES } from './constants.js';
 
 /** Thrown for invalid user input; the error handler turns it into a 400 response. */
 export class ValidationError extends Error {
@@ -27,6 +27,40 @@ function checkOneOf(value, options) {
   return options.includes(value) ? null : `Must be one of: ${options.join(', ')}`;
 }
 
+/** True when a coordinate field was not sent (or sent empty). */
+function isBlank(value) {
+  return value === undefined || value === null || value === '';
+}
+
+/** True when the number lies in [min, max]; NaN is never inside. */
+function isInRange(value, { min, max }) {
+  return value >= min && value <= max;
+}
+
+/**
+ * Reads the optional map pin. Multipart forms send `lat` and `lng` as two text
+ * fields; JSON bodies may send `location: { lat, lng }`.
+ * Returns { location, error }: location is { lat, lng } or null (no pin).
+ */
+function parseLocation(body) {
+  const raw = body.location === undefined ? { lat: body.lat, lng: body.lng } : body.location;
+  if (raw === null) return { location: null, error: null };
+  if (typeof raw !== 'object') return { location: null, error: 'Must be an object with lat and lng' };
+
+  const hasLat = !isBlank(raw.lat);
+  const hasLng = !isBlank(raw.lng);
+  if (!hasLat && !hasLng) return { location: null, error: null };
+  if (hasLat !== hasLng) return { location: null, error: 'Send both lat and lng, or neither' };
+
+  // Number() turns multipart text like "43.85" into a number; bad text becomes NaN.
+  const lat = Number(raw.lat);
+  const lng = Number(raw.lng);
+  if (!isInRange(lat, SARAJEVO_BOUNDS.lat) || !isInRange(lng, SARAJEVO_BOUNDS.lng)) {
+    return { location: null, error: 'Must be a point inside Sarajevo' };
+  }
+  return { location: { lat, lng }, error: null };
+}
+
 /**
  * Throws one ValidationError listing every invalid field, so the form can
  * show all problems at once instead of one per submit.
@@ -49,15 +83,17 @@ export function parseIssueInput(body = {}) {
     address: cleanText(body.address),
     reporterName: cleanText(body.reporterName),
   };
+  const { location, error: locationError } = parseLocation(body);
   throwIfInvalid({
     title: checkLength(input.title, LIMITS.title),
     description: checkLength(input.description, LIMITS.description),
     category: checkOneOf(input.category, CATEGORIES),
-    district: checkLength(input.district, LIMITS.district),
+    district: checkOneOf(input.district, DISTRICT_IDS),
     address: checkLength(input.address, LIMITS.address),
+    location: locationError,
     reporterName: checkLength(input.reporterName, LIMITS.name),
   });
-  return { ...input, reporterName: input.reporterName || 'Anonymous' };
+  return { ...input, location, reporterName: input.reporterName || 'Anonymous' };
 }
 
 /** Validates a new comment and returns the cleaned values. */
@@ -94,6 +130,7 @@ export function parseListQuery(query = {}) {
   throwIfInvalid({
     category: filters.category && checkOneOf(filters.category, CATEGORIES),
     status: filters.status && checkOneOf(filters.status, STATUSES),
+    district: filters.district && checkOneOf(filters.district, DISTRICT_IDS),
     sort: checkOneOf(filters.sort, SORT_OPTIONS),
   });
   return filters;

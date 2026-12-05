@@ -14,21 +14,19 @@ function SelectField({ id, label, value, onChange, children }) {
   );
 }
 
-// Dropdowns apply immediately; the two text boxes apply when the form is
+// Dropdowns apply immediately; the search box applies when the form is
 // submitted, so the list does not reload on every keystroke.
 export default function IssueFilters({ filters, onChange, onClear }) {
   const [q, setQ] = useState(filters.q);
-  const [district, setDistrict] = useState(filters.district);
 
-  // Keep the text boxes in sync when the URL changes (back button, "Clear").
+  // Keep the search box in sync when the URL changes (back button, "Clear").
   useEffect(() => {
     setQ(filters.q);
-    setDistrict(filters.district);
-  }, [filters.q, filters.district]);
+  }, [filters.q]);
 
   function handleSubmit(event) {
     event.preventDefault();
-    onChange({ q: q.trim(), district: district.trim() });
+    onChange({ q: q.trim() });
   }
 
   return (
@@ -39,23 +37,14 @@ export default function IssueFilters({ filters, onChange, onClear }) {
         </label>
         <input id="filter-q" type="search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="e.g. pothole, ramp" className="input" />
       </div>
-      <div>
-        <label htmlFor="filter-district" className="label text-sm">
-          District
-        </label>
-        <input
-          id="filter-district"
-          list="filter-district-options"
-          value={district}
-          onChange={(event) => setDistrict(event.target.value)}
-          className="input"
-        />
-        <datalist id="filter-district-options">
-          {DISTRICTS.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </div>
+      <SelectField id="filter-district" label="District" value={filters.district} onChange={(value) => onChange({ district: value })}>
+        <option value="">All districts</option>
+        {DISTRICTS.map((district) => (
+          <option key={district.id} value={district.id}>
+            {district.label}
+          </option>
+        ))}
+      </SelectField>
       <SelectField id="filter-category" label="Category" value={filters.category} onChange={(value) => onChange({ category: value })}>
         <option value="">All categories</option>
         {CATEGORIES.map((category) => (

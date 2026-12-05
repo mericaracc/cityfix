@@ -7,10 +7,11 @@ import useStoredState from '../hooks/useStoredState.js';
 import CategoryPicker from '../components/CategoryPicker.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import ErrorSummary from '../components/ErrorSummary.jsx';
+import LocationPicker from '../components/LocationPicker.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import PhotoField from '../components/PhotoField.jsx';
 import ReportSuccess from '../components/ReportSuccess.jsx';
-import TextField from '../components/TextField.jsx';
+import TextField, { FieldError } from '../components/TextField.jsx';
 
 const EMPTY_FORM = { title: '', description: '', category: '', district: '', address: '', reporterName: '' };
 
@@ -21,6 +22,7 @@ const FIELD_IDS = {
   category: 'category-road',
   district: 'district',
   address: 'address',
+  location: 'place-pin',
   reporterName: 'reporterName',
   photo: 'photo',
 };
@@ -28,6 +30,7 @@ const FIELD_IDS = {
 export default function ReportPage() {
   useDocumentTitle('Report a problem');
   const [values, setValues] = useState(EMPTY_FORM);
+  const [location, setLocation] = useState(null); // optional map pin: { lat, lng } or null
   const [photo, setPhoto] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState(null);
@@ -58,12 +61,17 @@ export default function ReportPage() {
     event.preventDefault();
     setSubmitError(null);
 
-    const validationErrors = validateReport(values, photo);
+    const validationErrors = validateReport(values, location, photo);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
     const formData = new FormData();
     Object.entries(values).forEach(([field, value]) => formData.append(field, value.trim()));
+    // The API wants both coordinates or neither, so they are only sent when a pin exists.
+    if (location) {
+      formData.append('lat', String(location.lat));
+      formData.append('lng', String(location.lng));
+    }
     if (photo) formData.append('photo', photo);
 
     setSubmitting(true);
@@ -85,6 +93,7 @@ export default function ReportPage() {
 
   function handleReportAnother() {
     setValues(EMPTY_FORM);
+    setLocation(null);
     setPhoto(null);
     setErrors({});
     setCreatedIssue(null);
@@ -125,12 +134,26 @@ export default function ReportPage() {
 
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <TextField {...fieldProps('district')} label="District" list="district-options" maxLength={LIMITS.district.max} />
-            <datalist id="district-options">
-              {DISTRICTS.map((name) => (
-                <option key={name} value={name} />
+            <label htmlFor="district" className="label">
+              District
+            </label>
+            <select
+              id="district"
+              name="district"
+              value={values.district}
+              onChange={(event) => updateField('district', event.target.value)}
+              aria-invalid={errors.district ? 'true' : 'false'}
+              aria-describedby={errors.district ? 'district-error' : undefined}
+              className="input"
+            >
+              <option value="">Choose a district</option>
+              {DISTRICTS.map((district) => (
+                <option key={district.id} value={district.id}>
+                  {district.label}
+                </option>
               ))}
-            </datalist>
+            </select>
+            {errors.district && <FieldError id="district-error">{errors.district}</FieldError>}
           </div>
           <TextField
             {...fieldProps('address')}
@@ -139,6 +162,8 @@ export default function ReportPage() {
             maxLength={LIMITS.address.max}
           />
         </div>
+
+        <LocationPicker location={location} error={errors.location} onChange={setLocation} />
 
         <PhotoField file={photo} error={errors.photo} onChange={setPhoto} />
 

@@ -1,8 +1,8 @@
 # CityFix — Specification (single source of truth)
 
-CityFix lets citizens report and track urban problems — damaged roads, garbage,
-broken streetlights, accessibility issues — so cities become cleaner, safer and
-more accessible. Course project (social responsibility web app). All UI text and
+CityFix lets citizens of **Sarajevo** report and track urban problems — damaged
+roads, garbage, broken streetlights, accessibility issues — on a city map, so
+Sarajevo becomes cleaner, safer and more accessible. The app serves Sarajevo only. Course project (social responsibility web app). All UI text and
 docs in **English**.
 
 ## Grading constraints that shape every decision
@@ -16,6 +16,8 @@ docs in **English**.
 
 ## Tech stack (only what was covered in class, plus minimal helpers)
 - Client: React 18 + Vite + Tailwind CSS v3 + react-router-dom. Plain JS (no TypeScript).
+  Map: `leaflet` + `react-leaflet` v4 (React 18 compatible) with OpenStreetMap tiles
+  (attribution required). These are the only libraries added beyond the course stack.
 - Server: Node.js + Express (ES modules). `cors`, `multer` (photo upload), `dotenv`.
 - Storage: one JSON file `server/data/db.json`, read/written with `fs/promises`
   through a single module (`server/src/store.js`). Writes are serialized (a simple
@@ -75,8 +77,9 @@ Issue object:
   "title": "string 5..100",
   "description": "string 10..1000",
   "category": "road|garbage|streetlight|accessibility|other",
-  "district": "string 2..60",
+  "district": "one of DISTRICTS (see Sarajevo section)",
   "address": "string 3..150",
+  "location": "{ lat: number, lng: number } | null  (must be inside SARAJEVO_BOUNDS)",
   "photoUrl": "string|null  (/uploads/<file>)",
   "reporterName": "string 0..60 (optional, default 'Anonymous')",
   "status": "open|in_progress|resolved|rejected",
@@ -92,7 +95,7 @@ Strings are trimmed. Validation errors → 400 `{ "error": "Validation failed", 
 ## REST API (all JSON, prefix `/api`)
 | Method | Path | Body / query | Result |
 |---|---|---|---|
-| GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` |
+| GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` (district = exact DISTRICTS id) | 200 `Issue[]` |
 | GET | `/api/issues/:id` | | 200 `Issue` / 404 |
 | GET | `/api/issues/track/:code` | | 200 `Issue` / 404 (case-insensitive code) |
 | POST | `/api/issues` | `multipart/form-data`: fields above + optional `photo` (jpg/png/webp, ≤ 3 MB) | 201 `Issue` |
@@ -116,7 +119,9 @@ server stays simple — say so honestly in the study guide.
    `aria-describedby`), category as radio cards, photo preview. On success shows
    the tracking code prominently with a copy button and saves the issue id in
    localStorage ("My reports").
-3. **Browse `/issues`** — filters (category, status, district text, search) synced
+3. **Browse `/issues`** — List / Map toggle (synced as `view=list|map` in the URL; list is
+   the default and the accessible alternative to the map). Filters (category, status,
+   district select, search) synced
    to URL query string, sort select, cards with status badge, category, district,
    upvotes, relative date. Empty and loading and error states.
 4. **Issue detail `/issues/:id`** — photo, info, status timeline (history),
@@ -144,10 +149,36 @@ Civic, trustworthy, warm. Primary teal/emerald, neutral slate, amber accent for
 template look — clear hierarchy, real content.
 
 ## Seed data
-~18 realistic issues across all categories/statuses/districts in a fictional but
-believable city ("Riverside" districts: Old Town, Riverside, Hillcrest, Market
+~18 issues at real Sarajevo places (see Sarajevo section) — labelled as demo data.
+(Previous fictional city "Riverside" removed. Old text: districts Old Town, Riverside, Hillcrest, Market
 Square, University Quarter, Northgate), with histories and a few comments.
 No photos needed in seed (photoUrl null) — UI shows a category illustration/icon.
 
 ## Out of scope
-User accounts, maps, email notifications, real geolocation. (Mention as "future work".)
+User accounts, email notifications, browser geolocation ("use my location"), cities other than Sarajevo. (Mention as "future work".)
+
+## Sarajevo + map (v2)
+- **Scope:** Sarajevo only. Branding line: "CityFix Sarajevo". Footer + README note:
+  "Demo data — the seeded reports are examples, not real reports."
+- **DISTRICTS** (shared constant, server validates the id; client shows the label):
+  `stari-grad` Stari Grad, `centar` Centar, `novo-sarajevo` Novo Sarajevo,
+  `novi-grad` Novi Grad, `ilidza` Ilidža, `vogosca` Vogošća.
+- **SARAJEVO_BOUNDS:** lat 43.78..43.92, lng 18.20..18.50 (covers the six districts).
+  Map default centre [43.8563, 18.4131], zoom 13; `maxBounds` = these bounds (padded slightly).
+- **location** is optional on the API (accessibility: a keyboard / screen-reader user
+  must be able to report with district + address only). Multipart sends `lat` and `lng`
+  as two text fields; JSON may send `location: {lat,lng}`. Both present or both absent;
+  numbers inside bounds; otherwise 400 with `details.location`.
+- **Report page:** a map picker under the address field: click/tap the map to drop a pin,
+  plus a keyboard-operable button "Place pin at map centre" and "Remove pin". Shows the
+  chosen coordinates as text. Map container has an accessible label and a visible hint
+  explaining that the pin is optional.
+- **Browse map view:** one marker per issue with coordinates, marker colour by status AND a
+  category icon/letter (not colour alone), popup with title, status text, and a link to the
+  detail page. A text line says how many filtered issues have no pin and are only in the list.
+- **Issue detail:** small non-interactive map with the pin when location exists.
+- **Dashboard:** "By district" uses the district labels.
+- Leaflet's CSS must be imported; default marker icon path issue avoided by using
+  `L.divIcon` markers styled with Tailwind classes.
+- Demo works offline except map tiles (they need internet) — the list view and the rest
+  of the app must work without tiles. Mention this in the demo checklist.

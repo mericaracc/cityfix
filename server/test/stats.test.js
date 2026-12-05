@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, describe, it } from 'node:test';
 import request from 'supertest';
-import { CATEGORIES, STATUSES } from '../src/constants.js';
+import { CATEGORIES, DISTRICT_IDS, STATUSES } from '../src/constants.js';
 import { parseIssueInput } from '../src/validation.js';
 import { setupTestServer } from './helpers.js';
 
@@ -23,7 +23,8 @@ describe('GET /api/stats', () => {
     assert.equal(sum(byCategory), total);
     assert.equal(resolutionRate, byStatus.resolved / total);
     assert.ok(topDistricts.length <= 5);
-    assert.ok(topDistricts.every((entry) => typeof entry.district === 'string' && entry.count > 0));
+    // Districts stay ids; the client turns them into labels.
+    assert.ok(topDistricts.every((entry) => DISTRICT_IDS.includes(entry.district) && entry.count > 0));
   });
 });
 
@@ -49,7 +50,8 @@ describe('seed data', () => {
     const codes = new Set(seed.map((issue) => issue.trackingCode));
     assert.equal(codes.size, seed.length);
     for (const issue of seed) {
-      assert.doesNotThrow(() => parseIssueInput(issue), issue.title);
+      // parseIssueInput also validates the pin and returns it, so compare it too.
+      assert.deepEqual(parseIssueInput(issue).location, issue.location, issue.title);
       assert.equal(issue.history.at(-1).status, issue.status);
     }
   });

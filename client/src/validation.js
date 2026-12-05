@@ -1,4 +1,4 @@
-import { LIMITS, PHOTO_TYPES } from './constants.js';
+import { DISTRICTS, LIMITS, PHOTO_TYPES, isInsideSarajevo } from './constants.js';
 
 function checkLength(value, { min = 0, max }, name) {
   const length = value.trim().length;
@@ -14,15 +14,17 @@ function capitalize(text) {
 
 // Mirrors the server rules so people get feedback before submitting.
 // The server still validates everything; its messages are shown too.
+// `location` is the map pin ({ lat, lng }) or null when no pin was placed.
 // Returns an object of field -> message (empty when valid).
-export function validateReport(values, photo) {
+export function validateReport(values, location, photo) {
   const errors = {
     // Same order as the form, so the error summary reads top to bottom.
     category: values.category ? null : 'Choose the type of problem.',
     title: checkLength(values.title, LIMITS.title, 'a title'),
     description: checkLength(values.description, LIMITS.description, 'the description'),
-    district: checkLength(values.district, LIMITS.district, 'the district'),
+    district: DISTRICTS.some((district) => district.id === values.district) ? null : 'Choose the district.',
     address: checkLength(values.address, LIMITS.address, 'the address'),
+    location: location && !isInsideSarajevo(location) ? 'Place the pin inside Sarajevo, or remove it.' : null,
     photo: validatePhoto(photo),
     reporterName: checkLength(values.reporterName, LIMITS.reporterName, 'your name'),
   };

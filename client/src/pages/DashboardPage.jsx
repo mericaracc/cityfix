@@ -1,4 +1,4 @@
-import { CATEGORIES, STATUSES } from '../constants.js';
+import { CATEGORIES, STATUSES, districtLabel } from '../constants.js';
 import { getStats } from '../api.js';
 import { formatPercent } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -81,7 +81,7 @@ function Stats({ stats }) {
             {stats.topDistricts.map((item, index) => (
               <li key={item.district} className="flex items-center gap-4 py-3">
                 <span aria-hidden="true" className="w-6 text-lg font-extrabold tabular-nums text-teal-700">{index + 1}</span>
-                <span className="flex-1 font-medium">{item.district}</span>
+                <span className="flex-1 font-medium">{districtLabel(item.district)}</span>
                 <span className="tabular-nums text-slate-700">
                   {item.count} {item.count === 1 ? 'report' : 'reports'}
                 </span>
@@ -100,7 +100,7 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="City dashboard">How many problems Riverside residents have reported, and how many the city has fixed.</PageHeader>
+      <PageHeader title="City dashboard">How many problems Sarajevo residents have reported, and how many the city has fixed.</PageHeader>
       {loading && <LoadingMessage>Loading statistics…</LoadingMessage>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {stats && !loading && stats.total === 0 && (
