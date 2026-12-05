@@ -255,3 +255,28 @@ Inspiration only (no code or prompt text copied): UIGrammer themes "Swiss Poster
 - Keep every feature, every accessibility behaviour (skip links, focus rings, aria, labels,
   status text+icon, reduced motion), high-contrast and larger-text modes (update their CSS so
   they still work), map, 360px responsiveness. Status badges stay text+icon.
+
+## v5 prototype — City status page + transparency (branch proto-status-transparency)
+Ideas adapted (no code copied) from public "status page" and "nonprofit transparency" patterns.
+### A — City status page `/status` (nav: "05 City status")
+- `GET /api/stats/districts` → `[{ district, unresolved, oldestUnresolvedDays, resolvedLast30Days,
+  state }]` for all six DISTRICTS in SPEC order. unresolved = open + in_progress.
+  oldestUnresolvedDays = whole days since createdAt of the oldest unresolved issue (null if none).
+  state: `clear` (0 unresolved) | `needs_attention` (oldestUnresolvedDays ≥ 14) | `in_hand` (else).
+- Page: Swiss layout. Headline sentence summarising the city ("2 of 6 districts need attention").
+  One row per district with state shown as icon + text + colour, counts, "oldest waiting N days".
+  Below: two columns "Recently resolved" (5 newest resolved, by resolution date) and
+  "Newly reported" (5 newest). Each item links to the issue.
+### C — Dashboard transparency + open data
+- `/api/stats` gains: `newThisWeek` (created in last 7 days), `newPreviousWeek` (7–14 days ago),
+  `resolvedWithin7DaysRate` (0..1, among resolved issues: time from createdAt to the history
+  entry that set `resolved` ≤ 7 days; 0 if none resolved), `medianDaysToResolve` (null if none).
+- Dashboard: KPI strip with a delta line ("+3 vs previous week"), one horizontal stacked bar for
+  category share (each segment labelled in text below with % — not colour alone), a meter
+  "Resolved within 7 days: 68%", "Median time to fix: N days".
+- Open data: `GET /api/export.json` and `GET /api/export.csv` — all issues with id,
+  trackingCode, title, category, district, status, upvotes, createdAt, updatedAt, lat, lng.
+  **No reporterName, no comments** (privacy; say so on the page). CSV escapes quotes/commas/
+  newlines correctly; `Content-Disposition: attachment; filename="cityfix-sarajevo.csv"`.
+  Dashboard has an "Open data" box with both download links and that privacy note.
+- Server tests for all new endpoints and fields; CSV escaping test.
