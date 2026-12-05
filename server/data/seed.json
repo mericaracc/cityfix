@@ -12,6 +12,7 @@
       "lng": 18.4318
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Amra",
     "status": "resolved",
     "upvotes": 22,
@@ -56,6 +57,7 @@
       "lng": 18.4297
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Dino",
     "status": "open",
     "upvotes": 16,
@@ -90,6 +92,7 @@
       "lng": 18.4343
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Lejla",
     "status": "in_progress",
     "upvotes": 19,
@@ -122,6 +125,7 @@
       "lng": 18.4311
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Anonymous",
     "status": "rejected",
     "upvotes": 2,
@@ -154,6 +158,7 @@
       "lng": 18.4105
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Emir",
     "status": "open",
     "upvotes": 27,
@@ -181,6 +186,7 @@
       "lng": 18.4157
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Selma",
     "status": "resolved",
     "upvotes": 24,
@@ -225,6 +231,7 @@
       "lng": 18.4223
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Jasmina",
     "status": "in_progress",
     "upvotes": 21,
@@ -257,6 +264,7 @@
       "lng": 18.4145
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Haris",
     "status": "resolved",
     "upvotes": 13,
@@ -294,6 +302,7 @@
       "lng": 18.396
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Anonymous",
     "status": "in_progress",
     "upvotes": 17,
@@ -333,6 +342,7 @@
       "lng": 18.382
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Tarik",
     "status": "open",
     "upvotes": 9,
@@ -360,6 +370,7 @@
       "lng": 18.385
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Adnan",
     "status": "resolved",
     "upvotes": 30,
@@ -397,6 +408,7 @@
       "lng": 18.346
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Lejla",
     "status": "open",
     "upvotes": 11,
@@ -421,6 +433,7 @@
     "address": "Dobrinja, car park behind the shops",
     "location": null,
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Anonymous",
     "status": "open",
     "upvotes": 14,
@@ -445,6 +458,7 @@
     "address": "Alipašino Polje, between the residential blocks",
     "location": null,
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Anonymous",
     "status": "rejected",
     "upvotes": 1,
@@ -477,6 +491,7 @@
       "lng": 18.287
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Kenan",
     "status": "in_progress",
     "upvotes": 26,
@@ -516,6 +531,7 @@
       "lng": 18.3095
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Merima",
     "status": "open",
     "upvotes": 12,
@@ -543,6 +559,7 @@
       "lng": 18.3445
     },
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Emir",
     "status": "resolved",
     "upvotes": 8,
@@ -577,6 +594,7 @@
     "address": "Vogošća, health centre entrance",
     "location": null,
     "photoUrl": null,
+    "afterPhotoUrl": null,
     "reporterName": "Selma",
     "status": "resolved",
     "upvotes": 33,

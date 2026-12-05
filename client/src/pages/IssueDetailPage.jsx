@@ -16,15 +16,35 @@ import UpvoteButton from '../components/UpvoteButton.jsx';
 import { CategoryIcon } from '../components/Icons.jsx';
 import { issueIcon } from '../mapIcons.js';
 
+const PHOTO_CLASS = 'aspect-[4/3] w-full rounded-2xl border border-slate-200 object-cover';
+
+function LabelledPhoto({ src, label, alt }) {
+  return (
+    <figure>
+      <img src={src} alt={alt} className={PHOTO_CLASS} />
+      <figcaption className="mt-2 font-semibold">{label}</figcaption>
+    </figure>
+  );
+}
+
+// The reporter's photo, the city's "after" photo once fixed, or both side by side (stacked on mobile).
 function IssuePicture({ issue }) {
-  if (issue.photoUrl) {
+  const beforeAlt = `Photo of the reported problem: ${issue.title}`;
+  const afterAlt = `Photo after the fix: ${issue.title}`;
+
+  if (issue.photoUrl && issue.afterPhotoUrl) {
     return (
-      <img
-        src={issue.photoUrl}
-        alt={`Photo of the reported problem: ${issue.title}`}
-        className="aspect-[4/3] w-full rounded-2xl border border-slate-200 object-cover"
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <LabelledPhoto src={issue.photoUrl} label="Before" alt={beforeAlt} />
+        <LabelledPhoto src={issue.afterPhotoUrl} label="After" alt={afterAlt} />
+      </div>
     );
+  }
+  if (issue.afterPhotoUrl) {
+    return <LabelledPhoto src={issue.afterPhotoUrl} label="After the fix" alt={afterAlt} />;
+  }
+  if (issue.photoUrl) {
+    return <img src={issue.photoUrl} alt={beforeAlt} className={PHOTO_CLASS} />;
   }
   // No photo: a large category icon fills the space (decorative, the category is written next to it).
   return (

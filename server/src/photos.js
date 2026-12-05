@@ -13,21 +13,28 @@ const EXTENSIONS = {
 };
 
 /**
- * Parses the multipart form and puts an optional `photo` file on req.file.
- * The photo stays in memory: it is written to disk only after the other
- * fields pass validation, so invalid reports never leave orphan files.
+ * Parses multipart forms with at most one image file. The photo stays in memory:
+ * it is written to disk only after the other fields pass validation, so invalid
+ * requests never leave orphan files.
  */
-export const uploadPhoto = multer({
+const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_BYTES, files: 1 },
   fileFilter(req, file, callback) {
     if (file.mimetype in EXTENSIONS) {
       callback(null, true);
     } else {
-      callback(new ValidationError({ photo: 'Photo must be a JPG, PNG or WebP image' }));
+      // fieldname is "photo" or "afterPhoto", so the error appears next to the right form field.
+      callback(new ValidationError({ [file.fieldname]: 'Photo must be a JPG, PNG or WebP image' }));
     }
   },
-}).single('photo');
+});
+
+/** Puts an optional `photo` file (a new report) on req.file. */
+export const uploadPhoto = imageUpload.single('photo');
+
+/** Puts an optional `afterPhoto` file (the fixed problem, sent with a status change) on req.file. */
+export const uploadAfterPhoto = imageUpload.single('afterPhoto');
 
 /** Saves an uploaded photo under a random name and returns its public URL. */
 export async function savePhoto(file) {

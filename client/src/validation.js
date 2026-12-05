@@ -31,7 +31,8 @@ export function validateReport(values, location, photo) {
   return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
 }
 
-function validatePhoto(file) {
+// Also used for the admin's "after" photo, which has the same rules.
+export function validatePhoto(file) {
   if (!file) return null;
   if (!PHOTO_TYPES.includes(file.type)) return 'The photo must be a JPG, PNG or WebP image.';
   if (file.size > LIMITS.photoBytes) return 'The photo must be 3 MB or smaller.';
