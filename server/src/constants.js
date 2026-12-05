@@ -21,6 +21,14 @@ export const SARAJEVO_BOUNDS = {
   lng: { min: 18.2, max: 18.5 },
 };
 
+/** "Already reported nearby" search: radius in metres and how many results to return. */
+export const NEARBY = {
+  defaultRadius: 150,
+  radius: { min: 10, max: 1000 },
+  maxResults: 5,
+  statuses: ['open', 'in_progress'], // only problems that are not fixed or closed yet
+};
+
 /** Allowed text length (after trimming) for every user-entered field. */
 export const LIMITS = {
   title: { min: 5, max: 100 },

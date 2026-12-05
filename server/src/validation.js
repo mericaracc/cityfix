@@ -1,4 +1,4 @@
-import { CATEGORIES, DISTRICT_IDS, LIMITS, SARAJEVO_BOUNDS, SORT_OPTIONS, STATUSES } from './constants.js';
+import { CATEGORIES, DISTRICT_IDS, LIMITS, NEARBY, SARAJEVO_BOUNDS, SORT_OPTIONS, STATUSES } from './constants.js';
 
 /** Thrown for invalid user input; the error handler turns it into a 400 response. */
 export class ValidationError extends Error {
@@ -107,13 +107,18 @@ export function parseCommentInput(body = {}) {
   return { author: author || 'Anonymous', text };
 }
 
-/** Validates an admin status change and returns the cleaned values. */
-export function parseStatusChange(body = {}) {
+/**
+ * Validates an admin status change and returns the cleaned values.
+ * `hasAfterPhoto` is true when an "after" photo was uploaded with the change:
+ * that is only allowed when the problem is marked as resolved.
+ */
+export function parseStatusChange(body = {}, hasAfterPhoto = false) {
   const status = cleanText(body.status);
   const note = cleanText(body.note);
   throwIfInvalid({
     status: checkOneOf(status, STATUSES),
     note: checkLength(note, LIMITS.statusNote),
+    afterPhoto: hasAfterPhoto && status !== 'resolved' ? 'An after photo can only be added when the status is resolved' : null,
   });
   return { status, note: note || 'Status updated' };
 }
@@ -134,4 +139,17 @@ export function parseListQuery(query = {}) {
     sort: checkOneOf(filters.sort, SORT_OPTIONS),
   });
   return filters;
+}
+
+/** Validates the "nearby" search: a required point inside Sarajevo and an optional radius in metres. */
+export function parseNearbyQuery(query = {}) {
+  const { location, error: locationError } = parseLocation({ lat: query.lat, lng: query.lng });
+  const radiusText = cleanText(query.radius);
+  const radius = radiusText ? Number(radiusText) : NEARBY.defaultRadius;
+  const { min, max } = NEARBY.radius;
+  throwIfInvalid({
+    location: locationError || (location ? null : 'lat and lng are required'),
+    radius: isInRange(radius, NEARBY.radius) ? null : `Must be a number of metres from ${min} to ${max}`,
+  });
+  return { location, radius };
 }

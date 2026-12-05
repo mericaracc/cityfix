@@ -28,3 +28,9 @@ export function formatDate(isoString) {
 export function formatPercent(ratio) {
   return `${Math.round(ratio * 100)}%`;
 }
+
+// "about 80 m away": rounded to 10 m, because a map pin is never that exact.
+export function formatDistance(metres) {
+  if (metres < 10) return 'right at this spot';
+  return `about ${Math.round(metres / 10) * 10} m away`;
+}

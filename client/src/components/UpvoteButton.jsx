@@ -6,7 +6,8 @@ import { HandIcon } from './Icons.jsx';
 
 // "Me too" button. The browser remembers which issues it supported,
 // so each visitor can add one vote per issue (the server does not check this).
-export default function UpvoteButton({ issueId, upvotes, onUpvoted }) {
+// `issueTitle` is optional: pass it when several buttons share a page, so each has a unique name for screen readers.
+export default function UpvoteButton({ issueId, issueTitle, upvotes, onUpvoted }) {
   const [votedIds, setVotedIds] = useStoredState(STORAGE_KEYS.upvoted, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -36,6 +37,7 @@ export default function UpvoteButton({ issueId, upvotes, onUpvoted }) {
       >
         <HandIcon className="h-5 w-5" />
         {hasVoted ? 'You said me too' : 'Me too, this affects me'}
+        {issueTitle && <span className="sr-only">: {issueTitle}</span>}
       </button>
       <p aria-live="polite" className="mt-2 text-sm text-slate-700">
         <span className="font-semibold">{upvotes}</span> {upvotes === 1 ? 'person has' : 'people have'} said me too.

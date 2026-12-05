@@ -23,7 +23,9 @@ export function errorHandler(error, req, res, next) {
     return res.status(400).json({ error: error.message, details: error.details });
   }
   if (error instanceof multer.MulterError) {
-    return res.status(400).json({ error: 'Validation failed', details: { photo: photoErrorMessage(error) } });
+    // error.field names the file field ("photo" or "afterPhoto") when multer knows it.
+    const field = error.field || 'photo';
+    return res.status(400).json({ error: 'Validation failed', details: { [field]: photoErrorMessage(error) } });
   }
   // Client errors raised by Express itself, e.g. malformed JSON (400) or a too-large body (413).
   if (error.status >= 400 && error.status < 500) {

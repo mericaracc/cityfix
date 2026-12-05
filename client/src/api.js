@@ -48,6 +48,12 @@ export function getIssue(id) {
   return request(`/issues/${encodeURIComponent(id)}`);
 }
 
+// Unfixed reports within `radius` metres of a map pin, nearest first, each with a `distance` in metres.
+export function getNearbyIssues({ lat, lng }, radius = 150) {
+  const params = new URLSearchParams({ lat, lng, radius });
+  return request(`/issues/nearby?${params}`);
+}
+
 export function trackIssue(code) {
   return request(`/issues/track/${encodeURIComponent(code)}`);
 }
@@ -65,11 +71,18 @@ export function addComment(id, comment) {
   return request(`/issues/${encodeURIComponent(id)}/comments`, sendJson('POST', comment));
 }
 
-export function updateIssueStatus(id, update, adminToken) {
-  return request(
-    `/issues/${encodeURIComponent(id)}/status`,
-    sendJson('PATCH', update, { 'x-admin-token': adminToken })
-  );
+// `update` is { status, note? }. With an optional `afterPhoto` file the request is sent
+// as multipart form data (like a new report), otherwise as plain JSON.
+export function updateIssueStatus(id, update, adminToken, afterPhoto = null) {
+  const path = `/issues/${encodeURIComponent(id)}/status`;
+  const headers = { 'x-admin-token': adminToken };
+  if (!afterPhoto) return request(path, sendJson('PATCH', update, headers));
+
+  const formData = new FormData();
+  formData.append('status', update.status);
+  if (update.note) formData.append('note', update.note);
+  formData.append('afterPhoto', afterPhoto);
+  return request(path, { method: 'PATCH', headers, body: formData });
 }
 
 export function deleteIssue(id, adminToken) {

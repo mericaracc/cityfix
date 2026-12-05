@@ -35,14 +35,19 @@ export async function resetToSeed() {
   await saveIssues(shiftSeedDates(seed));
 }
 
+/** Issues saved before v3 have no afterPhotoUrl; give them null so every issue has the same shape. */
+function withDefaults(issue) {
+  return { ...issue, afterPhotoUrl: issue.afterPhotoUrl ?? null };
+}
+
 /** Returns all issues. On the very first run the database is created from the seed data. */
 export async function readIssues() {
   try {
-    return JSON.parse(await readFile(DB_FILE, 'utf8'));
+    return JSON.parse(await readFile(DB_FILE, 'utf8')).map(withDefaults);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     await resetToSeed();
-    return JSON.parse(await readFile(DB_FILE, 'utf8'));
+    return readIssues();
   }
 }
 

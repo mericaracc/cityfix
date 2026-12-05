@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import { DISTRICTS } from '../constants.js';
+import { DISTRICTS, NEARBY } from '../constants.js';
+import { distanceInMetres } from '../geo.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import { deletePhoto, savePhoto, uploadPhoto } from '../photos.js';
+import { deletePhoto, savePhoto, uploadAfterPhoto, uploadPhoto } from '../photos.js';
 import { readIssues, updateIssues } from '../store.js';
 import { createTrackingCode } from '../trackingCode.js';
-import { parseCommentInput, parseIssueInput, parseListQuery, parseStatusChange } from '../validation.js';
+import { parseCommentInput, parseIssueInput, parseListQuery, parseNearbyQuery, parseStatusChange } from '../validation.js';
 
 export const issuesRouter = Router();
 
@@ -40,6 +41,20 @@ issuesRouter.get('/', async (req, res) => {
   res.json(issues);
 });
 
+// GET /api/issues/nearby?lat=&lng=&radius=
+// Unfixed reports close to a map pin, so people can support an existing report instead of
+// filing a duplicate. Declared before "/:id", otherwise "nearby" would be treated as an id.
+issuesRouter.get('/nearby', async (req, res) => {
+  const { location, radius } = parseNearbyQuery(req.query);
+  const nearby = (await readIssues())
+    .filter((issue) => NEARBY.statuses.includes(issue.status) && issue.location)
+    .map((issue) => ({ ...issue, distance: Math.round(distanceInMetres(location, issue.location)) }))
+    .filter((issue) => issue.distance <= radius)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, NEARBY.maxResults);
+  res.json(nearby);
+});
+
 // "/:id" only matches a single path segment, so "/track/:code" cannot clash with it;
 // it is declared first anyway so the specific route reads before the generic one.
 issuesRouter.get('/track/:code', async (req, res) => {
@@ -66,6 +81,7 @@ issuesRouter.post('/', uploadPhoto, async (req, res) => {
       trackingCode: createTrackingCode(issues),
       ...input,
       photoUrl,
+      afterPhotoUrl: null,
       status: 'open',
       upvotes: 0,
       createdAt: now,
@@ -105,9 +121,12 @@ issuesRouter.post('/:id/comments', async (req, res) => {
   res.status(201).json(comment);
 });
 
-issuesRouter.patch('/:id/status', requireAdmin, async (req, res) => {
-  const { status, note } = parseStatusChange(req.body);
+// Accepts JSON, or multipart/form-data when an optional `afterPhoto` of the fixed problem is sent.
+issuesRouter.patch('/:id/status', requireAdmin, uploadAfterPhoto, async (req, res) => {
+  const { status, note } = parseStatusChange(req.body, Boolean(req.file));
+  const afterPhotoUrl = req.file ? await savePhoto(req.file) : null;
   const now = new Date().toISOString();
+  let replacedPhotoUrl = null; // an older after photo that the new one replaces
 
   const issue = await updateIssues((issues) => {
     const found = issues.find((item) => item.id === req.params.id);
@@ -115,10 +134,18 @@ issuesRouter.patch('/:id/status', requireAdmin, async (req, res) => {
       found.status = status;
       found.updatedAt = now;
       found.history.push({ status, note, at: now });
+      if (afterPhotoUrl) {
+        replacedPhotoUrl = found.afterPhotoUrl;
+        found.afterPhotoUrl = afterPhotoUrl;
+      }
     }
     return found;
   });
-  if (!issue) return sendIssueNotFound(res);
+  if (!issue) {
+    await deletePhoto(afterPhotoUrl); // nothing to attach it to
+    return sendIssueNotFound(res);
+  }
+  await deletePhoto(replacedPhotoUrl);
   res.json(issue);
 });
 
@@ -130,5 +157,6 @@ issuesRouter.delete('/:id', requireAdmin, async (req, res) => {
   });
   if (!removed) return sendIssueNotFound(res);
   await deletePhoto(removed.photoUrl);
+  await deletePhoto(removed.afterPhotoUrl);
   res.status(204).end();
 });

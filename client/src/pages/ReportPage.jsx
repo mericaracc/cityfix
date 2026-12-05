@@ -8,6 +8,7 @@ import CategoryPicker from '../components/CategoryPicker.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import ErrorSummary from '../components/ErrorSummary.jsx';
 import LocationPicker from '../components/LocationPicker.jsx';
+import NearbyReports from '../components/NearbyReports.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import PhotoField from '../components/PhotoField.jsx';
 import ReportSuccess from '../components/ReportSuccess.jsx';
@@ -164,6 +165,7 @@ export default function ReportPage() {
         </div>
 
         <LocationPicker location={location} error={errors.location} onChange={setLocation} />
+        <NearbyReports location={location} />
 
         <PhotoField file={photo} error={errors.photo} onChange={setPhoto} />
 

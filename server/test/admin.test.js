@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
@@ -92,5 +93,87 @@ describe('DELETE /api/issues/:id', () => {
 
   it('returns 404 for an unknown issue', async () => {
     await api.delete('/api/issues/does-not-exist').set('x-admin-token', ADMIN_TOKEN).expect(404);
+  });
+});
+
+describe('after photo on PATCH /api/issues/:id/status', () => {
+  const image = (name) => [Buffer.from(`fake ${name} bytes`), { filename: `${name}.jpg`, contentType: 'image/jpeg' }];
+  const uploadedFile = (url) => path.join(server.uploadsDir, path.basename(url));
+
+  function resolveWithPhoto(id, name, status = 'resolved') {
+    return api
+      .patch(`/api/issues/${id}/status`)
+      .set('x-admin-token', ADMIN_TOKEN)
+      .field({ status, note: 'Fixed' })
+      .attach('afterPhoto', ...image(name));
+  }
+
+  it('saves the after photo when the issue is resolved', async () => {
+    const issue = await firstOpenIssue();
+    assert.equal(issue.afterPhotoUrl, null);
+    const res = await resolveWithPhoto(issue.id, 'after').expect(200);
+
+    assert.equal(res.body.status, 'resolved');
+    assert.equal(res.body.history.at(-1).note, 'Fixed');
+    assert.match(res.body.afterPhotoUrl, /^\/uploads\/.+\.jpg$/);
+    assert.ok(existsSync(uploadedFile(res.body.afterPhotoUrl)));
+  });
+
+  it('returns 400 for an after photo with any other status', async () => {
+    const issue = await firstOpenIssue();
+    const res = await resolveWithPhoto(issue.id, 'after', 'in_progress').expect(400);
+    assert.ok(res.body.details.afterPhoto);
+  });
+
+  it('returns 400 with details.afterPhoto for a file that is not an image', async () => {
+    const issue = await firstOpenIssue();
+    const res = await api
+      .patch(`/api/issues/${issue.id}/status`)
+      .set('x-admin-token', ADMIN_TOKEN)
+      .field({ status: 'resolved' })
+      .attach('afterPhoto', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' })
+      .expect(400);
+    assert.ok(res.body.details.afterPhoto);
+  });
+
+  it('replaces an older after photo and deletes its file', async () => {
+    const issue = await firstOpenIssue();
+    const first = await resolveWithPhoto(issue.id, 'first').expect(200);
+    const second = await resolveWithPhoto(issue.id, 'second').expect(200);
+
+    assert.notEqual(second.body.afterPhotoUrl, first.body.afterPhotoUrl);
+    assert.equal(existsSync(uploadedFile(first.body.afterPhotoUrl)), false);
+    assert.ok(existsSync(uploadedFile(second.body.afterPhotoUrl)));
+  });
+
+  it('keeps the after photo when the status later changes by JSON', async () => {
+    const issue = await firstOpenIssue();
+    const resolved = await resolveWithPhoto(issue.id, 'after').expect(200);
+    const res = await api
+      .patch(`/api/issues/${issue.id}/status`)
+      .set('x-admin-token', ADMIN_TOKEN)
+      .send({ status: 'in_progress', note: 'Reopened' })
+      .expect(200);
+    assert.equal(res.body.status, 'in_progress');
+    assert.equal(res.body.afterPhotoUrl, resolved.body.afterPhotoUrl);
+  });
+
+  it('DELETE removes both the report photo and the after photo', async () => {
+    const created = await api.post('/api/issues').field(validIssue).attach('photo', ...image('before'));
+    const resolved = await resolveWithPhoto(created.body.id, 'after').expect(200);
+    const files = [uploadedFile(created.body.photoUrl), uploadedFile(resolved.body.afterPhotoUrl)];
+    assert.ok(files.every((file) => existsSync(file)));
+
+    await api.delete(`/api/issues/${created.body.id}`).set('x-admin-token', ADMIN_TOKEN).expect(204);
+    assert.ok(files.every((file) => !existsSync(file)));
+  });
+
+  it('treats old records without afterPhotoUrl as null', async () => {
+    const issues = JSON.parse(await readFile(process.env.DB_FILE, 'utf8'));
+    for (const issue of issues) delete issue.afterPhotoUrl;
+    await writeFile(process.env.DB_FILE, JSON.stringify(issues));
+
+    const res = await api.get(`/api/issues/${issues[0].id}`).expect(200);
+    assert.equal(res.body.afterPhotoUrl, null);
   });
 });
