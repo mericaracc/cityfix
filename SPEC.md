@@ -41,6 +41,10 @@ cityfix/
       validation.js       # input validation helpers
       routes/issues.js
       routes/stats.js
+      config.js           # env + paths in one place
+      constants.js        # categories, statuses, length limits
+      photos.js           # multer setup, save/delete photo files
+      trackingCode.js     # CF-XXXXXX generator
       middleware/requireAdmin.js
       middleware/errorHandler.js
     data/seed.json        # committed demo data

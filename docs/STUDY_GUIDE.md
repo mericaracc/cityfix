@@ -1,0 +1,672 @@
+# CityFix Study Guide
+
+For the oral exam. Every team member should be able to explain every section. File paths are
+relative to the project root. When in doubt, open the file: the comments explain the *why*.
+
+---
+
+## 1. The big picture in 5 sentences
+
+1. CityFix is a React single-page app (`client/`) plus an Express REST API (`server/`) that lets
+   residents report city problems, get a tracking code, and follow the fix in public.
+2. The React app never talks to the server directly from components: every request goes through
+   `client/src/api.js`, which calls `fetch('/api/...')`.
+3. In development Vite runs the client on port 5180 and proxies `/api` and `/uploads` to Express on
+   port 4000; in production Express serves the built client itself.
+4. Express routes validate input (`validation.js`), then read or change data through `store.js`,
+   which keeps all issues in one JSON file (`server/data/db.json`) and serialises writes with a
+   promise queue.
+5. Accessibility is part of the social message, so the UI uses semantic HTML, labelled forms with
+   announced errors, focus management, and never shows status by colour alone.
+
+---
+
+## 2. Request lifecycles
+
+### 2.1 Submitting a report with a photo
+
+1. **Form state** (`pages/ReportPage.jsx`): each field is a *controlled input*; its value lives in
+   the `values` state object and `onChange` calls `updateField`. The photo `File` object is kept in
+   separate `photo` state (set by `components/PhotoField.jsx`, which also shows a preview via
+   `URL.createObjectURL`).
+2. **Client validation** (`client/src/validation.js`): `handleSubmit` calls
+   `event.preventDefault()` (no full page reload), then `validateReport(values, photo)`. It returns
+   an object `{ field: message }`. If it is not empty, `setErrors` stores it, the `ErrorSummary`
+   appears, and a `useEffect` on `[errors]` moves focus to the summary. Nothing is sent.
+3. **Building the request** (`ReportPage.jsx` + `api.js`): a `FormData` object is filled with the
+   trimmed values and the photo. `createIssue(formData)` calls `request('/issues', { method:
+   'POST', body: formData })`. No `Content-Type` header is set on purpose: the browser adds
+   `multipart/form-data; boundary=...` itself.
+4. **Proxy** (`client/vite.config.js`): the browser sends `POST /api/issues` to
+   `localhost:5180`; Vite forwards it to `localhost:4000`. To the browser it is same-origin.
+5. **Express middleware** (`server/src/app.js`): `cors()` adds headers, `express.json()` skips the
+   body (it is not JSON), and the request reaches `issuesRouter` mounted at `/api/issues`.
+6. **multer** (`server/src/photos.js`): the route is `issuesRouter.post('/', uploadPhoto, async
+   ...)`. `uploadPhoto` parses the multipart body: text fields go to `req.body`, the photo to
+   `req.file` **in memory** (`memoryStorage`). `fileFilter` rejects types other than JPEG/PNG/WebP
+   with a `ValidationError`; `limits.fileSize` (3 MB) makes multer throw a `MulterError`
+   (`LIMIT_FILE_SIZE`). Both end up in the error handler as 400.
+7. **Server validation** (`server/src/validation.js`): `parseIssueInput(req.body)` trims every
+   field, checks lengths and the category, and throws one `ValidationError` listing *all* invalid
+   fields. Express 5 catches the thrown error and calls the error handler → `400 { error:
+   'Validation failed', details }`.
+8. **Save the photo** (`photos.js` `savePhoto`): only now is the buffer written to
+   `server/uploads/<randomUUID>.<ext>`; it returns the public URL `/uploads/<file>`.
+9. **Store** (`server/src/store.js`): `updateIssues(change)` waits for previous writes, reads the
+   array, the callback pushes a new issue (`randomUUID()` id, `createTrackingCode`, status `open`,
+   one history entry "Reported"), then writes the file (temp file + rename) and resolves with the
+   new issue.
+10. **Response**: `res.status(201).json(issue)`.
+11. **Back in the client**: `request()` parses the JSON; `response.ok` is true. `ReportPage` adds
+    `{ id, trackingCode, title, createdAt }` to "My reports" with `useStoredState` (localStorage)
+    and sets `createdIssue`. The component now renders `ReportSuccess`, which focuses its `h1`
+    and shows the code in a `TrackingTicket` with a `CopyButton`.
+12. **If the server rejects it**: `api.js` throws an `Error` with `status` and `details`; the
+    `catch` in `handleSubmit` calls `setErrors(err.details)` so server messages appear next to the
+    fields just like client ones. Other failures (server down) show an `ErrorMessage`.
+
+### 2.2 Admin status change
+
+1. `pages/AdminPage.jsx` stores the token with `useStoredState(..., window.sessionStorage)`. With
+   a token it renders `IssueTable`, which loads all issues with `useFetch`.
+2. Each row is `components/AdminIssueRow.jsx` with its own local state (`status`, `note`, `busy`).
+3. "Save" calls `updateIssueStatus(id, { status, note }, token)` → `PATCH
+   /api/issues/:id/status` with JSON body and header `x-admin-token`.
+4. Server: `issuesRouter.patch('/:id/status', requireAdmin, handler)`. `requireAdmin` compares the
+   header with `ADMIN_TOKEN` from `.env`; mismatch → `401` and the handler never runs.
+5. `parseStatusChange` checks the status is one of the four and the note is at most 200 chars
+   (empty note becomes "Status updated").
+6. `updateIssues` sets `status`, `updatedAt` and pushes `{ status, note, at }` onto `history`.
+   Response: 200 with the full updated issue.
+7. Client: `onUpdated(updated)` replaces that issue in the table state with `map`, and a polite
+   live region announces "Status of ... saved as ...". On 401, `handleUnauthorized` clears the
+   token (back to the sign-in form) and shows a notice.
+8. The public pages (`/issues/:id`, `/track`) show the new entry in `StatusTimeline` on their next
+   load.
+
+### 2.3 Filters synced to the URL (`/issues`)
+
+1. `pages/IssuesPage.jsx` reads the filters from the URL with `useSearchParams()`; the URL is the
+   single source of truth, not component state.
+2. `useFetch(() => getIssues(filters), [queryString])` re-runs whenever the query string changes.
+3. `components/IssueFilters.jsx`: dropdowns call `onChange({ category: value })` immediately; the
+   two text inputs (search, district) are local state and apply only on submit, so the list does
+   not reload on every keystroke.
+4. `updateFilters` copies the current params, sets or deletes keys, and calls
+   `setSearchParams(next, { replace: true })`: the URL changes without adding a history entry per
+   tweak.
+5. `getIssues` in `api.js` builds `?category=...&status=...` with `URLSearchParams`, skipping
+   empty values. The server's `parseListQuery` validates them and the route filters and sorts the
+   array.
+6. Benefits: bookmarkable and shareable URLs, the Back button works, the home page category
+   cards can link straight to `/issues?category=road`. A `useEffect` in `IssueFilters` copies URL
+   values back into the text inputs when the URL changes (Clear button, Back button).
+7. The result count is in an `aria-live="polite"` paragraph so screen readers hear "3 reports
+   found" after each change.
+
+---
+
+## 3. Every file
+
+### Root
+- `package.json`: root scripts. `dev` uses `concurrently` to run `server` and `client` dev
+  scripts; `install:all`, `seed`, `test`, `build`, `start` forward to the sub-projects with
+  `npm --prefix`. `engines.node >= 22`.
+- `SPEC.md`: the specification (domain, API, pages, accessibility rules).
+- `.gitignore`: ignores `node_modules`, `dist`, `.env`, `server/data/db.json`, uploaded photos.
+
+### Server (`server/`)
+- `package.json`: `"type": "module"` (ES modules: `import`/`export`). Scripts: `dev` (`node
+  --watch` restarts on file changes), `start`, `seed`, `test` (`node --test "test/*.test.js"`).
+- `.env.example`: template for `.env` (`PORT=4000`, `ADMIN_TOKEN=change-me`). The real `.env`
+  is git-ignored so secrets never reach the repository.
+- `src/index.js`: entry point. Warns if no admin token, then `createApp().listen(PORT)`.
+- `src/app.js`: builds the Express app and returns it *without* listening, so tests can use it
+  with supertest. Defines the middleware order (see 4.7).
+- `src/config.js`: loads `server/.env` with dotenv (absolute path, so it works from any folder),
+  exports `PORT`, `ADMIN_TOKEN`, file paths and `MAX_PHOTO_BYTES`. `DB_FILE` and `UPLOADS_DIR` can
+  be overridden by environment variables for tests.
+- `src/constants.js`: allowed categories, statuses, sort options and text length limits.
+- `src/validation.js`: `ValidationError` class plus `parseIssueInput`, `parseCommentInput`,
+  `parseStatusChange`, `parseListQuery`. Each trims strings, collects *all* errors, throws once,
+  and returns cleaned values.
+- `src/store.js`: the only module that touches `db.json`. `readIssues`, `updateIssues` (promise
+  queue), `resetToSeed`.
+- `src/photos.js`: multer configuration (`uploadPhoto`), `savePhoto`, `deletePhoto`.
+- `src/trackingCode.js`: generates `CF-` + 6 random characters from A–Z0–9 with
+  `crypto.randomInt`, repeating until the code is unused.
+- `src/routes/issues.js`: all `/api/issues` endpoints (list, track, get, create, upvote,
+  comment, status, delete). `/track/:code` is declared before `/:id` so "track" is not read as an
+  id.
+- `src/routes/stats.js`: `computeStats(issues)` (counts per status and category, resolution
+  rate, top 5 districts) and `GET /api/stats`.
+- `src/middleware/requireAdmin.js`: 401 unless `x-admin-token` equals `ADMIN_TOKEN`; refuses
+  everything if no token is configured.
+- `src/middleware/errorHandler.js`: `notFound` (JSON 404) and `errorHandler` (400 for
+  validation and multer errors, the original 4xx for Express client errors such as bad JSON, 500
+  otherwise with the stack logged only on the server).
+- `data/seed.json`: 18 realistic demo issues across all categories, statuses and six districts.
+- `data/db.json`: the live database (git-ignored, created from the seed).
+- `scripts/seed.js`: calls `resetToSeed()` (copy seed over db). Uses top-level `await` (allowed
+  in ES modules).
+- `uploads/.gitkeep`: keeps the empty folder in git.
+- `test/helpers.js`: `setupTestServer()` creates a temp folder, sets `DB_FILE`, `UPLOADS_DIR`,
+  `ADMIN_TOKEN` *before* importing the app (config is read once at import time), returns the app
+  and helpers. `validIssue` is a valid body.
+- `test/issues.test.js`, `test/admin.test.js`, `test/stats.test.js`: 30 tests in total,
+  using `describe`/`it` from `node:test`, `assert/strict`, and `supertest` requests.
+
+### Client (`client/`)
+- `package.json`: React, React DOM, React Router; dev dependencies Vite, the React plugin,
+  Tailwind, PostCSS, Autoprefixer.
+- `index.html`: the single HTML page with `<div id="root">` and `lang="en"`; Vite injects the
+  bundle. Body classes set the paper background and ink text colour.
+- `vite.config.js`: React plugin, port 5180, proxy for `/api` and `/uploads` to :4000.
+- `tailwind.config.js`: `content` globs (which files Tailwind scans for class names) and three
+  custom colours (`paper`, `ink`, `harbor`) plus the font stack.
+- `postcss.config.js`: runs Tailwind and Autoprefixer on the CSS.
+- `public/favicon.svg`: tab icon.
+- `src/main.jsx`: creates the React root, wraps `<App>` in `StrictMode` and `BrowserRouter`.
+- `src/App.jsx`: route table. All routes are nested in a layout route (`<Layout />`), `*` is the
+  404 page.
+- `src/api.js`: one `request()` helper (network error message, 204 handling, JSON parsing,
+  `Error` with `status` and `details`) and one exported function per endpoint.
+- `src/constants.js`: categories with labels and hints, statuses with Tailwind classes, sort
+  options, district suggestions, limits, photo types, storage keys. Class names are written out in
+  full so Tailwind's scanner finds them.
+- `src/validation.js`: client copy of the rules with friendlier messages; `validateReport`,
+  `validateComment`.
+- `src/format.js`: `timeAgo` ("3 days ago") with `Intl.RelativeTimeFormat`, `formatDate`,
+  `formatPercent`.
+- `src/index.css`: Tailwind directives, global `:focus-visible` ring, component classes (`.btn`,
+  `.input`, `.card`, ...) made with `@apply`, the `.ticket` shape, reduced-motion rule.
+
+Hooks (`src/hooks/`)
+- `useFetch.js`: runs an async loader, tracks `data`, `error`, `loading`; re-runs when `deps`
+  change; `reload()` and `setData` for local updates.
+- `useStoredState.js`: `useState` mirrored to `localStorage` (or `sessionStorage`) as JSON.
+- `useDocumentTitle.js`: sets `document.title` to "Page | CityFix".
+
+Pages (`src/pages/`)
+- `HomePage.jsx`: hero, live numbers (`getStats`), "How it works", category links.
+- `ReportPage.jsx`: the report form and the success screen (see 2.1).
+- `IssuesPage.jsx`: URL-synced filters and the card grid (see 2.3).
+- `IssueDetailPage.jsx`: one issue (`useParams` for the id), photo, facts, comments, upvote,
+  timeline; special message for 404.
+- `TrackPage.jsx`: lookup by code (plain `useState` + async handler, no `useFetch` because it
+  runs on submit, not on mount) and "My reports".
+- `DashboardPage.jsx`: key numbers in a `<dl>`, bar panels, top districts list.
+- `AdminPage.jsx`: token form, issue table, 401 handling (see 2.2).
+- `NotFoundPage.jsx`: 404 with links home.
+
+Components (`src/components/`)
+- `Layout.jsx`: skip link, header with `NavLink`s, `<main>` with `<Outlet />`, footer; moves
+  focus on route change.
+- `PageHeader.jsx`: the page's single `h1` plus intro text.
+- `TextField.jsx`: label + hint + input/textarea + error, wired with `aria-describedby` and
+  `aria-invalid`; also exports `FieldError`.
+- `CategoryPicker.jsx`: radio cards in a `fieldset`/`legend`.
+- `PhotoField.jsx`: file input, preview with object URL (revoked in the effect cleanup), remove
+  button.
+- `ErrorSummary.jsx`: list of all errors with links to fields; `forwardRef` so the page can
+  focus it.
+- `ReportSuccess.jsx`: thank-you screen, focuses its heading.
+- `TrackingTicket.jsx`: the code styled as a ticket stub, with a copy button.
+- `CopyButton.jsx`: `navigator.clipboard.writeText`, live-region confirmation, fallback message.
+- `IssueCard.jsx`: card in the browse grid; whole card clickable via `::after`.
+- `IssueFilters.jsx`: the filter form (`role="search"`).
+- `StatusBadge.jsx`: icon + word + colour for a status.
+- `CategoryTag.jsx`: icon + category label.
+- `StatusTimeline.jsx`: history as an ordered list (`<ol>`) with icons on a vertical line.
+- `UpvoteButton.jsx`: "Me too" button, remembers voted ids in localStorage.
+- `CommentSection.jsx`: comment list and form with validation and live status.
+- `MyReportsList.jsx`: reports saved in this browser.
+- `AdminIssueRow.jsx`: one table row with status select, note input, save and delete.
+- `StatBar.jsx`: a horizontal bar from two divs; width as an inline percentage style.
+- `EmptyState.jsx`, `ErrorMessage.jsx` (`role="alert"`, optional retry), `LoadingMessage.jsx`
+  (`role="status"`, spinner only with `motion-safe:`).
+- `Icons.jsx`: inline SVG icons, all `aria-hidden` and `focusable="false"`; `CategoryIcon` and
+  `StatusIcon` pick an icon by id.
+
+---
+
+## 4. The trickier bits explained
+
+### 4.1 `useFetch`: deps and the ignore flag
+```js
+useEffect(() => {
+  let ignore = false;
+  ...
+  loader().then((result) => { if (!ignore) setData(result); }) ...
+  return () => { ignore = true; };
+}, [...deps, reloadCount]);
+```
+- `deps` is the caller's list of values the loader uses (`[id]` on the detail page,
+  `[queryString]` on the browse page, `[]` for "load once"). When one changes, React runs the
+  cleanup of the previous effect, then the effect again.
+- **Race condition**: if you change a filter quickly, request A (old) might answer after request B
+  (new). The cleanup sets `ignore = true` for A's closure, so A's late result is thrown away.
+  The same flag avoids setting state after the user left the page.
+- `reload` increments `reloadCount`, which is in the dependency list, forcing a re-run ("Try
+  again" buttons).
+- `setData` is returned so a page can update the result without refetching (the detail page adds
+  a comment or new upvote count; the admin table replaces or removes a row).
+- In development `StrictMode` runs effects twice (mount, cleanup, mount) to expose bugs; the
+  ignore flag makes that harmless.
+
+### 4.2 `store.js`: promise write queue and temp-file rename
+- **Problem**: two requests (e.g. two upvotes) both read the file, both add 1, both write. One
+  update is lost (read-modify-write race). Node is single-threaded, but `await readFile` yields to
+  the event loop, so another request can run between the read and the write.
+- **Queue**: `let queue = Promise.resolve()`. Each `updateIssues(change)` does `queue.then(async
+  () => { read; change(issues); save; })`, so it starts only after the previous update finished.
+  Updates run one after another. `queue = result.catch(() => {})` keeps the chain alive if one
+  update fails; the caller still gets the rejection through `result`. A test sends 10 upvotes at
+  once and checks all 10 count.
+- **Temp file + rename**: `saveIssues` writes `db.json.tmp`, then `rename`s it over `db.json`. A
+  rename on the same disk is atomic, so a reader (GET requests are *not* queued) or a crash
+  mid-write never sees half a JSON file.
+- `readIssues` creates `db.json` from `seed.json` if it does not exist (`ENOENT`).
+- Limitation: works for one Node process only; the whole file is read and written each time.
+
+### 4.3 Focus management on route change (`Layout.jsx`)
+- In a SPA, clicking a link does not reload the page, so screen readers do not announce a new page
+  and keyboard focus stays on the clicked link in the header.
+- A `useEffect` on `pathname` scrolls to the top and focuses `<main>` (it has `tabIndex={-1}` so
+  it can receive focus from script but is not in the Tab order). A ref (`previousPath`) skips the
+  first render, so the initial page load behaves normally.
+- Only the *pathname* is watched, so changing filters (query string) does not steal focus.
+- Together with `useDocumentTitle` (a unique tab title per page) this mimics a normal page load.
+- `ReportSuccess` and the error summary do the same on a smaller scale: they focus the element
+  the user needs to hear next.
+
+### 4.4 `ErrorSummary` and `forwardRef`
+- `ReportPage` needs a reference to the summary's DOM `<div>` to call `.focus()` on it. A normal
+  `ref` prop on a function component (React 18) is not passed through; `forwardRef((props, ref)
+  => ...)` receives it as a second argument and attaches it to the `<div>`.
+- The div has `tabIndex={-1}` (focusable by script) and `role="alert"` (announced). Each error is
+  a link `href="#field-id"`; the click handler calls `preventDefault()` and focuses the field
+  directly (for the category, the first radio `category-road`).
+- The effect in `ReportPage` runs on every new `errors` object, so focus moves to the summary
+  after each failed submit, also when the errors come from the server.
+
+### 4.5 Whole-card link with `::after` (`IssueCard.jsx`)
+- The `<article>` has `relative`; the title link has `after:absolute after:inset-0`. Tailwind
+  creates a `::after` pseudo-element (with `content: ''`) that stretches over the whole card, so
+  clicking anywhere on the card follows the link.
+- Why not wrap the whole card in `<a>`? Then the screen reader would read all card text as the
+  link name. This way there is **one** link, named by the title, and one Tab stop per card.
+
+### 4.6 The `.ticket` CSS (`index.css`)
+- Two `radial-gradient` backgrounds, each covering 51% of the width (left half and right half,
+  overlapping by 2% so no seam shows). Each gradient is a circle centred on the outer edge
+  (`circle at 0 50%` / `at 100% 50%`): transparent up to `0.9rem`, white from `0.95rem`. That cuts
+  a semicircular notch into each side, like a ticket stub. The small gap between 0.9 and 0.95rem
+  smooths the edge.
+- `filter: drop-shadow(...)` instead of `box-shadow`: drop-shadow follows the visible (non-
+  transparent) shape, so the notches get a shadow too; box-shadow would draw a plain rectangle.
+- The dashed line is a `border-t-2 border-dashed` div marked `aria-hidden`.
+
+### 4.7 Express 5: async errors and middleware order
+- In Express 4, an error thrown in an `async` handler became an unhandled promise rejection; you
+  needed `try/catch` and `next(err)` in every route. **Express 5** catches rejected promises from
+  handlers and calls `next(err)` automatically. That is why routes simply `throw` (via
+  `parseIssueInput` etc.) and why there is no try/catch in `routes/issues.js`.
+- The error handler is recognised by its **four** parameters `(error, req, res, next)`, which is
+  why the unused `next` must stay.
+- Order in `app.js` matters, because Express runs middleware top to bottom:
+  1. `cors()`  2. `express.json()` (parses JSON bodies into `req.body`)  3. `express.static` for
+  `/uploads`  4. `/api/health`, `/api/issues`, `/api/stats`  5. `notFound` for remaining `/api`
+  and `/uploads` paths (so they get JSON, never the React page)  6. (production only) static
+  client files and the catch-all `'/{*path}'` returning `index.html`  7. `notFound`  8.
+  `errorHandler` last.
+- Express 5 uses a newer path syntax: a catch-all must be a *named* wildcard, `'/{*path}'`,
+  instead of `'*'`.
+
+### 4.8 multer: memory storage, write after validation
+- `multer.memoryStorage()` keeps the uploaded file as a `Buffer` in `req.file.buffer` instead of
+  writing it to disk immediately.
+- Because multer runs **before** the handler, the text fields are not validated yet when the file
+  arrives. If multer wrote to disk and validation then failed, an orphan file would be left behind.
+  So the handler validates first (`parseIssueInput`) and only then calls `savePhoto`.
+- The file name is `randomUUID()` + an extension chosen from the MIME type, never the user's file
+  name (prevents overwriting files and path tricks). `deletePhoto` uses `path.basename` so a
+  tampered URL cannot escape the uploads folder.
+- Limits: `fileSize` 3 MB (memory use stays bounded), `files: 1`, `.single('photo')` (a file
+  under another field name raises `LIMIT_UNEXPECTED_FILE` → 400).
+- The route also accepts plain JSON (no photo): multer ignores non-multipart requests and
+  `express.json()` already filled `req.body`. The tests use this.
+
+### 4.9 CORS and the proxy
+- **Same-origin policy**: the browser blocks a page from reading responses from another origin
+  (scheme + host + port). `localhost:5180` and `localhost:4000` are different origins.
+- **CORS** is the server's way to allow it: `app.use(cors())` adds
+  `Access-Control-Allow-Origin: *` (and answers preflight `OPTIONS` requests).
+- **Vite proxy**: in development the browser only ever talks to `localhost:5180`; Vite forwards
+  `/api` and `/uploads` to `:4000` server-side. Browser sees same-origin, so CORS is not even
+  needed, and the client can use relative URLs (`/api/issues`) that also work in production,
+  where Express serves the client and the API from the same port.
+- `cors()` stays so the API can be called from other origins (for example a separate frontend
+  host). Note that `cors()` with no options allows every origin.
+
+### 4.10 `sessionStorage` vs `localStorage`
+- Both are key/value string stores per origin, synchronous, about 5 MB, readable by any script on
+  the page. Values are stored as strings, so `useStoredState` uses `JSON.stringify`/`JSON.parse`
+  and wraps access in `try/catch` (private mode or full storage).
+- `localStorage` persists until cleared: used for "My reports" (`cityfix.myReports`) and voted
+  ids (`cityfix.upvoted`), which should survive a reload.
+- `sessionStorage` lives only as long as the tab: used for the admin token
+  (`cityfix.adminToken`), so it is forgotten when the tab closes, which reduces the risk on a
+  shared computer.
+- Neither is secure against XSS; React escapes text output, which helps. A real app would use an
+  HttpOnly cookie session.
+
+### 4.11 Other details worth knowing
+- **Controlled radio cards** (`CategoryPicker`): the real `<input type="radio">` is `sr-only`
+  (visually hidden, still focusable). The label is styled with `peer-checked:` and
+  `peer-focus-visible:` (Tailwind `peer` = style a sibling based on the input's state).
+- **Skip link**: `sr-only focus:not-sr-only focus:fixed`: invisible until focused with Tab.
+- **Tracking codes**: `crypto.randomInt` (cryptographically random), 36^6 ≈ 2.2 billion
+  combinations, a `do...while` loop guarantees uniqueness against existing codes. The track lookup
+  uppercases and trims so `cf-ab12cd ` works.
+- **Stats**: `countBy` starts every known value at 0, so the dashboard shows empty categories as
+  0; `resolutionRate` guards against division by zero.
+- **Sorting**: ISO date strings compare correctly as text (`localeCompare`); upvotes ties fall
+  back to newest first.
+- **`StatBar`**: width is an inline style because the percentage is dynamic; Tailwind cannot
+  generate classes for runtime values.
+- **Why class names are written out in `constants.js`**: Tailwind scans source files for complete
+  class strings at build time; a class built like `` `bg-${color}-600` `` would not be generated.
+- **`PhotoField` object URL**: `URL.createObjectURL(file)` creates a temporary URL for the preview;
+  the effect cleanup calls `revokeObjectURL` to free memory when the file changes.
+- **`IssueDetailPage` `setIssue`**: after posting a comment or upvote, the page updates its local
+  copy immutably (`{ ...current, comments: [...current.comments, comment] }`) instead of
+  refetching.
+
+---
+
+## 5. Likely exam questions with model answers
+
+### Project-specific
+
+1. **What problem does CityFix solve?**
+   Small urban defects are under-reported and reports disappear without feedback. CityFix gives a
+   no-account way to report, a public status history, a tracking code, and "Me too" votes to show
+   priority, making cities cleaner, safer and more accessible.
+
+2. **How is the project structured?**
+   Two npm projects: `server/` (Express REST API, JSON file storage, tests) and `client/` (React +
+   Vite + Tailwind). The root `package.json` runs both with `concurrently`.
+
+3. **Where is the data stored and why not a database?**
+   In `server/data/db.json`, read and written only through `store.js`. No installation, easy to
+   inspect, reliable for a demo. Limitation: single process, whole file rewritten on every change.
+
+4. **How do you prevent two requests from corrupting the file?**
+   `updateIssues` chains every write on a promise queue so read-modify-write cycles run one at a
+   time, and `saveIssues` writes to a temp file and renames it (atomic). A test fires 10
+   simultaneous upvotes and checks all 10 are counted.
+
+5. **What happens when validation fails on the server?**
+   The `parse...` function throws a `ValidationError` with a `details` object. Express 5 passes it
+   to `errorHandler`, which responds `400 { error: 'Validation failed', details }`. The client puts
+   each message next to its field.
+
+6. **Why validate on both client and server?**
+   Client validation gives instant feedback without a round-trip; server validation is the real
+   protection because anyone can send requests without our UI (curl, devtools).
+
+7. **How is the photo upload handled?**
+   The client sends `FormData` (multipart). multer parses it into memory, rejects wrong types and
+   files over 3 MB, the route validates the text fields, then `savePhoto` writes it to `uploads/`
+   with a random UUID name. Express serves `/uploads` statically.
+
+8. **How does admin authentication work and what are its weaknesses?**
+   `requireAdmin` compares the `x-admin-token` header with `ADMIN_TOKEN` from `.env` and returns
+   401 otherwise. One shared secret, no individual accounts or audit trail, plain string comparison;
+   needs HTTPS in production. The client keeps it in `sessionStorage`.
+
+9. **Can someone upvote many times?**
+   Yes, technically. The "once per browser" rule is enforced only on the client (voted ids in
+   localStorage). The server accepts every upvote request. We chose simplicity and say so openly;
+   a real version would need accounts or rate limiting.
+
+10. **How are tracking codes generated and kept unique?**
+    `createTrackingCode` builds `CF-` plus 6 characters picked with `crypto.randomInt` from A–Z and
+    0–9, and repeats while the code is already in the set of existing codes. It runs inside
+    `updateIssues`, so no other write can add the same code at the same time.
+
+11. **Why is `/track/:code` declared before `/:id`?**
+    Express tries routes in the order they are registered, and a parameter like `:id` matches
+    any single path segment. The general rule is: declare specific paths before parameter routes
+    that could swallow them. (Honest detail: `/:id` matches only one segment, so
+    `/track/CF-ABC123` with two segments could not match it anyway; the order is defensive and
+    documents the intent.)
+
+12. **What does `app.js` export and why is it separate from `index.js`?**
+    `createApp()` returns the configured app without calling `listen`. Tests pass it to
+    supertest, which handles the port itself; `index.js` is the only place that starts the server.
+
+13. **How do the tests avoid touching real data?**
+    `helpers.js` creates a temp folder and sets `DB_FILE`, `UPLOADS_DIR` and `ADMIN_TOKEN` before
+    importing the app; `beforeEach` resets the test database from the seed; `after` deletes the
+    folder.
+
+14. **How does the browse page keep filters in the URL?**
+    `useSearchParams` reads them; changing a filter calls `setSearchParams(next, { replace: true
+    })`; `useFetch` depends on the query string, so the list reloads. Links can be shared and
+    bookmarked.
+
+15. **What does `useFetch` return and why the `ignore` flag?**
+    `{ data, setData, error, loading, reload }`. The cleanup sets `ignore = true` so a response
+    from an outdated request (inputs changed or page left) cannot overwrite newer state.
+
+16. **Why is there a Vite proxy?**
+    So the browser calls `/api/...` on its own origin (5180) and Vite forwards to Express (4000).
+    No CORS issues in development, and the same relative URLs work in production.
+
+17. **What happens in production?**
+    `npm run build` creates `client/dist`; `npm start` runs Express, which serves the API, uploads
+    and the static client, and returns `index.html` for other GET paths so React Router can
+    render `/issues/123` on a full page load.
+
+18. **How do you show status without relying on colour?**
+    `StatusBadge` combines colour, an icon (`StatusIcon`) and the text label. Timeline entries also
+    show the label as text.
+
+19. **What accessibility features can you demonstrate?**
+    Skip link, visible focus ring, keyboard-only use, focus moved to `<main>` on navigation, unique
+    page titles, labelled fields with `aria-describedby`/`aria-invalid`, focused error summary with
+    `role="alert"`, live regions for results and confirmations, alt text, reduced motion, rem units.
+
+20. **Why is the "My reports" list stored in the browser?**
+    There are no accounts. Saving `{ id, trackingCode, title, createdAt }` in localStorage lets a
+    reporter find their reports again on the same device; the tracking code works anywhere.
+
+21. **How is the dashboard chart made without a library?**
+    `StatBar` renders a grey div with an inner coloured div whose `width` is `percent%`. The bar is
+    `aria-hidden`; the count and percentage are printed as text.
+
+### React
+
+22. **What is the difference between props and state?**
+    Props are inputs passed from a parent and read-only inside the component (e.g. `issue` in
+    `IssueCard`). State is data a component owns and changes with its setter, causing a re-render
+    (e.g. `values` in `ReportPage`).
+
+23. **What is a controlled input?**
+    An input whose `value` comes from React state and whose `onChange` updates that state, so React
+    is the single source of truth. All text fields in `ReportPage` are controlled. The file input is
+    the exception: its value cannot be set from script, only cleared.
+
+24. **What does `useEffect` do and what is the dependency array?**
+    It runs side effects (fetching, focusing, setting `document.title`) after render. It re-runs
+    when a value in the dependency array changes; `[]` means once after mount. The returned function
+    is the cleanup, run before the next effect and on unmount (e.g. `revokeObjectURL`,
+    `ignore = true`).
+
+25. **Why do lists need a `key`?**
+    React uses keys to match list items between renders, so it updates, moves or removes the right
+    element and keeps each item's state. We use stable ids (`issue.id`, `comment.id`), not the array
+    index, where items can change order.
+
+26. **What is a custom hook? Give examples from the project.**
+    A function starting with `use` that calls other hooks to reuse stateful logic. `useFetch`
+    (loading/error/data), `useStoredState` (state persisted to storage), `useDocumentTitle`.
+
+27. **Rules of hooks?**
+    Call hooks only at the top level of a component or custom hook (not in loops, conditions or
+    nested functions), so React can match them by call order on every render.
+
+28. **What is `useRef` used for here?**
+    For DOM access without re-rendering: focusing `<main>`, the error summary and the success
+    heading, clearing the file input; and in `Layout` to remember the previous path between renders.
+
+29. **Why the functional form `setValues((current) => ...)`?**
+    It always works on the latest state, even if several updates are queued in one event, instead of
+    a possibly stale value captured in the closure.
+
+30. **How does React Router work in this app?**
+    `BrowserRouter` uses the History API; `<Routes>`/`<Route>` map paths to page components;
+    `Layout` is a layout route that renders shared header/footer and an `<Outlet />` for the
+    child page. `Link`/`NavLink` change the URL without a reload; `useParams` reads `:id`;
+    `useSearchParams` reads the query string; `path="*"` is the 404.
+
+31. **What does `StrictMode` do?**
+    Development-only checks: it renders components and runs effects twice to reveal side effects
+    that are not cleaned up. It has no effect in production builds.
+
+### HTML, CSS, Tailwind
+
+32. **Why use semantic elements like `<main>`, `<nav>`, `<article>`, `<dl>`?**
+    They give meaning that browsers and assistive technology use (landmark navigation, list
+    counts), improve SEO and need fewer ARIA attributes. Example: issue facts use `<dl>/<dt>/<dd>`,
+    the timeline is an `<ol>` because order matters.
+
+33. **What is Tailwind and how does a utility class work?**
+    A CSS framework of single-purpose classes (`p-5` padding 1.25rem, `rounded-2xl`, `text-lg`).
+    You compose them in `className`. At build time Tailwind scans the files listed in `content` and
+    generates only the classes actually used.
+
+34. **What do responsive prefixes like `sm:` and `lg:` mean?**
+    Mobile-first breakpoints: unprefixed classes apply to all sizes, `sm:` from 640px, `md:` 768px,
+    `lg:` 1024px up. Example: `grid gap-4 sm:grid-cols-2 lg:grid-cols-3` is 1 column on phones, 2 on
+    tablets, 3 on desktop.
+
+35. **What are `@apply` and `@layer components` for?**
+    `@apply` puts Tailwind utilities into a normal CSS class (`.btn-primary`), so repeated button
+    styles are defined once. `@layer components` places them in Tailwind's component layer so
+    utilities can still override them.
+
+36. **What do `hover:`, `focus:`, `focus-visible:`, `peer-checked:`, `after:` and `motion-safe:`
+    do?** State and pseudo-element variants: style on hover, on focus, on keyboard focus only, when a
+    sibling `peer` input is checked, on the `::after` pseudo-element, and only when the user has not
+    asked for reduced motion.
+
+37. **Why rem instead of px?**
+    rem is relative to the root font size, so if a user increases their browser's default text size
+    the whole layout scales. Tailwind spacing and font sizes are rem-based.
+
+38. **Flexbox vs Grid?**
+    Flexbox lays out in one dimension (a row of buttons, `flex flex-wrap gap-3`); Grid in two (the
+    card grid, the dashboard panels, `grid-cols-[1.4fr_1fr]` on the detail page).
+
+39. **What is `position: relative` / `absolute` doing in the card?**
+    An absolutely positioned element is placed relative to its nearest positioned ancestor. The
+    `relative` card is that ancestor, so the link's `::after` with `inset-0` covers exactly the card.
+
+### JavaScript, Node.js, Express
+
+40. **What is the Node.js event loop?**
+    Node runs JavaScript on one thread. Slow I/O (files, network) is handed to the system; when it
+    finishes, its callback or promise continuation is queued and the event loop runs it. So one
+    process serves many requests, as long as no code blocks the thread for long.
+
+41. **CommonJS vs ES modules?**
+    CommonJS uses `require`/`module.exports`; ES modules use `import`/`export`, are the JavaScript
+    standard, and allow top-level `await`. We set `"type": "module"` in `server/package.json`.
+    Without `__dirname` in ESM, `config.js` computes it with `fileURLToPath(import.meta.url)`.
+
+42. **What is middleware in Express? Why does order matter?**
+    A function `(req, res, next)` that can read/modify the request, end the response, or call
+    `next()` to continue. Express runs them in registration order: body parsing must run before
+    routes that read `req.body`, routes before the 404 handler, and the error handler last.
+
+43. **How does Express know a function is an error handler?**
+    It has four parameters `(err, req, res, next)`. It runs when something calls `next(err)` or, in
+    Express 5, when an async handler throws or rejects.
+
+44. **What does `async/await` do?**
+    `async` functions return a promise; `await` pauses that function until a promise settles,
+    without blocking the thread, and lets you write asynchronous code like synchronous code with
+    `try/catch` for errors (see `request()` in `api.js`).
+
+45. **What is a Promise and what does `Promise.all` do?**
+    An object representing a future value: pending, then fulfilled or rejected. `.then` chains work
+    after it. `Promise.all` waits for several promises in parallel; the concurrency test uses it to
+    send 10 upvotes at once.
+
+46. **What is REST? Map our endpoints to HTTP methods.**
+    Resources identified by URLs, manipulated with standard methods, stateless requests,
+    representations as JSON. GET reads (`/api/issues`), POST creates (`/api/issues`, comments,
+    upvote action), PATCH partially updates (`/status`), DELETE removes.
+
+47. **Which status codes does the API use and why?**
+    200 OK, 201 Created (new issue or comment), 204 No Content (delete), 400 Bad Request
+    (validation, bad JSON, bad file), 401 Unauthorized (missing/wrong admin token), 404 Not Found,
+    413 Payload Too Large (body over Express' JSON limit), 500 Internal Server Error.
+
+48. **401 vs 403?**
+    401 means "not authenticated" (no or wrong credentials); 403 means "authenticated but not
+    allowed". We have only one credential, so a wrong token is 401.
+
+49. **PUT vs PATCH?**
+    PUT replaces the whole resource; PATCH changes part of it. Changing only the status is a
+    partial update, so PATCH.
+
+50. **What is JSON and how is it used here?**
+    A text format for data (objects, arrays, strings, numbers, booleans, null). The API sends
+    `res.json(...)`, the client reads `response.json()`, the database is a JSON file, and
+    localStorage values are stored with `JSON.stringify`.
+
+51. **Why does `fetch` not throw on a 404 or 500?**
+    `fetch` rejects only on network failure. HTTP errors still resolve; you must check
+    `response.ok`. Our `request()` does that and throws an `Error` with the server's message,
+    `status` and `details`.
+
+52. **What is `FormData` and why not JSON for the report?**
+    `FormData` builds a `multipart/form-data` body that can contain files. JSON cannot carry a
+    binary file directly. The browser sets the `Content-Type` with the boundary automatically.
+
+53. **What is `dotenv` for, and why is `.env` not in git?**
+    It loads `KEY=value` pairs from `.env` into `process.env`. Secrets (the admin token) and
+    machine-specific settings stay out of the source code; `.env.example` documents which variables
+    are needed.
+
+### Accessibility / WCAG
+
+54. **What is WCAG and which level do you aim for?**
+    The Web Content Accessibility Guidelines, organised around four principles: Perceivable,
+    Operable, Understandable, Robust. We aim for level AA (for example a 4.5:1 text contrast ratio).
+
+55. **What do `aria-live`, `role="alert"` and `role="status"` do?**
+    They mark regions whose changes screen readers announce. `polite` waits for a pause (result
+    count, "Comment posted"), `alert` interrupts immediately (errors), `status` is a polite live
+    region for loading messages.
+
+56. **What are `aria-invalid` and `aria-describedby`?**
+    `aria-invalid="true"` tells assistive tech the field's value is wrong; `aria-describedby`
+    points to the ids of the hint and error text so they are read together with the label.
+
+57. **Why `tabIndex={-1}` on `<main>` and the error summary?**
+    It makes an element focusable by script (`.focus()`) without adding it to the Tab order. `0`
+    would add it to the Tab order (used on the scrollable admin table region).
+
+58. **What is the first rule of ARIA?**
+    Prefer native HTML elements (`<button>`, `<label>`, `<input type="radio">`) over ARIA roles on
+    divs, because they already have keyboard behaviour and semantics. That is why the category
+    cards are real radios.
+
+59. **How do you support users who dislike animation?**
+    The `prefers-reduced-motion: reduce` media query in `index.css` shortens animations and
+    transitions; the loading spinner only spins with `motion-safe:animate-spin`.

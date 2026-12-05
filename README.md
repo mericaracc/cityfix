@@ -1,0 +1,258 @@
+# CityFix
+
+**Report and track urban problems so cities become cleaner, safer and more accessible.**
+
+CityFix is a small full-stack web app for the fictional city of Riverside. Residents report
+damaged roads, garbage, broken streetlights and accessibility barriers, get a tracking code,
+and follow every report in public until the city fixes it. Neighbours can add a "Me too" and
+comments; city staff update the status with a note at every step.
+
+## The problem
+
+Small everyday defects (a pothole, an overflowing bin, a dark underpass, a missing curb ramp)
+are easy to ignore for anyone who is not directly affected, but they make the city harder and
+less safe for older people, parents with prams and wheelchair users. Reporting them is often
+slow or opaque: people do not know where to report, and once they have, they never hear back.
+
+CityFix addresses this with three ideas:
+
+1. **Low barrier**: no account, a two-minute form, an optional photo.
+2. **Transparency**: every report and its full status history is public. The tracking code lets
+   the reporter check on it at any time.
+3. **Community participation**: "Me too" votes and comments show which problems affect many
+   people, which helps the city prioritise.
+
+Because the app is about accessibility, the app itself is built to be accessible (see below).
+
+## Features
+
+| Page | Path | What it does |
+|---|---|---|
+| Home | `/` | Mission, three live numbers from `/api/stats`, "How it works", category shortcuts |
+| Report | `/report` | Accessible form: category radio cards, inline errors, error summary, photo preview. Shows a tracking code on success and saves it under "My reports" |
+| Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared |
+| Issue detail | `/issues/:id` | Photo or category icon, facts, status timeline, "Me too" button (once per browser), comments |
+| Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
+| Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts |
+| Admin | `/admin` | Staff enter the admin token (kept in `sessionStorage`), change status with a note, delete spam |
+| 404 | `*` | Friendly "Page not found" |
+
+## Accessibility features
+
+- Semantic landmarks (`header`, `nav`, `main`, `footer`) and exactly one `h1` per page.
+- "Skip to content" link, visible focus ring on every interactive element, fully keyboard usable.
+- After each route change, focus moves to `<main>` and the tab title changes, so keyboard and
+  screen-reader users land at the start of the new page (`components/Layout.jsx`,
+  `hooks/useDocumentTitle.js`).
+- Forms: every field has a `<label>`, hints and errors are linked with `aria-describedby`, invalid
+  fields get `aria-invalid`, and an error summary with `role="alert"` receives focus and links to
+  each field.
+- Category choice uses real radio buttons (visually hidden, styled as cards), so arrow keys work.
+- Status is never shown by colour alone: every badge has an icon **and** a word.
+- Loading messages use `role="status"`, result counts and confirmations use `aria-live="polite"`.
+- Images have alt text; decorative SVG icons are `aria-hidden`.
+- Dashboard bars are hidden from screen readers; the numbers are written out as text.
+- Respects `prefers-reduced-motion`; sizes use `rem`, so browser text zoom scales the UI.
+- Responsive down to 360 px; the wide admin table scrolls sideways and is keyboard-scrollable.
+
+## Tech stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| UI | React 18 | Components and state, as covered in class |
+| Routing | react-router-dom 6 | Client-side pages with real URLs (`/issues/:id`, query-string filters) |
+| Styling | Tailwind CSS 3 | Utility classes keep styles next to the markup; responsive prefixes (`sm:`, `lg:`) |
+| Build / dev server | Vite 5 | Fast dev server with a proxy to the API; production build to `client/dist` |
+| API | Node.js 22+ and Express 5 (ES modules) | Small REST API; Express 5 forwards errors from async handlers automatically |
+| Uploads | multer | Parses `multipart/form-data` for the optional photo |
+| Config | dotenv | Reads `server/.env` (port, admin token) so no secret is in the code |
+| CORS | cors | Lets the API be called from another origin; in development the Vite proxy makes calls same-origin anyway |
+| Storage | One JSON file via `fs/promises` | No database to install, so the demo starts with one command |
+| Tests | `node:test`, `node:assert`, supertest | Built into Node; supertest calls the Express app without opening a port |
+| Dev tooling | concurrently | `npm run dev` starts server and client together |
+
+No TypeScript, no state library, no chart library: every team member can read every line.
+
+## Architecture
+
+```
+ Browser (React app, http://localhost:5180)
+   │  pages/ and components/ call functions in src/api.js
+   │  fetch('/api/...')            <img src="/uploads/...">
+   ▼
+ Vite dev server :5180 ── proxy /api and /uploads ──┐
+                                                     ▼
+ Express app :4000 (server/src/app.js)
+   cors → express.json → static /uploads → routes → JSON 404 → error handler
+   │
+   ├─ routes/issues.js ── validation.js (check input)
+   │                    ├─ photos.js (multer: photo in memory, saved after validation)
+   │                    └─ trackingCode.js
+   ├─ routes/stats.js
+   ▼
+ store.js  ── readIssues() / updateIssues(change)  (promise queue, temp file + rename)
+   ▼
+ server/data/db.json            server/uploads/<uuid>.jpg|png|webp
+```
+
+In production (`npm run build && npm start`) there is no Vite: Express serves the built React app
+from `client/dist` on the same port and returns `index.html` for unknown GET paths, so React Router
+handles URLs such as `/issues/123`.
+
+## Folder structure
+
+```
+cityfix/
+├── package.json              # root scripts (concurrently)
+├── SPEC.md                   # specification
+├── docs/
+│   ├── STUDY_GUIDE.md        # how everything works + likely exam questions
+│   └── DEMO_SCRIPT.md        # 7-minute presentation plan
+├── server/
+│   ├── package.json
+│   ├── .env.example          # PORT=4000, ADMIN_TOKEN=change-me
+│   ├── data/seed.json        # 18 demo issues (committed); db.json is created from it
+│   ├── scripts/seed.js       # copies seed.json over db.json
+│   ├── uploads/              # uploaded photos (git-ignored except .gitkeep)
+│   ├── src/
+│   │   ├── index.js          # starts the server
+│   │   ├── app.js            # builds the Express app (exported for tests)
+│   │   ├── config.js         # .env loading, paths, limits
+│   │   ├── constants.js      # categories, statuses, sort options, text limits
+│   │   ├── store.js          # JSON file persistence with a write queue
+│   │   ├── validation.js     # input validation, ValidationError
+│   │   ├── photos.js         # multer setup, save/delete photo files
+│   │   ├── trackingCode.js   # unique CF-XXXXXX codes
+│   │   ├── routes/issues.js  # /api/issues endpoints
+│   │   ├── routes/stats.js   # /api/stats
+│   │   └── middleware/       # requireAdmin.js, errorHandler.js
+│   └── test/                 # issues, admin, stats tests + helpers
+└── client/
+    ├── package.json, vite.config.js, tailwind.config.js, postcss.config.js, index.html
+    └── src/
+        ├── main.jsx, App.jsx # entry point and routes
+        ├── api.js            # every fetch call
+        ├── constants.js      # categories, statuses, limits, storage keys
+        ├── validation.js     # client-side form validation (mirrors the server)
+        ├── format.js         # dates, relative time, percentages
+        ├── index.css         # Tailwind layers, focus ring, buttons, ticket style
+        ├── hooks/            # useFetch, useStoredState, useDocumentTitle
+        ├── pages/            # one component per route
+        └── components/       # reusable UI pieces
+```
+
+## Getting started
+
+Requirements: **Node.js 22 or newer** (the server uses `node --watch` and `node --test` with a
+glob pattern) and npm.
+
+```bash
+npm run install:all                    # installs root, server and client dependencies
+cp server/.env.example server/.env     # then set your own ADMIN_TOKEN
+npm run seed                           # loads the 18 demo reports into server/data/db.json
+npm run dev                            # starts API and client together
+```
+
+- Client: http://localhost:5180
+- API: http://localhost:4000 (for example http://localhost:4000/api/health)
+- Admin page: open http://localhost:5180/admin (or the "City staff sign-in" link in the footer)
+  and enter the `ADMIN_TOKEN` value from `server/.env`.
+
+If `server/.env` is missing the server still starts, but it logs a warning and refuses every admin
+request. If `db.json` is missing it is created from the seed data on the first request.
+
+## Scripts (run from the project root)
+
+| Command | What it does |
+|---|---|
+| `npm run install:all` | `npm install` in root, `server/` and `client/` |
+| `npm run dev` | Server with `node --watch` on :4000 and Vite on :5180, side by side |
+| `npm run seed` | Resets `server/data/db.json` to the demo data (photos in `uploads/` are kept) |
+| `npm test` | Runs the server test suite (`node --test`) |
+| `npm run build` | Builds the React app into `client/dist` |
+| `npm start` | Starts the server only; serves the built client if `client/dist` exists |
+
+## API reference
+
+All endpoints are under `/api` and return JSON. Text fields are trimmed. Validation errors return
+`400 { "error": "Validation failed", "details": { "<field>": "<message>" } }`.
+
+| Method | Path | Body / query | Success | Errors |
+|---|---|---|---|---|
+| GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` | 400 unknown category, status or sort |
+| GET | `/api/issues/:id` | | 200 `Issue` | 404 |
+| GET | `/api/issues/track/:code` | code is case-insensitive, surrounding spaces ignored | 200 `Issue` | 404 |
+| POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` 2–60, `address` 3–150, `reporterName` 0–60 (default "Anonymous"), optional `photo` (JPG/PNG/WebP, max 3 MB) | 201 `Issue` | 400 |
+| POST | `/api/issues/:id/upvote` | | 200 `{ upvotes }` | 404 |
+| POST | `/api/issues/:id/comments` | JSON `{ author?, text }` (text 1–500) | 201 `Comment` | 400, 404 |
+| PATCH | `/api/issues/:id/status` | header `x-admin-token`; JSON `{ status, note? }` (note max 200) | 200 `Issue` | 400, 401, 404 |
+| DELETE | `/api/issues/:id` | header `x-admin-token` | 204 (photo file deleted too) | 401, 404 |
+| GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts }` | |
+| GET | `/api/health` | | 200 `{ ok: true }` | |
+
+- `district` filters by "contains" and `q` searches title, description, address, district and
+  tracking code; both ignore case.
+- Unknown `/api` or `/uploads` paths return `404 { "error": "Not found" }`. Malformed JSON returns
+  400. Any unexpected error returns `500 { "error": "Internal server error" }`; the stack trace is
+  logged on the server only.
+
+The full issue object is described in `SPEC.md` (Domain section).
+
+## Testing
+
+```bash
+npm test
+```
+
+30 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
+fresh temporary folder (`DB_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
+data before each test, so the real `db.json` is never touched. They cover filtering, sorting and
+search, tracking codes, creating issues with and without photos, photo type and size limits,
+validation messages, 10 concurrent upvotes (none lost), comments, admin auth (401), status
+changes with history, deletion including the photo file, stats, JSON 404s, malformed JSON, and a
+check that every seeded issue passes the same validation as a new report.
+
+The client has no automated tests; it is checked manually in the browser (for example
+keyboard-only use and narrow screen widths).
+
+## Production build
+
+```bash
+npm run build && npm start
+```
+
+Then open http://localhost:4000. Express serves the API, the uploaded photos and the built React
+app from one port.
+
+## Design decisions and honest limitations
+
+- **JSON file instead of a database.** Zero setup and easy to inspect, which suits a course demo.
+  `store.js` serialises all writes through a promise queue and writes to a temp file before an
+  atomic rename, so concurrent requests in **one** Node process cannot lose updates or leave a
+  half-written file. It would not scale to many users or several server processes; the whole file
+  is read and rewritten on every change.
+- **Upvotes are limited on the client only.** The browser remembers voted issue ids in
+  `localStorage`; the server accepts any upvote request. Clearing storage or calling the API
+  directly allows repeat votes. Good enough to signal support, not a real vote.
+- **One shared admin token.** Staff send `x-admin-token`; it is compared with `ADMIN_TOKEN` from
+  `.env`. There are no individual staff accounts, no roles and no audit of who changed what. The
+  token is kept in `sessionStorage`, so it is forgotten when the tab closes. Use HTTPS in any real
+  deployment.
+- **No user accounts.** Reporting is anonymous on purpose (low barrier). "My reports" lives in the
+  browser's `localStorage`, so it does not follow the user to another device.
+- **No maps or geolocation.** Location is a district plus a free-text address.
+- **Validation is duplicated.** The client validates for fast feedback, the server validates
+  because the client can never be trusted. The limits exist in both `constants.js` files and must
+  be kept in sync by hand.
+- **No rate limiting or spam filtering** beyond admin deletion.
+
+## Future work
+
+- Map view and optional geolocation when reporting.
+- Accounts for residents (follow reports across devices, notifications by email or push) and
+  individual staff logins with roles.
+- Server-side protection against repeated votes and spam (rate limiting).
+- A real database (for example SQLite or PostgreSQL) for multiple users and servers.
+- Duplicate detection: suggest existing nearby reports before creating a new one.
+- Automated browser tests for the client, including accessibility checks.
+- Multilingual interface so more residents can participate.
