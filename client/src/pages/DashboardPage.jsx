@@ -1,5 +1,5 @@
 import { CATEGORIES, STATUSES, districtLabel } from '../constants.js';
-import { getStats } from '../api.js';
+import { EXPORT_URLS, getStats } from '../api.js';
 import { formatPercent } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
@@ -32,14 +32,134 @@ function BarPanel({ id, title, children }) {
   );
 }
 
+// Fill classes for the category share bar, in CATEGORIES order. The colours only
+// separate the segments; the list below the bar names each one in words with its %.
+const SEGMENT_CLASSES = ['bg-ink', 'bg-signal', 'bg-muted', 'bg-rule', 'bg-white'];
+
+/** "+3 vs previous week", "−1 vs previous week" or "Same as previous week". */
+function weekDelta(thisWeek, previousWeek) {
+  const difference = thisWeek - previousWeek;
+  if (difference === 0) return 'Same as previous week';
+  return `${difference > 0 ? '+' : '−'}${Math.abs(difference)} vs previous week (${previousWeek})`;
+}
+
+function CategoryShare({ stats }) {
+  const shares = CATEGORIES.map((category, index) => ({
+    ...category,
+    count: stats.byCategory[category.id] ?? 0,
+    percent: Math.round(((stats.byCategory[category.id] ?? 0) / stats.total) * 100),
+    segmentClass: SEGMENT_CLASSES[index],
+  }));
+
+  return (
+    <section aria-labelledby="category-heading">
+      <SectionHeading id="category-heading" className="mb-5">
+        Share by category
+      </SectionHeading>
+      {/* One bar split into segments; hidden from screen readers because the list says the same in words. */}
+      <div className="flex h-8 gap-0.5 border border-ink bg-ink" aria-hidden="true">
+        {shares
+          .filter((share) => share.count > 0)
+          .map((share) => (
+            // flex-grow by count: the segments always fill the bar exactly, even when rounded % add up to 99.
+            <div key={share.id} className={share.segmentClass} style={{ flexGrow: share.count }} />
+          ))}
+      </div>
+      <ul className="mt-4 divide-y divide-rule">
+        {shares.map((share) => (
+          <li key={share.id} className="flex items-center gap-3 py-2">
+            <span aria-hidden="true" className={`h-4 w-4 shrink-0 border border-ink ${share.segmentClass}`} />
+            <CategoryIcon category={share.id} className="h-5 w-5 shrink-0" />
+            <span className="flex-1 font-semibold">{share.label}</span>
+            <span className="tabular-nums">
+              {share.count} <span className="text-muted">({share.percent}%)</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RepairSpeed({ stats }) {
+  const percent = Math.round(stats.resolvedWithin7DaysRate * 100);
+  const median = stats.medianDaysToResolve;
+
+  return (
+    <section aria-labelledby="speed-heading" className="mt-14">
+      <SectionHeading id="speed-heading" className="mb-5">
+        How fast problems get fixed
+      </SectionHeading>
+      <div className="grid gap-8 md:grid-cols-12 md:gap-6">
+        <div className="md:col-span-8">
+          <p id="within-week-label" className="flex flex-wrap items-baseline justify-between gap-x-4 font-bold">
+            Resolved within 7 days of being reported
+            <span className="text-4xl font-black tabular-nums">{percent}%</span>
+          </p>
+          {/* role="meter": screen readers announce "Resolved within 7 days…, 33%". */}
+          <div
+            role="meter"
+            aria-labelledby="within-week-label"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-valuetext={`${percent}%`}
+            className="mt-2 h-4 border border-ink bg-white"
+          >
+            <div className="h-full bg-ink" style={{ width: `${percent}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-muted">Counted over all {stats.byStatus.resolved ?? 0} resolved reports.</p>
+        </div>
+        <dl className="md:col-span-4">
+          <dt className="font-bold">Median time to fix</dt>
+          <dd className="mt-1 text-4xl font-black tabular-nums">
+            {median === null ? 'No fixes yet' : `${median} ${median === 1 ? 'day' : 'days'}`}
+          </dd>
+          <dd className="mt-2 text-sm text-muted">Half of the fixed problems took less time, half took more.</dd>
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function OpenData() {
+  return (
+    <section aria-labelledby="open-data-heading" className="card mt-14 p-5 sm:p-6">
+      <h2 id="open-data-heading" className="micro border-b border-ink pb-2">
+        Open data
+      </h2>
+      <p className="mt-4 max-w-2xl">
+        Every report is public. Download the full list to check our numbers or build something with it: title, category,
+        district, status, support, dates and map position.
+      </p>
+      <ul className="mt-4 flex flex-wrap gap-3">
+        <li>
+          <a href={EXPORT_URLS.csv} download className="btn-secondary">
+            Download all reports (CSV, spreadsheet)
+          </a>
+        </li>
+        <li>
+          <a href={EXPORT_URLS.json} download="cityfix-sarajevo.json" className="btn-secondary">
+            Download all reports (JSON)
+          </a>
+        </li>
+      </ul>
+      <p className="mt-4 text-sm text-muted">
+        Privacy: reporter names and comments are never included in the download.
+      </p>
+    </section>
+  );
+}
+
 function Stats({ stats }) {
   const resolved = stats.byStatus.resolved ?? 0;
   const inProgress = stats.byStatus.in_progress ?? 0;
 
   return (
     <>
-      <dl className="grid gap-8 sm:grid-cols-3 sm:gap-6">
+      <dl className="grid gap-8 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
         <KeyNumber label="Problems reported" value={stats.total} />
+        <KeyNumber label="New this week" value={stats.newThisWeek} detail={weekDelta(stats.newThisWeek, stats.newPreviousWeek)} />
         <KeyNumber label="Resolution rate" value={formatPercent(stats.resolutionRate)} detail={`${resolved} of ${stats.total} resolved`} />
         <KeyNumber label="Being fixed now" value={inProgress} detail="Status: in progress" />
       </dl>
@@ -57,19 +177,10 @@ function Stats({ stats }) {
             />
           ))}
         </BarPanel>
-        <BarPanel id="category-heading" title="By category">
-          {CATEGORIES.map((category) => (
-            <StatBar
-              key={category.id}
-              label={category.label}
-              icon={<CategoryIcon category={category.id} className="h-5 w-5" />}
-              count={stats.byCategory[category.id] ?? 0}
-              total={stats.total}
-              barClass="bg-ink"
-            />
-          ))}
-        </BarPanel>
+        <CategoryShare stats={stats} />
       </div>
+
+      <RepairSpeed stats={stats} />
 
       <section aria-labelledby="districts-heading" className="mt-14">
         <SectionHeading id="districts-heading" className="mb-2">
@@ -91,6 +202,8 @@ function Stats({ stats }) {
           </ol>
         )}
       </section>
+
+      <OpenData />
     </>
   );
 }

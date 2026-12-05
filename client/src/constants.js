@@ -42,6 +42,18 @@ export const STATUSES = [
   },
 ];
 
+// District states on the city status page (computed by the server, see SPEC v5 A).
+// Shown as icon + word + colour, never by colour alone.
+export const DISTRICT_STATES = [
+  { id: 'needs_attention', label: 'Needs attention', badgeClass: 'bg-rose-50 text-rose-900 border-rose-300' },
+  { id: 'in_hand', label: 'In hand', badgeClass: 'bg-amber-50 text-amber-900 border-amber-300' },
+  { id: 'clear', label: 'Clear', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
+];
+
+export function findDistrictState(id) {
+  return DISTRICT_STATES.find((state) => state.id === id) ?? DISTRICT_STATES[1];
+}
+
 export const SORT_OPTIONS = [
   { id: 'newest', label: 'Newest first' },
   { id: 'oldest', label: 'Oldest first' },

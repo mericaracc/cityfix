@@ -8,6 +8,7 @@ const NAV_LINKS = [
   { to: '/issues', number: '02', label: 'Browse reports' },
   { to: '/track', number: '03', label: 'Track' },
   { to: '/dashboard', number: '04', label: 'Dashboard' },
+  { to: '/status', number: '05', label: 'City status' },
 ];
 
 // The current page is marked with a thick red underline (NavLink also sets aria-current="page").

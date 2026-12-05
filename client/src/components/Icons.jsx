@@ -164,6 +164,17 @@ const STATUS_ICONS = {
   rejected: RejectedIcon,
 };
 
+const DISTRICT_STATE_ICONS = {
+  needs_attention: AlertIcon,
+  in_hand: InProgressIcon,
+  clear: ResolvedIcon,
+};
+
+export function DistrictStateIcon({ state, className }) {
+  const Icon = DISTRICT_STATE_ICONS[state] ?? InProgressIcon;
+  return <Icon className={className} />;
+}
+
 export function CategoryIcon({ category, className }) {
   const Icon = CATEGORY_ICONS[category] ?? OtherIcon;
   return <Icon className={className} />;

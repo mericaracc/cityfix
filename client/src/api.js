@@ -95,3 +95,11 @@ export function deleteIssue(id, adminToken) {
 export function getStats() {
   return request('/stats');
 }
+
+// One row per district for the city status page: { district, unresolved, oldestUnresolvedDays, resolvedLast30Days, state }.
+export function getDistrictStatus() {
+  return request('/stats/districts');
+}
+
+// Open data downloads: plain links, the browser downloads the files itself.
+export const EXPORT_URLS = { csv: '/api/export.csv', json: '/api/export.json' };

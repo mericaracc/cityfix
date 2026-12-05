@@ -4,6 +4,7 @@ import cors from 'cors';
 import express from 'express';
 import { CLIENT_DIST, UPLOADS_DIR } from './config.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { exportRouter } from './routes/export.js';
 import { issuesRouter } from './routes/issues.js';
 import { statsRouter } from './routes/stats.js';
 
@@ -18,6 +19,7 @@ export function createApp() {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/issues', issuesRouter);
   app.use('/api/stats', statsRouter);
+  app.use('/api', exportRouter); // /api/export.json and /api/export.csv (open data)
   // Unknown API paths and missing photos get a JSON 404, never the React page.
   app.use(['/api', '/uploads'], notFound);
 
