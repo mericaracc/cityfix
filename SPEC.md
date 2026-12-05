@@ -232,3 +232,26 @@ User accounts, email notifications, browser geolocation ("use my location"), cit
 - ESLint flat config (eslint 9) for client (react, react-hooks plugins) and server (node
   globals). Root `npm run lint` runs both. Fix all lint errors without changing behaviour.
   README gets a CI badge.
+
+## v4 visual redesign — "Swiss + Broadsheet"
+Inspiration only (no code or prompt text copied): UIGrammer themes "Swiss Poster Grid" and
+"Broadsheet Press". Tailwind only, no new UI libraries, no web-font download (offline demo):
+- **Type:** headlines in a heavy grotesque (system stack: "Helvetica Neue", Arial, sans-serif,
+  bold/black, tight tracking, large sizes); Broadsheet pages use a serif for headlines/body
+  (Georgia, "Times New Roman", serif) with small-caps/uppercase kickers and bylines.
+- **Swiss shell (all pages):** strict 12-column grid, hairline rules (1px black/near-black),
+  flush-left text, generous whitespace, uppercase micro-labels, numbered sections
+  ("01 Report", "02 Track"…), flat colour — off-white paper background, near-black ink,
+  ONE signal colour (Sarajevo tram red or civic yellow — pick one, AA contrast) plus the
+  existing status colours. No gradients, no glass, no heavy shadows, square or 2px corners.
+- **Broadsheet pages:** Home = front page (masthead "CityFix Sarajevo" with date line and
+  edition-style subline, lead story = the most-upvoted open issue, columns of "latest reports",
+  the map as a captioned figure, stats as a "by the numbers" box). Issue detail = article
+  (kicker = category + district, headline, byline "Reported by … · date", lede = description,
+  status timeline as a dated sidebar, before/after as captioned figures, comments as
+  "letters from residents").
+- **Swiss pages:** Report, Browse, Track, Dashboard, Admin — grid forms, rule-separated lists,
+  big numerals on the dashboard, admin table with hairline rows.
+- Keep every feature, every accessibility behaviour (skip links, focus rings, aria, labels,
+  status text+icon, reduced motion), high-contrast and larger-text modes (update their CSS so
+  they still work), map, 360px responsiveness. Status badges stay text+icon.
