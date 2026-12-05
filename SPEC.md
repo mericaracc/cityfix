@@ -48,7 +48,7 @@ cityfix/
       middleware/requireAdmin.js
       middleware/errorHandler.js
     data/seed.json        # committed demo data
-    scripts/seed.js       # copies seed.json -> db.json
+    scripts/seed.js       # seed.json -> db.json, dates shifted so the newest is 2h ago
     uploads/.gitkeep
     test/*.test.js
   client/

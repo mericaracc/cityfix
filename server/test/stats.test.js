@@ -53,4 +53,20 @@ describe('seed data', () => {
       assert.equal(issue.history.at(-1).status, issue.status);
     }
   });
+
+  it('shifts seed dates so the newest event is two hours before now, keeping the gaps', async () => {
+    // Imported here, after setupTestServer, so store.js uses the temporary test database.
+    const { shiftSeedDates } = await import('../src/store.js');
+    const seed = JSON.parse(await readFile(new URL('../data/seed.json', import.meta.url), 'utf8'));
+    const now = Date.parse('2027-01-10T12:00:00.000Z');
+    const shifted = shiftSeedDates(seed, now);
+
+    const newest = Math.max(...shifted.map((issue) => Date.parse(issue.updatedAt)));
+    assert.equal(newest, now - 2 * 60 * 60 * 1000);
+
+    const gapBefore = Date.parse(seed[0].updatedAt) - Date.parse(seed[0].createdAt);
+    const gapAfter = Date.parse(shifted[0].updatedAt) - Date.parse(shifted[0].createdAt);
+    assert.equal(gapAfter, gapBefore);
+    assert.equal(shifted[0].history[0].at, shifted[0].createdAt);
+  });
 });
