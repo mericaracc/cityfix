@@ -20,14 +20,20 @@ created live. All names and numbers below come from `server/data/seed.json`.
 (This is the seeded report "Missing curb ramp at Market Square crossing", CF-JH3T28, reported by
 Hannah Weiss, which we will show later.)
 
-**Why it matters (about 30 s).** Add one or two real statistics. Do not use a number until you
-have a source; suggested topics:
+**Why it matters (about 30 s).** Pick two or three of these (sources checked December 2026; full
+citations in the "Sources" section at the end of this file):
 
-- Share of the population living with a significant disability, as published by the World Health
-  Organization. **[TODO: find source]**
-- How many reports of potholes, broken streetlights or illegal dumping your own city or
-  municipality receives per year, or how long they take to fix. **[TODO: find source]**
-- Optional: a figure linking street lighting and perceived safety at night. **[TODO: find source]**
+1. **Accessibility affects 1 in 6 people.** "The WHO estimates that 1.3 billion people, about 16%
+   of the world's population, live with a significant disability." [1]
+2. **Feedback makes people report again.** "A study of almost 400,000 FixMyStreet users in the UK
+   found that people whose first report was actually fixed were 57% more likely to submit a second
+   one." [2] This is the strongest argument for CityFix's tracking code and public status timeline.
+3. **The volume is real.** "In New York City, residents filed 22,887 pothole complaints to 311
+   between 1 January and 21 March 2026 alone, more than double the same period a year earlier." [3]
+   (Press analysis of 311 data; say "according to a New York Post analysis".)
+4. **Broken lights are a safety issue, not cosmetics.** "In a randomized experiment in New York
+   City public housing, adding street lights reduced night-time outdoor serious crime by at least
+   36%." [4]
 
 Key message: small defects are under-reported, and reports vanish without feedback. The people
 most affected (older people, parents with prams, wheelchair users) carry the cost.
@@ -148,7 +154,7 @@ we are happy to take questions."
       dashboard). Keep them on the presenting laptop, not only in the cloud.
 - [ ] Prepare the demo photo file (JPG/PNG/WebP, under 3 MB, no faces or number plates) in an
       easy-to-find folder, and the report text in a note for pasting.
-- [ ] Find and verify sources for any statistics; remove the [TODO] items you could not source.
+- [ ] Re-open the four source links once and check the numbers on your slides match them.
 
 **30 minutes before**
 - [ ] `node -v` shows 22 or newer.
@@ -178,3 +184,18 @@ we are happy to take questions."
 - Admin sign-in rejected: check the token in `server/.env`; restart the server if `.env` was
   edited while it was running.
 - Anything else: switch to the backup video or screenshots and keep talking.
+
+## Sources
+
+1. World Health Organization, *Disability* fact sheet (7 March 2023):
+   <https://www.who.int/news-room/fact-sheets/detail/disability-and-health>
+2. Sjoberg, F. M., Mellon, J. & Peixoto, T. (2017). "The Effect of Bureaucratic Responsiveness on
+   Citizen Participation." *Public Administration Review*, 77(3), 340–351. Abstract:
+   <https://research.manchester.ac.uk/en/publications/the-effect-of-bureaucratic-responsiveness-on-citizen-participatio/>
+   (An earlier World Bank working-paper version reports 54%; quote the published 57%.)
+3. New York Post analysis of NYC 311 data, March 2026, as republished:
+   <https://www.aol.com/articles/nyc-pothole-reports-shattering-records-221422081.html>
+   Official background: NYC 311 data on NYC Open Data (<https://opendata.cityofnewyork.us>).
+4. Chalfin, A., Hansen, B., Lerner, J. & Parker, L. (2022). "Reducing Crime Through Environmental
+   Design: Evidence from a Randomized Experiment of Street Lighting in New York City." *Journal of
+   Quantitative Criminology*, 38(1), 127–157. Working paper: <https://www.nber.org/papers/w25798>
