@@ -37,7 +37,8 @@ issuesRouter.get('/', async (req, res) => {
   res.json(issues);
 });
 
-// Declared before "/:id" so that "track" is not mistaken for an id.
+// "/:id" only matches a single path segment, so "/track/:code" cannot clash with it;
+// it is declared first anyway so the specific route reads before the generic one.
 issuesRouter.get('/track/:code', async (req, res) => {
   const code = req.params.code.trim().toUpperCase();
   const issue = (await readIssues()).find((item) => item.trackingCode === code);

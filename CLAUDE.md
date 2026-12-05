@@ -7,5 +7,6 @@
 - Commit messages: short, imperative, English.
 
 ## Where we are
-- 2026-12-05: server (26 tests) + client (8 pages) done, e2e verified, commit 72254dc. Dev: client :5180, server :4000.
-- Next: AI-grader review+fix lane running → README + docs/STUDY_GUIDE.md → demo script → GitHub repo (ask user first).
+- 2026-12-05: server (30 tests) + client (8 pages) done, e2e verified, commit 72254dc. Dev: client :5180, server :4000.
+- Review lane: ~86→~90/100, commit ed13186. Docs: README, docs/STUDY_GUIDE.md (59 Q&A), docs/DEMO_SCRIPT.md (stats are [TODO: find source]).
+- Next: public repo github.com/mericaracc/cityfix; before demo: change server/.env token, clear browser storage, reseed.
