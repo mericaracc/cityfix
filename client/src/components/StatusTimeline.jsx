@@ -10,6 +10,7 @@ export default function StatusTimeline({ history }) {
         const status = findStatus(entry.status);
         return (
           <li key={`${entry.at}-${index}`} className="relative mb-6 ml-6 last:mb-0">
+            {/* Pull the icon back onto the vertical line: ml-6 (1.5rem) + half the icon (0.75rem) + 1px of the border. */}
             <span
               className={`absolute -left-[2.32rem] top-0 flex h-6 w-6 items-center justify-center rounded-full border ${status.badgeClass}`}
             >

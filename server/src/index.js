@@ -1,4 +1,3 @@
-import './env.js';
 import { createApp } from './app.js';
 import { ADMIN_TOKEN, PORT } from './config.js';
 

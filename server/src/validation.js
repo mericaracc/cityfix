@@ -1,4 +1,4 @@
-import { CATEGORIES, SORT_OPTIONS, STATUSES } from './constants.js';
+import { CATEGORIES, LIMITS, SORT_OPTIONS, STATUSES } from './constants.js';
 
 /** Thrown for invalid user input; the error handler turns it into a 400 response. */
 export class ValidationError extends Error {
@@ -14,8 +14,8 @@ function cleanText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-/** Returns an error message, or null when the length is within [min, max]. */
-function checkLength(value, min, max) {
+/** Returns an error message, or null when the length is within the limit's [min, max]. */
+function checkLength(value, { min, max }) {
   if (min > 0 && value.length === 0) return 'This field is required';
   if (value.length < min) return `Must be at least ${min} characters`;
   if (value.length > max) return `Must be at most ${max} characters`;
@@ -50,12 +50,12 @@ export function parseIssueInput(body = {}) {
     reporterName: cleanText(body.reporterName),
   };
   throwIfInvalid({
-    title: checkLength(input.title, 5, 100),
-    description: checkLength(input.description, 10, 1000),
+    title: checkLength(input.title, LIMITS.title),
+    description: checkLength(input.description, LIMITS.description),
     category: checkOneOf(input.category, CATEGORIES),
-    district: checkLength(input.district, 2, 60),
-    address: checkLength(input.address, 3, 150),
-    reporterName: checkLength(input.reporterName, 0, 60),
+    district: checkLength(input.district, LIMITS.district),
+    address: checkLength(input.address, LIMITS.address),
+    reporterName: checkLength(input.reporterName, LIMITS.name),
   });
   return { ...input, reporterName: input.reporterName || 'Anonymous' };
 }
@@ -65,8 +65,8 @@ export function parseCommentInput(body = {}) {
   const author = cleanText(body.author);
   const text = cleanText(body.text);
   throwIfInvalid({
-    author: checkLength(author, 0, 60),
-    text: checkLength(text, 1, 500),
+    author: checkLength(author, LIMITS.name),
+    text: checkLength(text, LIMITS.comment),
   });
   return { author: author || 'Anonymous', text };
 }
@@ -77,7 +77,7 @@ export function parseStatusChange(body = {}) {
   const note = cleanText(body.note);
   throwIfInvalid({
     status: checkOneOf(status, STATUSES),
-    note: checkLength(note, 0, 200),
+    note: checkLength(note, LIMITS.statusNote),
   });
   return { status, note: note || 'Status updated' };
 }

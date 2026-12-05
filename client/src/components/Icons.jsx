@@ -28,7 +28,7 @@ export function LogoMark({ className = 'h-9 w-9' }) {
   );
 }
 
-export function RoadIcon(props) {
+function RoadIcon(props) {
   return (
     <Svg {...props}>
       <path d="M4 21 8 3M20 21 16 3M12 4v2M12 10v3M12 17v3" />
@@ -36,7 +36,7 @@ export function RoadIcon(props) {
   );
 }
 
-export function GarbageIcon(props) {
+function GarbageIcon(props) {
   return (
     <Svg {...props}>
       <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6" />
@@ -44,7 +44,7 @@ export function GarbageIcon(props) {
   );
 }
 
-export function StreetlightIcon(props) {
+function StreetlightIcon(props) {
   return (
     <Svg {...props}>
       <path d="M8 21h6M11 21V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1M15 6h6l-1 3h-4z" />
@@ -52,7 +52,7 @@ export function StreetlightIcon(props) {
   );
 }
 
-export function AccessibilityIcon(props) {
+function AccessibilityIcon(props) {
   return (
     <Svg {...props}>
       <circle cx="12" cy="4" r="1.5" />
@@ -61,7 +61,7 @@ export function AccessibilityIcon(props) {
   );
 }
 
-export function OtherIcon(props) {
+function OtherIcon(props) {
   return (
     <Svg {...props}>
       <path d="M12 2 2 20h20z" />
@@ -70,7 +70,7 @@ export function OtherIcon(props) {
   );
 }
 
-export function OpenIcon(props) {
+function OpenIcon(props) {
   return (
     <Svg {...props}>
       <circle cx="12" cy="12" r="9" />
@@ -79,7 +79,7 @@ export function OpenIcon(props) {
   );
 }
 
-export function InProgressIcon(props) {
+function InProgressIcon(props) {
   return (
     <Svg {...props}>
       <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />
@@ -87,7 +87,7 @@ export function InProgressIcon(props) {
   );
 }
 
-export function ResolvedIcon(props) {
+function ResolvedIcon(props) {
   return (
     <Svg {...props}>
       <circle cx="12" cy="12" r="9" />
@@ -96,7 +96,7 @@ export function ResolvedIcon(props) {
   );
 }
 
-export function RejectedIcon(props) {
+function RejectedIcon(props) {
   return (
     <Svg {...props}>
       <circle cx="12" cy="12" r="9" />

@@ -24,7 +24,7 @@ function IssuePicture({ issue }) {
   }
   // No photo: a large category icon fills the space (decorative, the category is written next to it).
   return (
-    <div className="flex h-48 w-full items-center justify-center rounded-2xl bg-teal-50 sm:h-64 text-teal-700">
+    <div className="flex h-48 w-full items-center justify-center rounded-2xl bg-teal-50 text-teal-700 sm:h-64">
       <CategoryIcon category={issue.category} className="h-24 w-24" />
     </div>
   );

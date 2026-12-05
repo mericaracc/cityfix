@@ -33,7 +33,7 @@ export function findStatus(id) {
   return STATUSES.find((status) => status.id === id) ?? STATUSES[0];
 }
 
-// Same limits the server validates (see SPEC.md "Issue object").
+// Same limits the server validates (server/src/constants.js); keep the two in sync.
 export const LIMITS = {
   title: { min: 5, max: 100 },
   description: { min: 10, max: 1000 },
@@ -41,6 +41,7 @@ export const LIMITS = {
   address: { min: 3, max: 150 },
   reporterName: { max: 60 },
   comment: { min: 1, max: 500 },
+  statusNote: { max: 200 },
   photoBytes: 3 * 1024 * 1024,
 };
 

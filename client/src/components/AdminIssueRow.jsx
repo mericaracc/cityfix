@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { deleteIssue, updateIssueStatus } from '../api.js';
-import { STATUSES, categoryLabel } from '../constants.js';
+import { LIMITS, STATUSES, categoryLabel, findStatus } from '../constants.js';
 import StatusBadge from './StatusBadge.jsx';
 
 // One table row: change the status (with an optional note) or delete the report.
@@ -27,7 +27,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
       const updated = await updateIssueStatus(issue.id, { status, note: note.trim() || undefined }, token);
       setNote('');
       onUpdated(updated);
-      onMessage(`Status of "${issue.title}" saved as ${STATUSES.find((s) => s.id === status).label}.`);
+      onMessage(`Status of "${issue.title}" saved as ${findStatus(status).label}.`);
     });
   }
 
@@ -76,6 +76,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
           id={noteId}
           value={note}
           onChange={(event) => setNote(event.target.value)}
+          maxLength={LIMITS.statusNote.max}
           placeholder="e.g. Crew scheduled"
           className="input min-w-[12rem]"
         />
