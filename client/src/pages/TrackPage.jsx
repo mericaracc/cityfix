@@ -19,10 +19,10 @@ function TrackResult({ issue }) {
         <StatusBadge status={issue.status} />
         <CategoryTag category={issue.category} />
       </div>
-      <h2 id="track-result-heading" className="mt-3 text-2xl font-bold">
+      <h2 id="track-result-heading" className="mt-3 text-2xl font-bold tracking-tight">
         {issue.title}
       </h2>
-      <p className="mt-1 text-slate-700">
+      <p className="mt-1 text-muted">
         {issue.address}, {districtLabel(issue.district)}
       </p>
       <div className="mt-6">
@@ -68,11 +68,11 @@ export default function TrackPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="Track a report">Enter the tracking code you got after reporting to see where the fix stands.</PageHeader>
+      <PageHeader number="03" title="Track a report">Enter the tracking code you got after reporting to see where the fix stands.</PageHeader>
 
-      <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr]">
-        <div className="space-y-6">
-          <form onSubmit={handleSubmit} noValidate className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:p-6">
+      <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-6">
+        <div className="space-y-6 lg:col-span-7">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 border-y-2 border-ink py-5 sm:flex-row sm:items-end">
             <TextField
               id="tracking-code"
               label="Tracking code"
@@ -95,7 +95,9 @@ export default function TrackPage() {
           {issue && <TrackResult issue={issue} />}
         </div>
 
-        <MyReportsList />
+        <div className="lg:col-span-5">
+          <MyReportsList />
+        </div>
       </div>
     </div>
   );

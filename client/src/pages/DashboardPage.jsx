@@ -7,25 +7,26 @@ import EmptyState from '../components/EmptyState.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
 import PageHeader from '../components/PageHeader.jsx';
+import SectionHeading from '../components/SectionHeading.jsx';
 import StatBar from '../components/StatBar.jsx';
 import { CategoryIcon, StatusIcon } from '../components/Icons.jsx';
 
 function KeyNumber({ label, value, detail }) {
   return (
-    <div className="card p-5">
-      <dt className="font-medium text-slate-700">{label}</dt>
-      <dd className="mt-1 text-4xl font-extrabold tabular-nums text-harbor">{value}</dd>
-      {detail && <dd className="mt-1 text-sm text-slate-600">{detail}</dd>}
+    <div className="border-t-2 border-ink pt-3">
+      <dt className="font-bold">{label}</dt>
+      <dd className="mt-2 text-7xl font-black leading-none tracking-tighter tabular-nums">{value}</dd>
+      {detail && <dd className="mt-2 text-sm text-muted">{detail}</dd>}
     </div>
   );
 }
 
 function BarPanel({ id, title, children }) {
   return (
-    <section aria-labelledby={id} className="card p-5 sm:p-6">
-      <h2 id={id} className="mb-5 text-xl font-bold">
+    <section aria-labelledby={id}>
+      <SectionHeading id={id} className="mb-5">
         {title}
-      </h2>
+      </SectionHeading>
       <ul className="space-y-4">{children}</ul>
     </section>
   );
@@ -37,19 +38,19 @@ function Stats({ stats }) {
 
   return (
     <>
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid gap-8 sm:grid-cols-3 sm:gap-6">
         <KeyNumber label="Problems reported" value={stats.total} />
         <KeyNumber label="Resolution rate" value={formatPercent(stats.resolutionRate)} detail={`${resolved} of ${stats.total} resolved`} />
         <KeyNumber label="Being fixed now" value={inProgress} detail="Status: in progress" />
       </dl>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-14 grid gap-12 lg:grid-cols-2 lg:gap-6">
         <BarPanel id="status-heading" title="By status">
           {STATUSES.map((status) => (
             <StatBar
               key={status.id}
               label={status.label}
-              icon={<StatusIcon status={status.id} className="h-5 w-5 text-slate-600" />}
+              icon={<StatusIcon status={status.id} className="h-5 w-5" />}
               count={stats.byStatus[status.id] ?? 0}
               total={stats.total}
               barClass={status.barClass}
@@ -61,28 +62,28 @@ function Stats({ stats }) {
             <StatBar
               key={category.id}
               label={category.label}
-              icon={<CategoryIcon category={category.id} className="h-5 w-5 text-teal-700" />}
+              icon={<CategoryIcon category={category.id} className="h-5 w-5" />}
               count={stats.byCategory[category.id] ?? 0}
               total={stats.total}
-              barClass="bg-teal-700"
+              barClass="bg-ink"
             />
           ))}
         </BarPanel>
       </div>
 
-      <section aria-labelledby="districts-heading" className="card mt-6 p-5 sm:p-6">
-        <h2 id="districts-heading" className="mb-4 text-xl font-bold">
+      <section aria-labelledby="districts-heading" className="mt-14">
+        <SectionHeading id="districts-heading" className="mb-2">
           Districts with the most reports
-        </h2>
+        </SectionHeading>
         {stats.topDistricts.length === 0 ? (
-          <p className="text-slate-600">No districts yet.</p>
+          <p className="text-muted">No districts yet.</p>
         ) : (
-          <ol className="divide-y divide-slate-100">
+          <ol className="divide-y divide-rule">
             {stats.topDistricts.map((item, index) => (
               <li key={item.district} className="flex items-center gap-4 py-3">
-                <span aria-hidden="true" className="w-6 text-lg font-extrabold tabular-nums text-teal-700">{index + 1}</span>
-                <span className="flex-1 font-medium">{districtLabel(item.district)}</span>
-                <span className="tabular-nums text-slate-700">
+                <span aria-hidden="true" className="w-8 text-2xl font-black tabular-nums text-signal">{index + 1}</span>
+                <span className="flex-1 text-lg font-bold">{districtLabel(item.district)}</span>
+                <span className="tabular-nums text-muted">
                   {item.count} {item.count === 1 ? 'report' : 'reports'}
                 </span>
               </li>
@@ -100,7 +101,7 @@ export default function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="City dashboard">How many problems Sarajevo residents have reported, and how many the city has fixed.</PageHeader>
+      <PageHeader number="04" title="City dashboard">How many problems Sarajevo residents have reported, and how many the city has fixed.</PageHeader>
       {loading && <LoadingMessage>Loading statistics…</LoadingMessage>}
       {error && <ErrorMessage error={error} onRetry={reload} />}
       {stats && !loading && stats.total === 0 && (

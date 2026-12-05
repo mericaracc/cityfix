@@ -11,24 +11,24 @@ const OVERVIEW_ZOOM = 12;
 // Explains the marker colours and letters in text.
 function MapLegend() {
   return (
-    <div className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+    <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
       <div>
-        <h3 className="font-semibold text-ink">Marker colour: status</h3>
+        <h3 className="micro">Marker colour: status</h3>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {STATUSES.map((status) => (
             <li key={status.id} className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className={`h-3.5 w-3.5 rounded-full ${status.markerClass}`} />
+              <span aria-hidden="true" className={`h-3.5 w-3.5 rounded outline outline-1 outline-ink ${status.markerClass}`} />
               {status.label}
             </li>
           ))}
         </ul>
       </div>
       <div>
-        <h3 className="font-semibold text-ink">Marker letter: category</h3>
+        <h3 className="micro">Marker letter: category</h3>
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {CATEGORIES.map((category) => (
             <li key={category.id}>
-              <span className="font-extrabold">{category.letter}</span> {category.label}
+              <span className="font-black">{category.letter}</span> {category.label}
             </li>
           ))}
         </ul>
@@ -52,7 +52,7 @@ export default function IssuesMap({ issues, label }) {
 
   return (
     <div>
-      <p className="mb-3 text-slate-700">{pinNote}</p>
+      <p className="mb-3 text-muted">{pinNote}</p>
 
       {/* About 300px tall on phones and 420px on larger screens. */}
       <CityMap label={label} zoom={OVERVIEW_ZOOM} className="h-[300px] md:h-[420px]">
@@ -69,7 +69,7 @@ export default function IssuesMap({ issues, label }) {
                 <div className="font-bold text-ink">{issue.title}</div>
                 <StatusBadge status={issue.status} />
                 <div>
-                  <Link to={`/issues/${issue.id}`} className="font-semibold underline underline-offset-4">
+                  <Link to={`/issues/${issue.id}`} className="link">
                     View details
                   </Link>
                 </div>

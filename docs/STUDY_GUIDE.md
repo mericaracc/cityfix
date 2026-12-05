@@ -174,8 +174,10 @@ relative to the project root. When in doubt, open the file: the comments explain
 - `index.html`: the single HTML page with `<div id="root">` and `lang="en"`; Vite injects the
   bundle. Body classes set the paper background and ink text colour.
 - `vite.config.js`: React plugin, port 5180, proxy for `/api` and `/uploads` to :4000.
-- `tailwind.config.js`: `content` globs (which files Tailwind scans for class names) and three
-  custom colours (`paper`, `ink`, `harbor`) plus the font stack.
+- `tailwind.config.js`: `content` globs (which files Tailwind scans for class names) and the
+  design tokens of the v4 "Swiss + Broadsheet" look: colours `paper`, `ink`, `muted`, `rule` and
+  one signal colour `signal` (Sarajevo tram red, with `signal-dark`), the system font stacks
+  (`sans` = Helvetica Neue/Arial, `serif` = Georgia/Times), `tracking-label` and a 2px `rounded`.
 - `postcss.config.js`: runs Tailwind and Autoprefixer on the CSS.
 - `public/favicon.svg`: tab icon.
 - `src/main.jsx`: creates the React root, wraps `<App>` in `StrictMode` and `BrowserRouter`.
@@ -193,7 +195,8 @@ relative to the project root. When in doubt, open the file: the comments explain
   `formatPercent`.
 - `src/mapIcons.js`: `issueIcon(issue)` and `pinIcon`, the map markers made with `L.divIcon`.
 - `src/index.css`: Tailwind directives, global `:focus-visible` ring, component classes (`.btn`,
-  `.input`, `.card`, ...) made with `@apply`, the `.ticket` shape, reduced-motion rule.
+  `.input`, `.card`, `.micro` small uppercase label, `.link`) made with `@apply`, the high-contrast
+  and larger-text rules, reduced-motion rule.
 
 Hooks (`src/hooks/`)
 - `useFetch.js`: runs an async loader, tracks `data`, `error`, `loading`; re-runs when `deps`
@@ -229,9 +232,12 @@ Components (`src/components/`)
 - `ErrorSummary.jsx`: list of all errors with links to fields; `forwardRef` so the page can
   focus it.
 - `ReportSuccess.jsx`: thank-you screen, focuses its heading.
-- `TrackingTicket.jsx`: the code styled as a ticket stub, with a copy button.
+- `TrackingTicket.jsx`: the code in a boxed "ticket stub" with a dashed tear-off line and a copy button.
 - `CopyButton.jsx`: `navigator.clipboard.writeText`, live-region confirmation, fallback message.
-- `IssueCard.jsx`: card in the browse grid; whole card clickable via `::after`.
+- `IssueCard.jsx`: one row of the Browse list (rows split by hairline rules); whole row clickable via `::after`.
+- `PageHeader.jsx`: the one `<h1>` of a Swiss page, with the page's number ("01" Report… "05" Admin) in the left grid column.
+- `SectionHeading.jsx`: an `<h2>` sitting on a hairline rule.
+- `Kicker.jsx`: the small red uppercase line above a newspaper headline (Home, Issue detail).
 - `IssueFilters.jsx`: the filter form (`role="search"`), district dropdown built from `DISTRICTS`.
 - `CityMap.jsx`: the one shared map (OpenStreetMap tiles, kept inside Sarajevo); see 4.12.
 - `LocationPicker.jsx`: the optional pin picker on the report form (click + keyboard button).
@@ -321,15 +327,19 @@ useEffect(() => {
 - Why not wrap the whole card in `<a>`? Then the screen reader would read all card text as the
   link name. This way there is **one** link, named by the title, and one Tab stop per card.
 
-### 4.6 The `.ticket` CSS (`index.css`)
-- Two `radial-gradient` backgrounds, each covering 51% of the width (left half and right half,
-  overlapping by 2% so no seam shows). Each gradient is a circle centred on the outer edge
-  (`circle at 0 50%` / `at 100% 50%`): transparent up to `0.9rem`, white from `0.95rem`. That cuts
-  a semicircular notch into each side, like a ticket stub. The small gap between 0.9 and 0.95rem
-  smooths the edge.
-- `filter: drop-shadow(...)` instead of `box-shadow`: drop-shadow follows the visible (non-
-  transparent) shape, so the notches get a shadow too; box-shadow would draw a plain rectangle.
-- The dashed line is a `border-t-2 border-dashed` div marked `aria-hidden`.
+### 4.6 The v4 look: "Swiss + Broadsheet" (SPEC.md)
+- Two styles, one set of tokens (`tailwind.config.js`). **Swiss** pages (Report, Browse, Track,
+  Dashboard, Admin, 404, header and footer): a 12-column grid (`md:grid-cols-12`, the content
+  starts at `md:col-start-3`), black hairline rules instead of boxes and shadows, flush-left bold
+  sans-serif headings, big page numbers. **Broadsheet** pages (Home, Issue detail): serif
+  headlines, a masthead with a date line, red kickers, a byline, captioned figures and double
+  rules (`border-double`), like a newspaper.
+- One signal colour, Sarajevo tram red `#C4161C`: 5.5:1 on the paper colour and white text on it
+  6.0:1, so it passes WCAG AA for normal text. Status colours are separate (sky, amber, emerald,
+  slate) and always come with an icon and a word.
+- No web fonts: the demo must work offline, so the font stacks use fonts already on the computer.
+- The tracking code box is a `border-2` div; its dashed tear-off line is a `border-t-2
+  border-dashed` div marked `aria-hidden`.
 
 ### 4.7 Express 5: async errors and middleware order
 - In Express 4, an error thrown in an `async` handler became an unhandled promise rejection; you
@@ -618,7 +628,7 @@ README turns red, so a broken change is noticed before it is merged.
     reporter find their reports again on the same device; the tracking code works anywhere.
 
 21. **How is the dashboard chart made without a library?**
-    `StatBar` renders a grey div with an inner coloured div whose `width` is `percent%`. The bar is
+    `StatBar` renders a div with a hairline base and an inner coloured div whose `width` is `percent%`. The bar is
     `aria-hidden`; the count and percentage are printed as text.
 
 ### React

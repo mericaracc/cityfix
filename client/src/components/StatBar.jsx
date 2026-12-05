@@ -5,16 +5,16 @@ export default function StatBar({ label, icon, count, total, barClass }) {
   return (
     <li>
       <div className="mb-1 flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 font-medium">
+        <span className="inline-flex items-center gap-2 font-semibold">
           {icon}
           {label}
         </span>
-        <span className="tabular-nums text-slate-700">
-          {count} <span className="text-slate-600">({percent}%)</span>
+        <span className="tabular-nums">
+          {count} <span className="text-muted">({percent}%)</span>
         </span>
       </div>
-      <div className="h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-        <div className={`h-full rounded-full ${barClass}`} style={{ width: `${percent}%` }} />
+      <div className="h-3 border-b border-ink" aria-hidden="true">
+        <div className={`h-full ${barClass}`} style={{ width: `${percent}%` }} />
       </div>
     </li>
   );

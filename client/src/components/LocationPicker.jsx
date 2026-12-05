@@ -36,9 +36,9 @@ export default function LocationPicker({ location, error, onChange }) {
   return (
     <fieldset>
       <legend className="label">
-        Pin on the map <span className="font-normal text-slate-600">(optional)</span>
+        Pin on the map <span className="font-normal text-muted">(optional)</span>
       </legend>
-      <p id="location-hint" className="mb-2 text-sm text-slate-600">
+      <p id="location-hint" className="mb-2 text-sm text-muted">
         Click or tap the map where the problem is. With a keyboard, focus the map, move it with the arrow keys and
         press &quot;Place pin at map centre&quot;. You can skip this: the district and address are enough.
       </p>

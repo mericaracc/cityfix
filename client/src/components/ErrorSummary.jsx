@@ -10,7 +10,7 @@ const ErrorSummary = forwardRef(function ErrorSummary({ errors, fieldIds }, ref)
   }
 
   return (
-    <div ref={ref} tabIndex={-1} role="alert" className="rounded-xl border-2 border-rose-700 bg-rose-50 p-4 text-rose-900">
+    <div ref={ref} tabIndex={-1} role="alert" className="border-2 border-rose-800 bg-rose-50 p-4 text-rose-900">
       <h2 className="flex items-center gap-2 text-lg font-bold">
         <AlertIcon className="h-5 w-5" />
         Please fix {Object.keys(errors).length === 1 ? 'this problem' : 'these problems'}

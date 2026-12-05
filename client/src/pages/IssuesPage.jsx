@@ -37,7 +37,7 @@ export default function IssuesPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="Browse reports">
+      <PageHeader number="02" title="Browse reports">
         Everything Sarajevo residents have reported, and how far each fix has come.
       </PageHeader>
 
@@ -52,7 +52,7 @@ export default function IssuesPage() {
           Results
         </h2>
         {/* Announces the new result count after each filter change. */}
-        <p aria-live="polite" className="mb-4 font-semibold text-slate-700">
+        <p aria-live="polite" className="micro mb-4">
           {!loading && issues && `${issues.length} ${issues.length === 1 ? 'report' : 'reports'} found`}
         </p>
 
@@ -60,7 +60,7 @@ export default function IssuesPage() {
             so it is not rebuilt on every change. The list below is the full alternative. */}
         {issues && !error && (
           <div className="mb-8">
-            <a href="#report-list" className="mb-3 inline-block font-semibold text-teal-800 underline underline-offset-4">
+            <a href="#report-list" className="link mb-3 inline-block">
               Skip map, go to the list
             </a>
             <IssuesMap issues={issues} label="Map of Sarajevo showing the reports found" />
@@ -68,7 +68,7 @@ export default function IssuesPage() {
         )}
 
         {/* tabIndex -1 lets the skip link move keyboard focus to this heading. */}
-        <h3 id="report-list" tabIndex={-1} className="mb-4 text-xl font-bold text-ink">
+        <h3 id="report-list" tabIndex={-1} className="mb-4 border-t-2 border-ink pt-3 text-xl font-bold tracking-tight">
           List of reports
         </h3>
         {loading && <LoadingMessage>Loading reports…</LoadingMessage>}
@@ -80,7 +80,7 @@ export default function IssuesPage() {
             ) : (
               <p>
                 Be the first to{' '}
-                <Link to="/report" className="font-semibold text-teal-800 underline underline-offset-4">
+                <Link to="/report" className="link">
                   report a problem
                 </Link>
                 .
@@ -89,7 +89,7 @@ export default function IssuesPage() {
           </EmptyState>
         )}
         {!loading && !error && issues?.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y divide-rule border-b border-ink">
             {issues.map((issue) => (
               <li key={issue.id}>
                 <IssueCard issue={issue} />

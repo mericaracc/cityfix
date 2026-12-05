@@ -4,7 +4,6 @@ import { LIMITS } from '../constants.js';
 import { formatDate } from '../format.js';
 import { validateComment } from '../validation.js';
 import TextField from './TextField.jsx';
-import { CommentIcon } from './Icons.jsx';
 
 export default function CommentSection({ issueId, comments, onCommentAdded }) {
   const [author, setAuthor] = useState('');
@@ -42,32 +41,32 @@ export default function CommentSection({ issueId, comments, onCommentAdded }) {
   }
 
   return (
-    <section aria-labelledby="comments-heading" className="card p-5 sm:p-6">
-      <h2 id="comments-heading" className="flex items-center gap-2 text-xl font-bold">
-        <CommentIcon className="h-5 w-5 text-teal-700" />
-        Comments ({comments.length})
+    // Styled like the letters page of a newspaper: the resident's words first, then the signature.
+    <section aria-labelledby="comments-heading">
+      <h2 id="comments-heading" className="border-t-4 border-double border-ink pt-3 font-serif text-2xl font-bold">
+        Letters from residents ({comments.length})
       </h2>
 
       {comments.length === 0 ? (
-        <p className="mt-3 text-slate-600">No comments yet. Add details that could help the city crew.</p>
+        <p className="mt-3 font-serif italic text-muted">No comments yet. Add details that could help the city crew.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100">
+        <ul className="mt-2 divide-y divide-rule">
           {comments.map((comment) => (
-            <li key={comment.id} className="py-3">
-              <p className="text-sm">
-                <span className="font-semibold">{comment.author}</span>{' '}
-                <time dateTime={comment.at} className="text-slate-600">
+            <li key={comment.id} className="py-4">
+              <p className="whitespace-pre-line font-serif text-lg leading-relaxed">{comment.text}</p>
+              <p className="mt-2 text-sm">
+                <span className="font-bold">{comment.author}</span>,{' '}
+                <time dateTime={comment.at} className="text-muted">
                   {formatDate(comment.at)}
                 </time>
               </p>
-              <p className="mt-1 whitespace-pre-line text-slate-800">{comment.text}</p>
             </li>
           ))}
         </ul>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 border-t border-slate-100 pt-5">
-        <h3 className="font-bold">Add a comment</h3>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 border-t border-ink pt-5">
+        <h3 className="text-lg font-bold">Add a comment</h3>
         <TextField
           id="comment-author"
           label="Your name"

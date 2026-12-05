@@ -38,7 +38,7 @@ const CityMap = forwardRef(function CityMap(
       maxBoundsViscosity={1}
       scrollWheelZoom={false} // so scrolling the page never gets stuck on the map
       whenReady={labelContainer}
-      className={`z-0 rounded-2xl border border-slate-300 ${className}`}
+      className={`z-0 border border-ink ${className}`}
       {...(interactive ? {} : STATIC_OPTIONS)}
     >
       <TileLayer

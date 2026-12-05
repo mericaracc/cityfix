@@ -25,9 +25,9 @@ function TokenForm({ notice, onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="card max-w-md space-y-4 p-5 sm:p-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4 border-y-2 border-ink py-6">
       {notice && (
-        <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 font-semibold text-rose-900">
+        <p role="alert" className="border-l-4 border-rose-800 bg-rose-50 p-3 font-semibold text-rose-900">
           {notice}
         </p>
       )}
@@ -81,12 +81,12 @@ function IssueTable({ token, onUnauthorized }) {
         </div>
       )}
       {/* Wide table: on small screens it scrolls sideways; tabIndex lets keyboard users scroll it. */}
-      <div role="region" aria-labelledby="admin-table-caption" tabIndex={0} className="card overflow-x-auto">
+      <div role="region" aria-labelledby="admin-table-caption" tabIndex={0} className="overflow-x-auto border-y-2 border-ink">
         <table className="w-full min-w-[56rem] text-left">
-          <caption id="admin-table-caption" className="p-3 text-left font-bold">
+          <caption id="admin-table-caption" className="py-3 text-left text-xl font-bold tracking-tight">
             All reports ({issues.length})
           </caption>
-          <thead className="border-y border-slate-200 bg-slate-50 text-sm">
+          <thead className="micro border-y border-ink">
             <tr>
               <th scope="col" className="p-3">Report</th>
               <th scope="col" className="p-3">Current status</th>
@@ -95,7 +95,7 @@ function IssueTable({ token, onUnauthorized }) {
               <th scope="col" className="p-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-rule">
             {issues.map((issue) => (
               <AdminIssueRow
                 key={issue.id}
@@ -132,7 +132,7 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="Admin">For city staff: update the status of reports and remove spam.</PageHeader>
+      <PageHeader number="05" title="Admin">For city staff: update the status of reports and remove spam.</PageHeader>
       {token ? (
         <>
           <button type="button" onClick={() => setToken(null)} className="btn-secondary mb-6">
@@ -141,7 +141,12 @@ export default function AdminPage() {
           <IssueTable token={token} onUnauthorized={handleUnauthorized} />
         </>
       ) : (
-        <TokenForm notice={notice} onSubmit={handleSignIn} />
+        // Lines up with the page title: columns 3 to 8 of the 12-column grid.
+        <div className="md:grid md:grid-cols-12 md:gap-x-6">
+          <div className="md:col-span-6 md:col-start-3">
+            <TokenForm notice={notice} onSubmit={handleSignIn} />
+          </div>
+        </div>
       )}
     </div>
   );

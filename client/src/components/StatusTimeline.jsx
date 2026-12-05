@@ -5,20 +5,20 @@ import { StatusIcon } from './Icons.jsx';
 // The issue's history as an ordered list, oldest first.
 export default function StatusTimeline({ history }) {
   return (
-    <ol className="relative ml-3 border-l-2 border-slate-200">
+    <ol className="relative ml-3 border-l border-ink">
       {history.map((entry, index) => {
         const status = findStatus(entry.status);
         return (
           <li key={`${entry.at}-${index}`} className="relative mb-6 ml-6 last:mb-0">
-            {/* Pull the icon back onto the vertical line: ml-6 (1.5rem) + half the icon (0.75rem) + 1px of the border. */}
+            {/* Pull the icon back onto the vertical line: ml-6 (1.5rem) + half the icon (0.75rem) + half the 1px border. */}
             <span
-              className={`absolute -left-[2.32rem] top-0 flex h-6 w-6 items-center justify-center rounded-full border ${status.badgeClass}`}
+              className={`absolute -left-[2.3rem] top-0 flex h-6 w-6 items-center justify-center rounded border ${status.badgeClass}`}
             >
               <StatusIcon status={entry.status} className="h-4 w-4" />
             </span>
             <p className="font-semibold">{status.label}</p>
-            {entry.note && <p className="text-slate-700">{entry.note}</p>}
-            <time dateTime={entry.at} className="text-sm text-slate-600">
+            {entry.note && <p className="text-muted">{entry.note}</p>}
+            <time dateTime={entry.at} className="text-sm tabular-nums text-muted">
               {formatDate(entry.at)}
             </time>
           </li>

@@ -158,7 +158,7 @@ cityfix/
         ├── mapIcons.js       # L.divIcon markers (status colour + category letter)
         ├── validation.js     # client-side form validation (mirrors the server)
         ├── format.js         # dates, relative time, percentages
-        ├── index.css         # Tailwind layers, focus ring, buttons, ticket style
+        ├── index.css         # Tailwind layers, focus ring, buttons, display modes
         ├── hooks/            # useFetch, useStoredState, useDocumentTitle
         ├── pages/            # one component per route
         └── components/       # reusable UI pieces; CityMap, LocationPicker, IssuesMap are the map parts

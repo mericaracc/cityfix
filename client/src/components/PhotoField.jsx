@@ -27,9 +27,9 @@ export default function PhotoField({ file, error, onChange }) {
   return (
     <div>
       <label htmlFor="photo" className="label">
-        Photo <span className="font-normal text-slate-600">(optional)</span>
+        Photo <span className="font-normal text-muted">(optional)</span>
       </label>
-      <p id="photo-hint" className="mb-1.5 text-sm text-slate-600">
+      <p id="photo-hint" className="mb-1.5 text-sm text-muted">
         JPG, PNG or WebP, up to 3 MB. Avoid showing faces or number plates.
       </p>
       <input
@@ -41,12 +41,12 @@ export default function PhotoField({ file, error, onChange }) {
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.files[0] ?? null)}
-        className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-4 file:py-2 file:font-semibold file:text-teal-900 hover:file:bg-teal-100"
+        className="block w-full text-sm file:mr-3 file:rounded file:border file:border-solid file:border-ink file:bg-transparent file:px-4 file:py-2 file:font-bold file:text-ink hover:file:bg-ink hover:file:text-paper"
       />
       {error && <FieldError id="photo-error">{error}</FieldError>}
       {previewUrl && !error && (
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <img src={previewUrl} alt="Preview of the photo you selected" className="max-h-56 rounded-xl border border-slate-200 object-cover" />
+          <img src={previewUrl} alt="Preview of the photo you selected" className="max-h-56 border border-ink object-cover" />
           <button type="button" onClick={handleRemove} className="btn-secondary">
             Remove photo
           </button>

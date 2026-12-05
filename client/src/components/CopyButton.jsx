@@ -20,7 +20,7 @@ export default function CopyButton({ text, label = 'Copy' }) {
         <CopyIcon className="h-4 w-4" />
         {label}
       </button>
-      <p aria-live="polite" className="min-h-[1.25rem] text-sm text-slate-700">
+      <p aria-live="polite" className="min-h-[1.25rem] text-sm text-muted">
         {message}
       </p>
     </div>
