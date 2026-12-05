@@ -1,0 +1,20 @@
+{
+  "name": "cityfix",
+  "version": "1.0.0",
+  "description": "Report and track urban problems so cities become cleaner, safer and more accessible",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

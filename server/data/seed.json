@@ -1,0 +1,551 @@
+[
+  {
+    "id": "8a6ff91f-8658-445b-8178-929e85d0456e",
+    "trackingCode": "CF-UX7Y3X",
+    "title": "Wheelchair lift at Town Hall out of order",
+    "description": "The lift next to the main stairs of the Town Hall has shown an \"out of service\" sign for two weeks. Wheelchair users cannot reach the citizen services office.",
+    "category": "accessibility",
+    "district": "Old Town",
+    "address": "Town Hall, Council Square 1",
+    "photoUrl": null,
+    "reporterName": "Ahmed Yilmaz",
+    "status": "resolved",
+    "upvotes": 34,
+    "createdAt": "2026-10-25T09:41:00.000Z",
+    "updatedAt": "2026-11-03T12:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-10-25T09:41:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Maintenance company contacted.",
+        "at": "2026-10-26T14:00:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Lift repaired and safety-checked.",
+        "at": "2026-11-02T16:00:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "0f6b6d74-0f5e-423b-8a45-5322dd0249e6",
+        "author": "Ruth",
+        "text": "Confirmed working again today, thank you.",
+        "at": "2026-11-03T12:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "52e8ee1f-5388-4489-9bc6-6aade39b8eca",
+    "trackingCode": "CF-PDGHVQ",
+    "title": "Overflowing bins at Riverside Park entrance",
+    "description": "The two public bins at the main park entrance have been overflowing for days. Bags are piled next to them and gulls are spreading the rubbish across the lawn.",
+    "category": "garbage",
+    "district": "Riverside",
+    "address": "Riverside Park, Main Gate",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "resolved",
+    "upvotes": 15,
+    "createdAt": "2026-10-28T07:16:00.000Z",
+    "updatedAt": "2026-11-01T18:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-10-28T07:16:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Forwarded to the sanitation department.",
+        "at": "2026-10-29T10:00:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Bins emptied and collection frequency increased to daily.",
+        "at": "2026-10-31T15:00:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "c62a5df2-48b7-4934-8ee0-1e027a726457",
+        "author": "Lena",
+        "text": "Thank you, it looks much better now!",
+        "at": "2026-11-01T18:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "5cfb7d51-30e4-4999-b3e3-148395feb078",
+    "trackingCode": "CF-HQXBAT",
+    "title": "Faded zebra crossing outside the library",
+    "description": "The white stripes of the zebra crossing in front of the university library are almost invisible, especially at night and in the rain.",
+    "category": "road",
+    "district": "University Quarter",
+    "address": "Library Road 2",
+    "photoUrl": null,
+    "reporterName": "Sofia Rossi",
+    "status": "resolved",
+    "upvotes": 19,
+    "createdAt": "2026-10-31T11:25:00.000Z",
+    "updatedAt": "2026-11-11T15:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-10-31T11:25:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Added to the road marking programme.",
+        "at": "2026-11-03T09:00:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Crossing repainted with reflective paint.",
+        "at": "2026-11-11T15:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "044b9933-e42a-4247-b9bc-878952b9bbca",
+    "trackingCode": "CF-98596M",
+    "title": "Neighbour's hedge blocking my view",
+    "description": "My neighbour's hedge has grown very tall and blocks the view from my garden.",
+    "category": "other",
+    "district": "Hillcrest",
+    "address": "Birch Close 3",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "rejected",
+    "upvotes": 1,
+    "createdAt": "2026-11-05T17:51:00.000Z",
+    "updatedAt": "2026-11-07T09:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-05T17:51:00.000Z"
+      },
+      {
+        "status": "rejected",
+        "note": "The hedge is on private property and does not block a public path. This is a private matter.",
+        "at": "2026-11-07T09:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "23bf972c-e2a1-4c14-878c-5ae02cfa2828",
+    "trackingCode": "CF-5R8PA3",
+    "title": "Graffiti on the war memorial",
+    "description": "The memorial in Council Square has been sprayed with graffiti on two sides.",
+    "category": "other",
+    "district": "Old Town",
+    "address": "Council Square memorial",
+    "photoUrl": null,
+    "reporterName": "Walter H.",
+    "status": "resolved",
+    "upvotes": 14,
+    "createdAt": "2026-11-06T10:29:00.000Z",
+    "updatedAt": "2026-11-14T12:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-06T10:29:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Specialist cleaning company booked.",
+        "at": "2026-11-08T15:00:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Graffiti removed without damaging the stone.",
+        "at": "2026-11-14T12:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "ab27676f-6983-4777-9777-ed208703105b",
+    "trackingCode": "CF-6N8U66",
+    "title": "Flickering lamp on the river footbridge",
+    "description": "The lamp in the middle of the footbridge flickers on and off all night. Half of the bridge is dark when it is off.",
+    "category": "streetlight",
+    "district": "Riverside",
+    "address": "Willow Footbridge",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "resolved",
+    "upvotes": 6,
+    "createdAt": "2026-11-09T21:27:00.000Z",
+    "updatedAt": "2026-11-13T10:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-09T21:27:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Faulty lamp replaced.",
+        "at": "2026-11-13T10:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "a77c9dc4-e898-4aa4-ba04-adb3a7a498e9",
+    "trackingCode": "CF-9YL8F1",
+    "title": "Pothole on Market Street",
+    "description": "Big pothole on Market Street in front of the bank.",
+    "category": "road",
+    "district": "Market Square",
+    "address": "Market Street 5",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "rejected",
+    "upvotes": 2,
+    "createdAt": "2026-11-12T13:46:00.000Z",
+    "updatedAt": "2026-11-13T09:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-12T13:46:00.000Z"
+      },
+      {
+        "status": "rejected",
+        "note": "Duplicate of an earlier report that is already being handled.",
+        "at": "2026-11-13T09:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "a4031934-e0f2-4375-8af8-a99e47fb7d57",
+    "trackingCode": "CF-0JDRNZ",
+    "title": "Sunken manhole cover on Northgate Road",
+    "description": "The manhole cover in front of the pharmacy has sunk several centimetres. Cars bang loudly when they drive over it and it is getting worse.",
+    "category": "road",
+    "district": "Northgate",
+    "address": "Northgate Road 88",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "in_progress",
+    "upvotes": 9,
+    "createdAt": "2026-11-15T10:51:00.000Z",
+    "updatedAt": "2026-11-19T13:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-15T10:51:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Road maintenance crew has inspected the site; repair planned.",
+        "at": "2026-11-19T13:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "7f4d3380-4b21-4971-bef0-d2342aa8e622",
+    "trackingCode": "CF-M9XBVE",
+    "title": "Damaged tactile paving at bus stop 14",
+    "description": "Several tactile paving tiles at bus stop 14 are cracked or missing. Blind and visually impaired passengers rely on them to find the boarding point.",
+    "category": "accessibility",
+    "district": "Northgate",
+    "address": "Bus stop 14, Station Lane",
+    "photoUrl": null,
+    "reporterName": "Clara Jensen",
+    "status": "in_progress",
+    "upvotes": 21,
+    "createdAt": "2026-11-17T08:01:00.000Z",
+    "updatedAt": "2026-11-22T12:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-17T08:01:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Replacement tiles ordered.",
+        "at": "2026-11-22T12:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "e865aeab-e92b-4a74-a39b-c198b4d009be",
+    "trackingCode": "CF-PT3EP6",
+    "title": "Broken glass in the Hillcrest playground",
+    "description": "There is broken glass all around the sandpit and under the swings. Small children play here every day.",
+    "category": "garbage",
+    "district": "Hillcrest",
+    "address": "Hillcrest Playground, Elm Road",
+    "photoUrl": null,
+    "reporterName": "Nadia",
+    "status": "resolved",
+    "upvotes": 29,
+    "createdAt": "2026-11-19T08:08:00.000Z",
+    "updatedAt": "2026-11-20T10:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-19T08:08:00.000Z"
+      },
+      {
+        "status": "resolved",
+        "note": "Playground cleaned the same day; extra checks scheduled.",
+        "at": "2026-11-19T14:00:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "aec262fb-28c9-44c8-830e-c5b53628b138",
+        "author": "Anonymous",
+        "text": "Thanks for the quick response!",
+        "at": "2026-11-20T10:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "585c1273-c583-42ae-a56b-4996aa9757dc",
+    "trackingCode": "CF-8KW3NO",
+    "title": "Waste left behind after the Saturday market",
+    "description": "After every Saturday market, boxes, fruit and plastic wrapping are left on the square until Monday. It attracts rats.",
+    "category": "garbage",
+    "district": "Market Square",
+    "address": "Market Square, north side",
+    "photoUrl": null,
+    "reporterName": "Peter Novak",
+    "status": "in_progress",
+    "upvotes": 17,
+    "createdAt": "2026-11-20T18:52:00.000Z",
+    "updatedAt": "2026-11-29T17:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-20T18:52:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Talking with the market organisers about a clean-up rule.",
+        "at": "2026-11-24T10:00:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "fdd7c3c0-8502-4494-ab84-f816306cf3bc",
+        "author": "Anonymous",
+        "text": "Same thing happened again last weekend.",
+        "at": "2026-11-29T17:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "afe75c3f-4ebf-45b7-b4dc-d057762f2261",
+    "trackingCode": "CF-NZWED9",
+    "title": "Three streetlights out on Oak Avenue",
+    "description": "Three lamps in a row are out between number 20 and the bus stop. The footpath is completely dark after 5 pm, and many students walk home this way.",
+    "category": "streetlight",
+    "district": "Hillcrest",
+    "address": "Oak Avenue 20-32",
+    "photoUrl": null,
+    "reporterName": "Daniel Ortiz",
+    "status": "in_progress",
+    "upvotes": 31,
+    "createdAt": "2026-11-23T20:13:00.000Z",
+    "updatedAt": "2026-11-28T09:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-23T20:13:00.000Z"
+      },
+      {
+        "status": "in_progress",
+        "note": "Electrician scheduled for this week.",
+        "at": "2026-11-26T11:00:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "899b67c2-c747-41eb-956b-52b1b43c2273",
+        "author": "Priya S.",
+        "text": "Still dark tonight. Feels unsafe walking home.",
+        "at": "2026-11-27T21:00:00.000Z"
+      },
+      {
+        "id": "8323e301-d7e2-400c-9ee7-781ec01e9954",
+        "author": "City Services",
+        "text": "Thanks for your patience, the replacement parts have been ordered.",
+        "at": "2026-11-28T09:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "a3594414-9f45-45f9-9a39-40ba83374f9a",
+    "trackingCode": "CF-JH3T28",
+    "title": "Missing curb ramp at Market Square crossing",
+    "description": "The pedestrian crossing on the east side of Market Square has a high curb and no ramp. Wheelchair users and parents with prams have to go into the road to cross.",
+    "category": "accessibility",
+    "district": "Market Square",
+    "address": "Market Square, east crossing",
+    "photoUrl": null,
+    "reporterName": "Hannah Weiss",
+    "status": "open",
+    "upvotes": 27,
+    "createdAt": "2026-11-26T14:00:00.000Z",
+    "updatedAt": "2026-11-26T14:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-26T14:00:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "663158b7-c81a-421b-be25-992fbc073140",
+    "trackingCode": "CF-UKQMU0",
+    "title": "Dark underpass on Station Lane",
+    "description": "All lights in the pedestrian underpass under the railway are broken. It is pitch dark even during the day and people avoid it.",
+    "category": "streetlight",
+    "district": "Market Square",
+    "address": "Station Lane underpass",
+    "photoUrl": null,
+    "reporterName": "Eva M.",
+    "status": "open",
+    "upvotes": 25,
+    "createdAt": "2026-11-29T19:42:00.000Z",
+    "updatedAt": "2026-11-30T08:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-11-29T19:42:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "e2cd3c4a-332f-45de-818f-db39290f0a93",
+        "author": "Mark",
+        "text": "I take the long way round now. Please fix this.",
+        "at": "2026-11-30T08:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "48ee2a5e-ec0b-47eb-9bf4-260000b6586f",
+    "trackingCode": "CF-AFWZ61",
+    "title": "Deep pothole on Mill Street near the bakery",
+    "description": "A pothole about 40 cm wide has opened in the right lane. Cyclists swerve into traffic to avoid it, and after rain it fills with water so you cannot see how deep it is.",
+    "category": "road",
+    "district": "Old Town",
+    "address": "Mill Street 14",
+    "photoUrl": null,
+    "reporterName": "Maria Keller",
+    "status": "open",
+    "upvotes": 23,
+    "createdAt": "2026-12-01T08:49:00.000Z",
+    "updatedAt": "2026-12-02T19:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-12-01T08:49:00.000Z"
+      }
+    ],
+    "comments": [
+      {
+        "id": "ec73b981-dad4-414c-8faf-1617ddd283da",
+        "author": "Tom B.",
+        "text": "Nearly came off my bike here yesterday evening. Please fix it soon.",
+        "at": "2026-12-02T19:00:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "16a9eecf-80e7-491b-9869-aa121d9d3ece",
+    "trackingCode": "CF-RUGZ63",
+    "title": "Bollards too close together on Campus Walk",
+    "description": "The new bollards at the start of Campus Walk are so close together that wheelchairs and mobility scooters cannot pass between them.",
+    "category": "accessibility",
+    "district": "University Quarter",
+    "address": "Campus Walk entrance",
+    "photoUrl": null,
+    "reporterName": "Lucas Ferreira",
+    "status": "open",
+    "upvotes": 11,
+    "createdAt": "2026-12-02T12:38:00.000Z",
+    "updatedAt": "2026-12-02T12:38:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-12-02T12:38:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "fc3ff7ec-45ad-44ed-887a-74d553cdc05f",
+    "trackingCode": "CF-69K266",
+    "title": "Illegal dumping behind the student dorms",
+    "description": "Someone has left an old sofa, a mattress and several bags of building rubble in the lane behind the dorms. It blocks part of the lane.",
+    "category": "garbage",
+    "district": "University Quarter",
+    "address": "Scholars Lane, behind Block C",
+    "photoUrl": null,
+    "reporterName": "Jonas",
+    "status": "open",
+    "upvotes": 12,
+    "createdAt": "2026-12-03T16:35:00.000Z",
+    "updatedAt": "2026-12-03T16:35:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-12-03T16:35:00.000Z"
+      }
+    ],
+    "comments": []
+  },
+  {
+    "id": "ec76775a-1b15-4733-b90a-ed454b48ebb3",
+    "trackingCode": "CF-M1XWRY",
+    "title": "Fallen branch blocking the cycle path",
+    "description": "A large branch fell during the storm and blocks the cycle path along the canal. Cyclists have to carry their bikes over it.",
+    "category": "other",
+    "district": "Old Town",
+    "address": "Canal cycle path, near Lock 2",
+    "photoUrl": null,
+    "reporterName": "Anonymous",
+    "status": "open",
+    "upvotes": 8,
+    "createdAt": "2026-12-04T07:00:00.000Z",
+    "updatedAt": "2026-12-04T07:00:00.000Z",
+    "history": [
+      {
+        "status": "open",
+        "note": "Reported",
+        "at": "2026-12-04T07:00:00.000Z"
+      }
+    ],
+    "comments": []
+  }
+]

@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    /* rem-based sizing everywhere, so browser text zoom scales the whole UI */
+    font-size: 100%;
+  }
+
+  /* One clearly visible focus ring for every interactive element (keyboard users). */
+  :focus-visible {
+    outline: 3px solid #0f766e;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-teal-700 text-white hover:bg-teal-800;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-300 bg-white text-ink hover:border-teal-700 hover:text-teal-800;
+  }
+  .btn-danger {
+    @apply btn border border-rose-300 bg-white text-rose-800 hover:bg-rose-50;
+  }
+  .input {
+    @apply block w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink placeholder:text-slate-500 aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-rose-700;
+  }
+  .label {
+    @apply mb-1 block font-semibold text-ink;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white;
+  }
+
+  /* The tracking-code "ticket stub": notched edges cut with radial gradients. */
+  .ticket {
+    background:
+      radial-gradient(circle at 0 50%, transparent 0.9rem, #fff 0.95rem) left / 51% 100% no-repeat,
+      radial-gradient(circle at 100% 50%, transparent 0.9rem, #fff 0.95rem) right / 51% 100% no-repeat;
+    filter: drop-shadow(0 1px 0 rgb(15 79 76 / 0.25)) drop-shadow(0 8px 20px rgb(15 79 76 / 0.12));
+  }
+}
+
+/* Respect users who ask the OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
