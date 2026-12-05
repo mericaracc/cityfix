@@ -9,7 +9,7 @@ import { CategoryIcon } from '../components/Icons.jsx';
 const STEPS = [
   {
     title: 'Report it',
-    text: 'Describe the problem, add the address and, if you can, a photo. No account needed.',
+    text: 'Describe the problem, choose the district, add the address and, if you like, a map pin and a photo. No account needed.',
   },
   {
     title: 'Keep your code',
@@ -54,12 +54,12 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.3fr_1fr] lg:items-end">
           <div>
             <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              See something broken in Riverside? Tell the city, then watch it get fixed.
+              See something broken in Sarajevo? Tell the city, then watch it get fixed.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-teal-50">
-              Potholes, overflowing bins, dark streets and blocked ramps make the city harder to live in, most of all for
-              older people, parents with prams and wheelchair users. CityFix puts every report in public view until it is
-              solved.
+              Potholes, overflowing bins, dark streets and blocked ramps make Sarajevo harder to live in, from Baščaršija
+              to Ilidža, most of all for older people, parents with prams and wheelchair users. CityFix Sarajevo puts every
+              report on a public list and map until it is solved.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/report" className="btn bg-amber-300 text-ink hover:bg-amber-200">
@@ -73,7 +73,7 @@ export default function HomePage() {
 
           <section aria-labelledby="numbers-heading" className="rounded-2xl border border-teal-700/70 bg-teal-900/40 p-5 sm:p-6">
             <h2 id="numbers-heading" className="mb-4 font-semibold text-teal-50">
-              Riverside so far
+              Sarajevo so far
             </h2>
             <CityNumbers />
           </section>

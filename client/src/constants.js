@@ -1,19 +1,45 @@
 // Domain values shared by every page. Keep in sync with SPEC.md and the server.
 
+// `letter` is drawn inside map markers so the category is readable without colour.
 export const CATEGORIES = [
-  { id: 'road', label: 'Damaged road', hint: 'Potholes, cracked pavement, broken kerbs' },
-  { id: 'garbage', label: 'Garbage', hint: 'Overflowing bins, dumped waste, litter' },
-  { id: 'streetlight', label: 'Broken streetlight', hint: 'Dark streets, flickering or fallen lamps' },
-  { id: 'accessibility', label: 'Accessibility', hint: 'Blocked ramps, missing curb cuts, broken lifts' },
-  { id: 'other', label: 'Other', hint: 'Anything else that makes the city less safe or clean' },
+  { id: 'road', label: 'Damaged road', letter: 'R', hint: 'Potholes, cracked pavement, broken kerbs' },
+  { id: 'garbage', label: 'Garbage', letter: 'G', hint: 'Overflowing bins, dumped waste, litter' },
+  { id: 'streetlight', label: 'Broken streetlight', letter: 'L', hint: 'Dark streets, flickering or fallen lamps' },
+  { id: 'accessibility', label: 'Accessibility', letter: 'A', hint: 'Blocked ramps, missing curb cuts, broken lifts' },
+  { id: 'other', label: 'Other', letter: 'O', hint: 'Anything else that makes the city less safe or clean' },
 ];
 
 // Full Tailwind class strings are written out so the Tailwind build can find them.
+// markerClass colours the map marker; its text colour keeps the letter readable (AA contrast).
 export const STATUSES = [
-  { id: 'open', label: 'Open', badgeClass: 'bg-sky-50 text-sky-900 border-sky-300', barClass: 'bg-sky-600' },
-  { id: 'in_progress', label: 'In progress', badgeClass: 'bg-amber-50 text-amber-900 border-amber-300', barClass: 'bg-amber-500' },
-  { id: 'resolved', label: 'Resolved', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300', barClass: 'bg-emerald-600' },
-  { id: 'rejected', label: 'Rejected', badgeClass: 'bg-slate-100 text-slate-800 border-slate-300', barClass: 'bg-slate-500' },
+  {
+    id: 'open',
+    label: 'Open',
+    badgeClass: 'bg-sky-50 text-sky-900 border-sky-300',
+    barClass: 'bg-sky-600',
+    markerClass: 'bg-sky-700 text-white',
+  },
+  {
+    id: 'in_progress',
+    label: 'In progress',
+    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    barClass: 'bg-amber-500',
+    markerClass: 'bg-amber-400 text-ink',
+  },
+  {
+    id: 'resolved',
+    label: 'Resolved',
+    badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+    barClass: 'bg-emerald-600',
+    markerClass: 'bg-emerald-700 text-white',
+  },
+  {
+    id: 'rejected',
+    label: 'Rejected',
+    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+    barClass: 'bg-slate-500',
+    markerClass: 'bg-slate-600 text-white',
+  },
 ];
 
 export const SORT_OPTIONS = [
@@ -22,11 +48,48 @@ export const SORT_OPTIONS = [
   { id: 'upvotes', label: 'Most supported' },
 ];
 
-// Suggestions for the district field; any district name is accepted.
-export const DISTRICTS = ['Old Town', 'Riverside', 'Hillcrest', 'Market Square', 'University Quarter', 'Northgate'];
+// Sarajevo districts. Copy of the server list (server/src/constants.js): the API
+// stores and filters by `id`, the UI always shows `label`.
+export const DISTRICTS = [
+  { id: 'stari-grad', label: 'Stari Grad' },
+  { id: 'centar', label: 'Centar' },
+  { id: 'novo-sarajevo', label: 'Novo Sarajevo' },
+  { id: 'novi-grad', label: 'Novi Grad' },
+  { id: 'ilidza', label: 'Ilidža' },
+  { id: 'vogosca', label: 'Vogošća' },
+];
+
+// Copy of the server bounds: a pin outside this box is rejected by the API.
+export const SARAJEVO_BOUNDS = {
+  lat: { min: 43.78, max: 43.92 },
+  lng: { min: 18.2, max: 18.5 },
+};
+
+// Leaflet expects [[south, west], [north, east]]. Padded a little so pins near
+// the edge are not stuck against the side of the map.
+export const MAP_MAX_BOUNDS = [
+  [SARAJEVO_BOUNDS.lat.min - 0.03, SARAJEVO_BOUNDS.lng.min - 0.05],
+  [SARAJEVO_BOUNDS.lat.max + 0.03, SARAJEVO_BOUNDS.lng.max + 0.05],
+];
+export const MAP_CENTER = [43.8563, 18.4131]; // Baščaršija / city centre
+export const MAP_ZOOM = 13;
 
 export function categoryLabel(id) {
   return CATEGORIES.find((category) => category.id === id)?.label ?? id;
+}
+
+export function categoryLetter(id) {
+  return CATEGORIES.find((category) => category.id === id)?.letter ?? '?';
+}
+
+// Unknown ids (e.g. very old data) are shown as they are rather than hidden.
+export function districtLabel(id) {
+  return DISTRICTS.find((district) => district.id === id)?.label ?? id;
+}
+
+export function isInsideSarajevo({ lat, lng }) {
+  const bounds = SARAJEVO_BOUNDS;
+  return lat >= bounds.lat.min && lat <= bounds.lat.max && lng >= bounds.lng.min && lng <= bounds.lng.max;
 }
 
 export function findStatus(id) {
@@ -37,7 +100,6 @@ export function findStatus(id) {
 export const LIMITS = {
   title: { min: 5, max: 100 },
   description: { min: 10, max: 1000 },
-  district: { min: 2, max: 60 },
   address: { min: 3, max: 150 },
   reporterName: { max: 60 },
   comment: { min: 1, max: 500 },

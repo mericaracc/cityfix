@@ -12,6 +12,7 @@ function countBy(issues, field, knownValues) {
 /** Summary numbers for the home page and the dashboard. */
 export function computeStats(issues) {
   const byStatus = countBy(issues, 'status', STATUSES);
+  // Keyed by district id (e.g. "stari-grad"); the client shows the label.
   const districtCounts = {};
   for (const issue of issues) {
     districtCounts[issue.district] = (districtCounts[issue.district] || 0) + 1;

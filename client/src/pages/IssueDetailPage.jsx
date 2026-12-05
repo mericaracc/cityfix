@@ -1,9 +1,12 @@
 import { Link, useParams } from 'react-router-dom';
+import { Marker } from 'react-leaflet';
 import { getIssue } from '../api.js';
+import { districtLabel } from '../constants.js';
 import { formatDate } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
 import CategoryTag from '../components/CategoryTag.jsx';
+import CityMap from '../components/CityMap.jsx';
 import CommentSection from '../components/CommentSection.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
@@ -11,6 +14,7 @@ import StatusBadge from '../components/StatusBadge.jsx';
 import StatusTimeline from '../components/StatusTimeline.jsx';
 import UpvoteButton from '../components/UpvoteButton.jsx';
 import { CategoryIcon } from '../components/Icons.jsx';
+import { issueIcon } from '../mapIcons.js';
 
 function IssuePicture({ issue }) {
   if (issue.photoUrl) {
@@ -33,7 +37,7 @@ function IssuePicture({ issue }) {
 function IssueFacts({ issue }) {
   const facts = [
     ['Tracking code', <span className="font-mono font-semibold">{issue.trackingCode}</span>],
-    ['District', issue.district],
+    ['District', districtLabel(issue.district)],
     ['Address', issue.address],
     ['Reported by', issue.reporterName || 'Anonymous'],
     ['Reported on', formatDate(issue.createdAt)],
@@ -48,6 +52,27 @@ function IssueFacts({ issue }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+// A small still map with the report's pin. The address and district above say the same in text.
+function IssueLocationMap({ issue }) {
+  const position = [issue.location.lat, issue.location.lng];
+  return (
+    <section aria-labelledby="location-heading">
+      <h2 id="location-heading" className="mb-3 text-xl font-bold">
+        On the map
+      </h2>
+      <CityMap
+        label={`Map showing where the problem is: ${issue.address}, ${districtLabel(issue.district)}`}
+        center={position}
+        zoom={16}
+        interactive={false}
+        className="h-56"
+      >
+        <Marker position={position} icon={issueIcon(issue)} interactive={false} keyboard={false} />
+      </CityMap>
+    </section>
   );
 }
 
@@ -106,6 +131,7 @@ export default function IssueDetailPage() {
             <p className="mt-2 whitespace-pre-line text-lg leading-relaxed text-slate-800">{issue.description}</p>
           </section>
           <IssueFacts issue={issue} />
+          {issue.location && <IssueLocationMap issue={issue} />}
           <CommentSection
             issueId={issue.id}
             comments={issue.comments}

@@ -30,6 +30,9 @@ export const validIssue = {
   title: 'Broken bench in the park',
   description: 'The wooden bench next to the fountain has a broken seat plank.',
   category: 'other',
-  district: 'Riverside',
-  address: 'Riverside Park, fountain',
+  district: 'centar',
+  address: 'Veliki park, by the fountain',
 };
+
+/** A pin inside Sarajevo (Veliki park), for tests that send a location. */
+export const validLocation = { lat: 43.8591, lng: 18.4157 };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { trackIssue } from '../api.js';
+import { districtLabel } from '../constants.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import CategoryTag from '../components/CategoryTag.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
@@ -22,7 +23,7 @@ function TrackResult({ issue }) {
         {issue.title}
       </h2>
       <p className="mt-1 text-slate-700">
-        {issue.address}, {issue.district}
+        {issue.address}, {districtLabel(issue.district)}
       </p>
       <div className="mt-6">
         <StatusTimeline history={issue.history} />

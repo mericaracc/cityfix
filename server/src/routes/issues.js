@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
+import { DISTRICTS } from '../constants.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { deletePhoto, savePhoto, uploadPhoto } from '../photos.js';
 import { readIssues, updateIssues } from '../store.js';
@@ -14,7 +15,9 @@ function sendIssueNotFound(res) {
 
 /** True when the search text appears in any of the issue's text fields (case-insensitive). */
 function matchesSearch(issue, search) {
-  const haystack = [issue.title, issue.description, issue.address, issue.district, issue.trackingCode];
+  // The district label ("Ilidža") is searched as well as its id, so people can type the name they see.
+  const districtLabel = DISTRICTS.find((district) => district.id === issue.district)?.label;
+  const haystack = [issue.title, issue.description, issue.address, issue.district, districtLabel, issue.trackingCode];
   return haystack.join(' ').toLowerCase().includes(search.toLowerCase());
 }
 
@@ -31,7 +34,7 @@ issuesRouter.get('/', async (req, res) => {
   const issues = (await readIssues())
     .filter((issue) => !category || issue.category === category)
     .filter((issue) => !status || issue.status === status)
-    .filter((issue) => !district || issue.district.toLowerCase().includes(district.toLowerCase()))
+    .filter((issue) => !district || issue.district === district)
     .filter((issue) => !q || matchesSearch(issue, q))
     .sort(SORTERS[sort]);
   res.json(issues);
