@@ -37,26 +37,25 @@ function MapLegend() {
   );
 }
 
-// Map view of the browse page. Reports without a pin cannot be drawn, so a line
-// of text says how many there are; the list view always shows every report.
-export default function IssuesMap({ issues, onShowList }) {
+// The reports map, used on Home (all reports) and Browse (filtered reports).
+// Reports without a pin cannot be drawn, so a line of text says how many there
+// are; the list on the Browse page always shows every report.
+export default function IssuesMap({ issues, label }) {
   const pinned = issues.filter((issue) => issue.location);
   const withoutPin = issues.length - pinned.length;
 
+  let pinNote = 'Every report has a map pin.';
+  if (issues.length === 0) pinNote = 'No reports to show on the map.';
+  else if (withoutPin > 0) {
+    pinNote = `${withoutPin} of ${issues.length} reports have no map pin and are only in the list.`;
+  }
+
   return (
     <div>
-      <p className="mb-3 text-slate-700">
-        {withoutPin === 0
-          ? 'Every report found has a map pin.'
-          : `${withoutPin} of ${issues.length} reports found have no map pin and are only in the list view. `}
-        {withoutPin > 0 && (
-          <button type="button" onClick={onShowList} className="font-semibold text-teal-800 underline underline-offset-4">
-            Show the list
-          </button>
-        )}
-      </p>
+      <p className="mb-3 text-slate-700">{pinNote}</p>
 
-      <CityMap label="Map of Sarajevo showing the reports found" zoom={OVERVIEW_ZOOM} className="h-[28rem] sm:h-[34rem]">
+      {/* About 300px tall on phones and 420px on larger screens. */}
+      <CityMap label={label} zoom={OVERVIEW_ZOOM} className="h-[300px] md:h-[420px]">
         {pinned.map((issue) => (
           <Marker
             key={issue.id}

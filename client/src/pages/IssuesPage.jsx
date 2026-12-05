@@ -12,42 +12,13 @@ import PageHeader from '../components/PageHeader.jsx';
 
 const FILTER_KEYS = ['q', 'district', 'category', 'status', 'sort'];
 
-const VIEWS = [
-  { id: 'list', label: 'List' },
-  { id: 'map', label: 'Map' },
-];
-
-// Two toggle buttons; aria-pressed tells screen readers which one is active.
-function ViewToggle({ view, onChange }) {
-  return (
-    <div role="group" aria-label="Show reports as" className="inline-flex gap-1 rounded-xl border border-slate-300 bg-white p-1">
-      {VIEWS.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          aria-pressed={view === option.id}
-          onClick={() => onChange(option.id)}
-          className={`rounded-lg px-4 py-1.5 font-semibold ${
-            view === option.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:text-teal-800'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function IssuesPage() {
   useDocumentTitle('Browse reports');
   // The filters live in the URL, so a filtered list can be bookmarked or shared.
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) ?? '']));
   if (!filters.sort) filters.sort = 'newest';
-  // The list is the default view and the accessible alternative to the map.
-  const view = searchParams.get('view') === 'map' ? 'map' : 'list';
-
-  // Only the filters decide what to load, so switching list/map does not reload.
+  // Only the filters decide what to load.
   const filterKey = JSON.stringify(filters);
   const { data: issues, error, loading, reload } = useFetch(() => getIssues(filters), [filterKey]);
 
@@ -73,7 +44,7 @@ export default function IssuesPage() {
       <IssueFilters
         filters={filters}
         onChange={updateParams}
-        onClear={() => setSearchParams(view === 'map' ? { view } : {}, { replace: true })}
+        onClear={() => setSearchParams({}, { replace: true })}
       />
 
       <section aria-labelledby="results-heading" className="mt-8">
@@ -81,14 +52,25 @@ export default function IssuesPage() {
           Results
         </h2>
         {/* Announces the new result count after each filter change. */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p aria-live="polite" className="font-semibold text-slate-700">
-            {!loading && issues && `${issues.length} ${issues.length === 1 ? 'report' : 'reports'} found`}
-          </p>
-          {/* 'list' is the default, so it is removed from the URL rather than written. */}
-          <ViewToggle view={view} onChange={(next) => updateParams({ view: next === 'map' ? 'map' : '' })} />
-        </div>
+        <p aria-live="polite" className="mb-4 font-semibold text-slate-700">
+          {!loading && issues && `${issues.length} ${issues.length === 1 ? 'report' : 'reports'} found`}
+        </p>
 
+        {/* The map stays on screen while new filters load (useFetch keeps the old data),
+            so it is not rebuilt on every change. The list below is the full alternative. */}
+        {issues && !error && (
+          <div className="mb-8">
+            <a href="#report-list" className="mb-3 inline-block font-semibold text-teal-800 underline underline-offset-4">
+              Skip map, go to the list
+            </a>
+            <IssuesMap issues={issues} label="Map of Sarajevo showing the reports found" />
+          </div>
+        )}
+
+        {/* tabIndex -1 lets the skip link move keyboard focus to this heading. */}
+        <h3 id="report-list" tabIndex={-1} className="mb-4 text-xl font-bold text-ink">
+          List of reports
+        </h3>
         {loading && <LoadingMessage>Loading reports…</LoadingMessage>}
         {error && <ErrorMessage error={error} onRetry={reload} />}
         {!loading && !error && issues?.length === 0 && (
@@ -106,10 +88,7 @@ export default function IssuesPage() {
             )}
           </EmptyState>
         )}
-        {!loading && !error && issues?.length > 0 && view === 'map' && (
-          <IssuesMap issues={issues} onShowList={() => updateParams({ view: '' })} />
-        )}
-        {!loading && !error && issues?.length > 0 && view === 'list' && (
+        {!loading && !error && issues?.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {issues.map((issue) => (
               <li key={issue.id}>

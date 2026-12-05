@@ -93,8 +93,8 @@ relative to the project root. When in doubt, open the file: the comments explain
 2. `useFetch(() => getIssues(filters), [queryString])` re-runs whenever the query string changes.
 3. `components/IssueFilters.jsx`: dropdowns (category, status, sort and the district id) call `onChange({ ... })` immediately; the
    search text input is local state and applies only on submit, so the list does not reload on
-   every keystroke. The List/Map choice is the `view` parameter in the same URL and does not
-   trigger a reload (only the filters are the `useFetch` dependency).
+   every keystroke. The map above the list shows the same filtered reports; while new filters
+   load it stays mounted with the old data (`useFetch` keeps `data`), so it is not rebuilt.
 4. `updateParams` copies the current params, sets or deletes keys, and calls
    `setSearchParams(next, { replace: true })`: the URL changes without adding a history entry per
    tweak.
@@ -198,11 +198,12 @@ Hooks (`src/hooks/`)
 - `useDocumentTitle.js`: sets `document.title` to "Page | CityFix".
 
 Pages (`src/pages/`)
-- `HomePage.jsx`: hero, live numbers (`getStats`), "How it works", category links.
+- `HomePage.jsx`: hero, live numbers (`getStats`), the "Reports across Sarajevo" map of all
+  reports (`getIssues` + `IssuesMap`), "How it works", category links.
 - `ReportPage.jsx`: the report form (district dropdown, optional map pin) and the success screen
   (see 2.1).
-- `IssuesPage.jsx`: URL-synced filters, the List/Map toggle (`?view=map`), the card grid or
-  `IssuesMap` (see 2.3).
+- `IssuesPage.jsx`: URL-synced filters, the "Skip map, go to the list" link, `IssuesMap` and
+  the card grid below it (see 2.3).
 - `IssueDetailPage.jsx`: one issue (`useParams` for the id), photo, facts, small static map when
   the issue has a pin, comments, upvote, timeline; special message for 404.
 - `TrackPage.jsx`: lookup by code (plain `useState` + async handler, no `useFetch` because it
@@ -229,7 +230,8 @@ Components (`src/components/`)
 - `IssueFilters.jsx`: the filter form (`role="search"`), district dropdown built from `DISTRICTS`.
 - `CityMap.jsx`: the one shared map (OpenStreetMap tiles, kept inside Sarajevo); see 4.12.
 - `LocationPicker.jsx`: the optional pin picker on the report form (click + keyboard button).
-- `IssuesMap.jsx`: the Browse map view: markers, popups, legend, "N reports have no pin" line.
+- `IssuesMap.jsx`: the reports map on Home and Browse: markers, popups, legend, "N reports have
+  no pin" line.
 - `StatusBadge.jsx`: icon + word + colour for a status.
 - `CategoryTag.jsx`: icon + category label.
 - `StatusTimeline.jsx`: history as an ordered list (`<ol>`) with icons on a vertical line.
@@ -439,8 +441,10 @@ district + address alone, and the map needs internet for its tiles. So the form 
 pin, the API accepts `location: null`, and Browse says how many results have no pin and are only
 in the list.
 
-**Browse map and detail map.** `IssuesPage` keeps the view in the URL (`?view=map`; list is the
-default). `IssuesMap` filters the issues that have a `location` and draws a `Marker` with a `Popup`
+**Home map, Browse map and detail map.** The map is never hidden behind a toggle: Home shows every
+report with a pin under the hero, and Browse shows the filtered reports above the list, with a
+"Skip map, go to the list" link before it (it jumps to the list heading, which has
+`tabIndex={-1}` so it can take focus). Height is `h-[300px] md:h-[420px]`. `IssuesMap` filters the issues that have a `location` and draws a `Marker` with a `Popup`
 (title, status badge, link to the detail page) for each; the list is the accessible alternative.
 `IssueDetailPage` shows a small non-interactive map (zoom 16) only when the issue has a location.
 
@@ -740,12 +744,12 @@ matches the label (`matchesSearch` in `routes/issues.js`), so typing "Ilidža" w
 
 62. **What happens without an internet connection?**
     The tiles cannot load, so the map area stays grey, and markers float on empty ground. The rest
-    of the app works, because the issue data comes from our own server. The list view shows every
-    report and is the default, so the demo has a fallback.
+    of the app works, because the issue data comes from our own server. The Browse list below the
+    map shows every report, so the demo has a fallback.
 
 63. **How is the map accessible?**
-    The map is never the only way to do something: the pin is optional, the List view has every
-    report, and each page repeats the location as text (district, address, coordinates). The map
+    The map is never the only way to do something: the pin is optional, the Browse list has every
+    report (a "Skip map, go to the list" link jumps past the map), and each page repeats the location as text (district, address, coordinates). The map
     container has `role="region"` and an `aria-label`. Markers carry a text `title`, show the
     status by colour **and** the category by a letter, and a legend explains them in words.
     Keyboard users pan with the arrow keys and press the "Place pin at map centre" button. Honest
