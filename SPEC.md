@@ -189,3 +189,46 @@ User accounts, email notifications, browser geolocation ("use my location"), cit
   `L.divIcon` markers styled with Tailwind classes.
 - Demo works offline except map tiles (they need internet) — the list view and the rest
   of the app must work without tiles. Mention this in the demo checklist.
+
+## v3 features
+### F1 — "Already reported nearby"
+- `GET /api/issues/nearby?lat=&lng=&radius=` → 200 `Issue[]` of issues whose status is
+  `open` or `in_progress`, that have a location within `radius` metres (default 150,
+  allowed 10..1000), sorted nearest first, max 5, each with an extra `distance` field
+  (whole metres). lat/lng required and inside SARAJEVO_BOUNDS, otherwise 400 with details.
+  Route declared before `/:id`. Distance = haversine formula in `server/src/geo.js`
+  (one small, commented function; unit-tested with a known distance).
+- Report page: when a pin is placed/moved, call nearby (debounced ~400 ms). If results,
+  show a panel under the map: "Already reported near this spot" with title, status,
+  distance ("about 80 m away"), a "View" link (new tab not needed) and a "Me too" button
+  (same once-per-browser rule as the detail page). Announced via aria-live. The user can
+  still submit their own report.
+
+### F2 — Before / after photo
+- Issue gets `afterPhotoUrl: string|null` (seed: null; old records without the field
+  are treated as null).
+- `PATCH /api/issues/:id/status` accepts JSON (as now) OR multipart/form-data with fields
+  `status`, `note` and optional file `afterPhoto` (same type/size rules as `photo`).
+  `afterPhoto` is only allowed when the new status is `resolved` (else 400
+  `details.afterPhoto`). A new after photo replaces (and deletes) an older one.
+  `DELETE` also removes the after photo file.
+- Admin row: when the chosen status is "resolved", show an optional "After photo" file input.
+- Issue detail: when both photos exist show them side by side labelled "Before" / "After"
+  (stacked on mobile); with only an after photo show it labelled "After the fix". Alt texts.
+
+### F3 — Display settings (accessibility)
+- A "Display" control in the header (button opening a small panel, or two toggle buttons
+  with `aria-pressed`): **High contrast** and **Larger text**. Saved in localStorage
+  (`cityfix.display`), applied as classes on `<html>` (`hc`, `text-lg-mode`) on load before
+  first paint is not required, but must apply on first render without flicker of layout.
+- Larger text scales the root font size (rem-based layout grows). High contrast: near-black
+  text on white, strong borders, underlined links, darker status colours, visible focus,
+  map unaffected except its surrounding UI. Must keep WCAG AA (aim for AAA text contrast).
+- Respects keyboard use; state announced via `aria-pressed`.
+
+### F4 — CI + lint
+- GitHub Actions workflow `.github/workflows/ci.yml`: on push and pull_request, Node 22,
+  `npm ci` in server and client (and root), `npm run lint`, `npm test`, `npm run build`.
+- ESLint flat config (eslint 9) for client (react, react-hooks plugins) and server (node
+  globals). Root `npm run lint` runs both. Fix all lint errors without changing behaviour.
+  README gets a CI badge.

@@ -48,6 +48,102 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Display settings (SPEC F3). The header toggles add classes to <html>; these
+   rules do the rest, so no other component has to know about them.
+   `html.hc .x` is more specific than Tailwind's `.x`, so it wins.
+   --------------------------------------------------------------------------- */
+
+/* Larger text: every size is in rem, so the whole layout grows with the root. */
+html.text-lg-mode {
+  font-size: 125%;
+}
+
+/* High contrast: near-black text on white, dark borders, underlined links. */
+html.hc .bg-paper {
+  background-color: #fff;
+}
+html.hc .text-ink,
+html.hc .text-slate-500,
+html.hc .text-slate-600,
+html.hc .text-slate-700,
+html.hc .text-slate-800 {
+  color: #0b0f12;
+}
+/* Brand teal text and icons become a very dark teal (about 12:1 on white). */
+html.hc .text-harbor,
+html.hc .text-teal-700,
+html.hc .text-teal-800,
+html.hc .text-teal-900 {
+  color: #073532;
+}
+html.hc .border-slate-100,
+html.hc .border-slate-200,
+html.hc .border-slate-300,
+html.hc .border-slate-400 {
+  border-color: #1f2a30;
+}
+html.hc .card,
+html.hc .input {
+  border-width: 2px;
+  border-color: #0b0f12;
+}
+html.hc .input::placeholder {
+  color: #3a4248;
+}
+html.hc .btn-primary,
+html.hc .bg-teal-700,
+html.hc .bg-teal-800 {
+  background-color: #073532;
+}
+html.hc .btn-secondary,
+html.hc .btn-danger {
+  border-width: 2px;
+}
+
+/* Status badges: the word stays dark, the border matches it. */
+html.hc .text-sky-900 { color: #082f49; }
+html.hc .border-sky-300 { border-color: #082f49; }
+html.hc .text-amber-900 { color: #451a03; }
+html.hc .border-amber-300 { border-color: #451a03; }
+html.hc .text-emerald-900 { color: #022c22; }
+html.hc .border-emerald-300 { border-color: #022c22; }
+
+/* Home hero: darker green behind pure white text and outlines. */
+html.hc .bg-harbor {
+  background-color: #042220;
+}
+html.hc .bg-harbor .text-teal-50,
+html.hc .bg-harbor .text-teal-100 {
+  color: #fff;
+}
+html.hc .bg-harbor .border-teal-200\/60,
+html.hc .bg-harbor .border-teal-700\/70 {
+  border-color: #fff;
+}
+
+/* Underline every text link; buttons, the logo and map controls stay as they are. */
+html.hc a {
+  text-decoration-line: underline;
+  text-underline-offset: 0.2em;
+}
+html.hc a[class*='btn'],
+html.hc a.brand-link,
+html.hc .leaflet-control a {
+  text-decoration-line: none;
+}
+
+/* Stronger focus ring: black ring with a white gap, so it shows on any background.
+   Elements with tabindex="-1" (like <main> after a page change) are skipped. */
+html.hc :focus-visible:not([tabindex='-1']) {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+html.hc .bg-harbor :focus-visible {
+  outline-color: #fde047;
+}
+
 /* Respect users who ask the OS for less motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
