@@ -56,40 +56,43 @@ function Masthead() {
   );
 }
 
-// The lead story is the open report most residents have said "me too" to.
-function pickLeadStory(issues) {
-  const open = issues.filter((issue) => issue.status === 'open');
-  const pool = open.length > 0 ? open : issues;
-  return pool.reduce((best, issue) => (!best || issue.upvotes > best.upvotes ? issue : best), null);
+// Open reports, most "me too" votes first; ties keep the newest first (the API order).
+function mostSupportedOpen(issues) {
+  return issues.filter((issue) => issue.status === 'open').sort((a, b) => b.upvotes - a.upvotes);
 }
 
-function LeadStory({ issue }) {
+function MostSupportedList({ issues }) {
   return (
-    <article aria-labelledby="lead-heading">
-      <Kicker>Most supported open report</Kicker>
-      <h2 id="lead-heading" className="mt-2 font-serif text-4xl font-bold leading-tight sm:text-5xl">
-        <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
-          {issue.title}
-        </Link>
+    <section aria-labelledby="supported-heading">
+      <Kicker>Ranked by residents</Kicker>
+      <h2 id="supported-heading" className="mt-1 font-serif text-2xl font-bold leading-snug">
+        Most supported open reports
       </h2>
-      <p className="mt-3 text-sm">
-        {categoryLabel(issue.category)} in {districtLabel(issue.district)}. Reported by{' '}
-        <span className="font-bold">{issue.reporterName || 'Anonymous'}</span> on{' '}
-        <time dateTime={issue.createdAt}>{formatDate(issue.createdAt)}</time>
-      </p>
-      <p className="mt-4 line-clamp-5 max-w-prose whitespace-pre-line font-serif text-xl leading-relaxed">
-        {issue.description}
-      </p>
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <StatusBadge status={issue.status} />
-        <span className="font-bold">
-          {issue.upvotes} {issue.upvotes === 1 ? 'resident has' : 'residents have'} said me too
-        </span>
-        <Link to={`/issues/${issue.id}`} className="link">
-          Read the full report<span className="sr-only">: {issue.title}</span>
-        </Link>
-      </div>
-    </article>
+      {issues.length === 0 ? (
+        <p className="mt-3 font-serif italic">No open reports right now.</p>
+      ) : (
+        <ol className="mt-3 divide-y divide-rule border-y border-ink">
+          {issues.map((issue, index) => (
+            <li key={issue.id} className="flex gap-3 py-3">
+              <span aria-hidden="true" className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-signal">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <h3 className="font-serif text-lg font-bold leading-snug">
+                  <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
+                    {issue.title}
+                  </Link>
+                </h3>
+                <p className="mt-1 text-sm text-muted">
+                  {districtLabel(issue.district)} · <span className="font-bold text-ink">{issue.upvotes}</span>{' '}
+                  {issue.upvotes === 1 ? 'resident' : 'residents'} said me too
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -178,58 +181,63 @@ function CallToReport() {
   );
 }
 
-// Lead story, latest reports and the map all come from one list of reports.
-function FrontPageStories() {
-  const { data: issues, error, loading, reload } = useFetch(() => getIssues(), []);
-
-  if (loading) return <LoadingMessage>Loading the latest reports…</LoadingMessage>;
-  if (error) return <ErrorMessage error={error} onRetry={reload} />;
-
-  const lead = pickLeadStory(issues);
-  // The API returns the newest reports first.
-  const latest = issues.filter((issue) => issue !== lead).slice(0, 4);
-
+function ReportsMap({ issues }) {
   return (
-    <>
-      {lead ? <LeadStory issue={lead} /> : <p className="font-serif text-xl italic">No reports yet.</p>}
-      {latest.length > 0 && (
-        <div className="mt-12">
-          <LatestReports issues={latest} />
-        </div>
-      )}
-      <section aria-labelledby="map-heading" className="mt-12">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t-4 border-double border-ink pt-3">
-          <h2 id="map-heading" className="font-serif text-2xl font-bold sm:text-3xl">
+    <section aria-labelledby="map-heading">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div>
+          <Kicker>Live map</Kicker>
+          <h2 id="map-heading" className="mt-1 font-serif text-4xl font-bold leading-tight sm:text-5xl">
             Reports across Sarajevo
           </h2>
-          <Link to="/issues" className="link">
-            Browse all reports
-          </Link>
         </div>
-        <figure className="mt-4">
-          <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />
-          <figcaption className="mt-3 border-t border-ink pt-1 font-serif text-sm italic">
-            Every report with a pin, from Vogošća in the north to Ilidža in the west.
-          </figcaption>
-        </figure>
-      </section>
-    </>
+        <Link to="/issues" className="link">
+          Browse all reports
+        </Link>
+      </div>
+      <figure className="mt-4">
+        <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />
+        <figcaption className="mt-3 border-t border-ink pt-1 font-serif text-sm italic">
+          Every report with a pin, from Vogošća in the north to Ilidža in the west.
+        </figcaption>
+      </figure>
+    </section>
   );
 }
 
 export default function HomePage() {
   useDocumentTitle('Report and track city problems');
+  // One list of reports feeds the map, the latest reports and the ranked sidebar list.
+  const { data: issues, error, loading, reload } = useFetch(() => getIssues(), []);
+
+  let stories;
+  if (loading) stories = <LoadingMessage>Loading the latest reports…</LoadingMessage>;
+  else if (error) stories = <ErrorMessage error={error} onRetry={reload} />;
+  else {
+    // The API returns the newest reports first.
+    stories = (
+      <>
+        <ReportsMap issues={issues} />
+        {issues.length > 0 && (
+          <div className="mt-12">
+            <LatestReports issues={issues.slice(0, 4)} />
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
       <Masthead />
 
-      {/* Front page grid: stories in eight columns, a sidebar in four, split by a vertical rule. */}
+      {/* Front page grid: map and stories in eight columns, a sidebar in four, split by a vertical rule. */}
       <div className="mt-8 grid gap-12 lg:grid-cols-12 lg:gap-x-6">
         <div className="min-w-0 lg:col-span-8">
-          <FrontPageStories />
+          {stories}
         </div>
         <aside aria-label="Take part" className="space-y-10 lg:col-span-4 lg:border-l lg:border-ink lg:pl-6">
+          {issues && <MostSupportedList issues={mostSupportedOpen(issues)} />}
           <CallToReport />
           <NumbersBox />
         </aside>
