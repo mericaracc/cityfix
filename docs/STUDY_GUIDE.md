@@ -116,11 +116,14 @@ relative to the project root. When in doubt, open the file: the comments explain
   scripts; `install:all`, `seed`, `test`, `build`, `start` forward to the sub-projects with
   `npm --prefix`. `engines.node >= 22`.
 - `SPEC.md`: the specification (domain, API, pages, accessibility rules).
+- `.github/workflows/ci.yml`: the CI workflow (see 4.17).
 - `.gitignore`: ignores `node_modules`, `dist`, `.env`, `server/data/db.json`, uploaded photos.
 
 ### Server (`server/`)
 - `package.json`: `"type": "module"` (ES modules: `import`/`export`). Scripts: `dev` (`node
   --watch` restarts on file changes), `start`, `seed`, `test` (`node --test "test/*.test.js"`).
+- `eslint.config.js`: ESLint flat config for the server (recommended rules, Node globals). The `lint` script checks `src`, `scripts` and `test`.
+- `src/geo.js`: `distanceInMetres(from, to)`, the haversine formula (see 4.13).
 - `.env.example`: template for `.env` (`PORT=4000`, `ADMIN_TOKEN=change-me`). The real `.env`
   is git-ignored so secrets never reach the repository.
 - `src/index.js`: entry point. Warns if no admin token, then `createApp().listen(PORT)`.
@@ -160,13 +163,14 @@ relative to the project root. When in doubt, open the file: the comments explain
 - `test/helpers.js`: `setupTestServer()` creates a temp folder, sets `DB_FILE`, `UPLOADS_DIR`,
   `ADMIN_TOKEN` *before* importing the app (config is read once at import time), returns the app
   and helpers. `validIssue` is a valid body.
-- `test/issues.test.js`, `test/admin.test.js`, `test/stats.test.js`: 39 tests in total,
+- `test/issues.test.js`, `test/admin.test.js`, `test/stats.test.js`: 55 tests in total,
   using `describe`/`it` from `node:test`, `assert/strict`, and `supertest` requests.
 
 ### Client (`client/`)
 - `package.json`: React, React DOM, React Router, **leaflet and react-leaflet** (the only
   additions beyond the course stack); dev dependencies Vite, the React plugin,
   Tailwind, PostCSS, Autoprefixer.
+- `eslint.config.js`: ESLint flat config for the client: recommended rules, React and react-hooks plugins, browser globals; `react/prop-types` is off (plain JS).
 - `index.html`: the single HTML page with `<div id="root">` and `lang="en"`; Vite injects the
   bundle. Body classes set the paper background and ink text colour.
 - `vite.config.js`: React plugin, port 5180, proxy for `/api` and `/uploads` to :4000.
@@ -195,6 +199,7 @@ Hooks (`src/hooks/`)
 - `useFetch.js`: runs an async loader, tracks `data`, `error`, `loading`; re-runs when `deps`
   change; `reload()` and `setData` for local updates.
 - `useStoredState.js`: `useState` mirrored to `localStorage` (or `sessionStorage`) as JSON.
+- `useDisplaySettings.js`: reads and saves the two display options (`cityfix.display`) and toggles the classes `hc` and `text-lg-mode` on `<html>` in a `useLayoutEffect`.
 - `useDocumentTitle.js`: sets `document.title` to "Page | CityFix".
 
 Pages (`src/pages/`)
@@ -232,6 +237,8 @@ Components (`src/components/`)
 - `LocationPicker.jsx`: the optional pin picker on the report form (click + keyboard button).
 - `IssuesMap.jsx`: the reports map on Home and Browse: markers, popups, legend, "N reports have
   no pin" line.
+- `NearbyReports.jsx`: the "Already reported near this spot" panel on the report form (debounced request, stale-answer guard, "Me too" via `UpvoteButton`).
+- `DisplaySettings.jsx`: the two header toggle buttons (High contrast, Larger text) with `aria-pressed`.
 - `StatusBadge.jsx`: icon + word + colour for a status.
 - `CategoryTag.jsx`: icon + category label.
 - `StatusTimeline.jsx`: history as an ordered list (`<ol>`) with icons on a vertical line.
@@ -466,6 +473,49 @@ stats use the id; the UI shows the label (`districtLabel(id)`). Reasons: ids are
 (no `ž`, spaces or capital letters in URLs and filters), the server can check the value against a
 fixed list instead of accepting any free text, and a label can be renamed or translated without touching stored data. Search also
 matches the label (`matchesSearch` in `routes/issues.js`), so typing "Ilidža" works.
+
+### 4.13 Haversine distance (`server/src/geo.js`)
+Latitude and longitude are angles, not metres, so subtracting them does not give a distance, and
+one degree of longitude is shorter than one degree of latitude. The haversine formula treats the
+Earth as a sphere (radius 6,371,000 m) and computes the length of the shortest path along its
+surface between two points. For Sarajevo the error is far below 1%, which is plenty for "is this
+report within 150 m?". The nearby endpoint filters open and in-progress reports with a pin,
+computes the distance for each, keeps those within the radius, sorts nearest first and returns at
+most 5. A unit test checks the function against a known distance.
+
+### 4.14 Nearby: debounce and the stale-answer guard (`NearbyReports.jsx`)
+When the pin moves, an effect starts a `setTimeout` of 400 ms. If the pin moves again before it
+fires, the effect cleanup runs `clearTimeout`, so dragging sends one request instead of many
+(this is debouncing). The request itself can still be slow: if the answer for an old pin arrives
+after the user moved on, it must not replace the list for the new pin. The cleanup sets
+`cancelled = true`, and the code only calls `setIssues` while `cancelled` is false. This is the
+same idea as the `ignore` flag in `useFetch`. If the request fails, the panel just shows nothing,
+because it is only a hint and the form still works.
+
+### 4.15 Multipart vs JSON for the status PATCH
+The admin status route has to accept two kinds of body. Without a file, the client sends JSON
+(`Content-Type: application/json`). With an after photo it sends `multipart/form-data`, built
+with `FormData`, because a file cannot be put into JSON. On the server, multer only parses
+multipart bodies and leaves JSON alone, so one route handles both. The server accepts
+`afterPhoto` only when the new status is `resolved`; a new after photo replaces the old file,
+which is deleted. The detail page shows the "Before" and "After" photos side by side.
+
+### 4.16 Display settings: html classes and `useLayoutEffect`
+High contrast and larger text are saved in `localStorage` as `cityfix.display`. The hook
+`useDisplaySettings` toggles the classes `hc` and `text-lg-mode` on `<html>`, and `index.css`
+styles everything from those classes (for example a bigger root font size, so every `rem` size
+grows). It uses `useLayoutEffect` instead of `useEffect` because it runs before the browser paints,
+so the first frame already has the right look and nothing flashes. The buttons use `aria-pressed`
+so screen readers announce on/off, and a tick shows the state without relying on colour.
+
+### 4.17 What lint and CI do
+ESLint reads the code without running it and reports likely mistakes: unused variables, missing
+`key` props, hooks used wrongly. It has one config file per project (`eslint.config.js`, the
+"flat config" of ESLint 9). `npm run lint` at the root runs both. The workflow
+`.github/workflows/ci.yml` runs on every push and pull request on a clean Ubuntu machine: it
+installs Node 22, runs `npm ci` (installs exactly what the lock files say) in the root, server and
+client, then `npm run lint`, `npm test` and `npm run build`. If any step fails, the badge in the
+README turns red, so a broken change is noticed before it is merged.
 
 ---
 
@@ -811,3 +861,49 @@ matches the label (`matchesSearch` in `routes/issues.js`), so typing "Ilidža" w
 59. **How do you support users who dislike animation?**
     The `prefers-reduced-motion: reduce` media query in `index.css` shortens animations and
     transitions; the loading spinner only spins with `motion-safe:animate-spin`.
+
+### Tooling, CI and the v3 features
+
+60. **What is the haversine formula and why not just subtract coordinates?**
+    Degrees of latitude and longitude are angles, and a degree of longitude covers fewer metres
+    the further you are from the equator. Haversine turns two latitude/longitude pairs into the
+    distance along the Earth's surface (treated as a sphere). It is accurate enough for a few
+    hundred metres.
+
+61. **What is debouncing and where do you use it?**
+    Waiting until events stop before acting. On the report page the nearby request is sent 400 ms
+    after the pin stops moving, so dragging the pin does not send a request per movement. It is a
+    `setTimeout` that the effect cleanup cancels with `clearTimeout`.
+
+62. **What can go wrong if a slow answer arrives late, and how do you prevent it?**
+    The answer for an old pin could overwrite the list for the new pin. The effect cleanup sets a
+    `cancelled` flag and the code ignores answers while it is set (`useFetch` does the same with
+    `ignore`).
+
+63. **Why does the status PATCH accept both JSON and multipart?**
+    JSON is enough for status and note, but a file needs `multipart/form-data`. multer only parses
+    multipart bodies, so one route serves both. `afterPhoto` is refused unless the status is
+    `resolved`.
+
+64. **Why are the display settings classes on `<html>` instead of React state passed to every component?**
+    CSS can then restyle the whole app from one place (`html.hc`, a larger root font size for
+    `rem`), without touching each component. React only has to toggle two class names.
+
+65. **Why `useLayoutEffect` there?**
+    It runs before the browser paints. With `useEffect` the page could paint once with the default
+    look and then jump to the saved settings, which is a visible flash.
+
+66. **What does `npm ci` do and how is it different from `npm install`?**
+    `npm ci` installs exactly the versions in `package-lock.json` into a clean `node_modules` and
+    fails if the lock file does not match `package.json`. It is deterministic, which is what CI
+    needs. `npm install` may update the lock file.
+
+67. **What does your CI pipeline check and why does it matter?**
+    On every push and pull request it installs dependencies, runs ESLint, runs the 55 API tests
+    and builds the client. It proves the project works on a clean machine, not only on ours, and
+    the badge in the README shows the result.
+
+68. **Why is `react/prop-types` switched off in the ESLint config?**
+    The project is plain JavaScript without PropTypes, so the rule would flag every component.
+    (TypeScript or PropTypes would be the way to check props if the project grew.)
+

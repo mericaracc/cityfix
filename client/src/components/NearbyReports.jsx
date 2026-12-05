@@ -50,7 +50,7 @@ export default function NearbyReports({ location }) {
             Already reported near this spot
           </h2>
           <p className="mt-1 text-slate-700">
-            Is it the same problem? Say "Me too" to support it. If not, you can still send your own report below.
+            Is it the same problem? Say &quot;Me too&quot; to support it. If not, you can still send your own report below.
           </p>
           <ul className="mt-4 space-y-4">
             {issues.map((issue) => (

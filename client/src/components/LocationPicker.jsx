@@ -16,7 +16,7 @@ function PlacePinOnClick({ onPlace }) {
 }
 
 // Optional map pin for the report form. Mouse and touch users click the map;
-// keyboard users move the map with the arrow keys and press "Place pin at map centre".
+// keyboard users move the map with the arrow keys and press &quot;Place pin at map centre&quot;.
 // `location` is { lat, lng } or null.
 export default function LocationPicker({ location, error, onChange }) {
   const mapRef = useRef(null);
@@ -40,7 +40,7 @@ export default function LocationPicker({ location, error, onChange }) {
       </legend>
       <p id="location-hint" className="mb-2 text-sm text-slate-600">
         Click or tap the map where the problem is. With a keyboard, focus the map, move it with the arrow keys and
-        press "Place pin at map centre". You can skip this: the district and address are enough.
+        press &quot;Place pin at map centre&quot;. You can skip this: the district and address are enough.
       </p>
 
       <CityMap ref={mapRef} label="Map of Sarajevo for placing an optional pin" className="h-72 sm:h-80">

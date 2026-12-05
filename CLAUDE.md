@@ -8,7 +8,8 @@
 
 ## Where we are
 - 2026-12-05: server (30 tests) + client (8 pages) done, e2e verified, commit 72254dc. Dev: client :5180, server :4000.
-- Review lane: ~86→~90/100, commit ed13186. Docs: README, docs/STUDY_GUIDE.md (67 Q&A), docs/DEMO_SCRIPT.md (stats are [TODO: find source]).
+- Review lane: ~86→~90/100, commit ed13186. Docs: README, docs/STUDY_GUIDE.md (68 Q&A), docs/DEMO_SCRIPT.md (stats are [TODO: find source]).
 - Pushed: https://github.com/mericaracc/cityfix (PUBLIC, main, 155e116). Before demo: change server/.env token, clear browser storage, reseed.
 - v2.1: map always visible (Home + Browse, skip link); Sarajevo stats S1–S4 in DEMO_SCRIPT (UNDP 60k figure seen only via search: confirm in browser).
 - v2 Sarajevo + map: commit 8285518, 39 tests.
+- v3 (F1 nearby reports, F2 before/after photo, F3 display settings, F4 ESLint 9 + GitHub Actions CI): 55 tests, `npm run lint` clean, docs refreshed.

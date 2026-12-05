@@ -18,6 +18,7 @@ function photoErrorMessage(error) {
  * handlers here automatically. Express recognises it as an error handler
  * because it takes four arguments, so `next` must stay even though it is unused.
  */
+// eslint-disable-next-line no-unused-vars -- Express needs all four arguments to treat this as an error handler
 export function errorHandler(error, req, res, next) {
   if (error instanceof ValidationError) {
     return res.status(400).json({ error: error.message, details: error.details });
