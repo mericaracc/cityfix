@@ -37,7 +37,7 @@ export default function IssuesPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader number="02" title="Browse reports">
+      <PageHeader title="Browse reports">
         Everything Sarajevo residents have reported, and how far each fix has come.
       </PageHeader>
 
@@ -52,14 +52,14 @@ export default function IssuesPage() {
           Results
         </h2>
         {/* Announces the new result count after each filter change. */}
-        <p aria-live="polite" className="micro mb-4">
+        <p aria-live="polite" className="mb-4 text-sm font-medium text-muted">
           {!loading && issues && `${issues.length} ${issues.length === 1 ? 'report' : 'reports'} found`}
         </p>
 
         {/* The map stays on screen while new filters load (useFetch keeps the old data),
             so it is not rebuilt on every change. The list below is the full alternative. */}
         {issues && !error && (
-          <div className="mb-8">
+          <div className="card mb-10 p-5">
             <a href="#report-list" className="link mb-3 inline-block">
               Skip map, go to the list
             </a>
@@ -68,7 +68,7 @@ export default function IssuesPage() {
         )}
 
         {/* tabIndex -1 lets the skip link move keyboard focus to this heading. */}
-        <h3 id="report-list" tabIndex={-1} className="mb-4 border-t-2 border-ink pt-3 text-xl font-bold tracking-tight">
+        <h3 id="report-list" tabIndex={-1} className="mb-4 text-lg font-semibold tracking-tight">
           List of reports
         </h3>
         {loading && <LoadingMessage>Loading reports…</LoadingMessage>}
@@ -89,7 +89,7 @@ export default function IssuesPage() {
           </EmptyState>
         )}
         {!loading && !error && issues?.length > 0 && (
-          <ul className="divide-y divide-rule border-b border-ink">
+          <ul className="space-y-3">
             {issues.map((issue) => (
               <li key={issue.id}>
                 <IssueCard issue={issue} />

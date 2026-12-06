@@ -10,42 +10,43 @@
 
   /* One clearly visible focus ring for every interactive element (keyboard users). */
   :focus-visible {
-    outline: 3px solid #141414;
+    outline: 2px solid #c4161c;
     outline-offset: 2px;
   }
 }
 
-/* Shared building blocks. Colours come from the tokens in tailwind.config.js. */
+/* Shared building blocks for the flat "clean app" look. Colours come from the
+   tokens in tailwind.config.js; borders do the grouping, not shadows. */
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded border px-4 py-2.5 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:text-base;
   }
   .btn-primary {
     @apply btn border-signal bg-signal text-white hover:border-signal-dark hover:bg-signal-dark;
   }
   .btn-secondary {
-    @apply btn border-ink bg-transparent text-ink hover:bg-ink hover:text-paper;
+    @apply btn border-gray-300 bg-white text-ink hover:bg-gray-50;
   }
   .btn-danger {
-    @apply btn border-rose-800 bg-transparent text-rose-800 hover:bg-rose-50;
+    @apply btn border-rose-300 bg-white text-rose-800 hover:bg-rose-50;
   }
   .input {
-    @apply block min-h-[2.625rem] w-full rounded border border-ink bg-white px-3 py-2 leading-6 text-ink placeholder:text-muted aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-rose-700;
+    @apply block min-h-[2.625rem] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 leading-6 text-ink placeholder:text-muted focus:border-signal aria-[invalid=true]:border-rose-700 aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-rose-700;
   }
   .label {
-    @apply mb-1 block font-bold text-ink;
+    @apply mb-1 block text-sm font-medium text-ink;
   }
-  /* A flat box drawn with a hairline, used where content needs grouping. */
+  /* A white surface with a light border, used wherever content needs grouping. */
   .card {
-    @apply border border-ink bg-white;
+    @apply rounded-xl border border-rule bg-white;
   }
-  /* Small uppercase label: Swiss section numbers, table headers, newspaper kickers. */
+  /* Small secondary label (form labels in filters, card titles, table headers). */
   .micro {
-    @apply text-xs font-bold uppercase tracking-label;
+    @apply text-xs font-medium text-muted;
   }
   /* Text link: underlined in the signal colour so it is not shown by colour alone. */
   .link {
-    @apply font-semibold underline decoration-signal decoration-2 underline-offset-4 hover:text-signal-dark;
+    @apply font-medium text-signal underline decoration-signal/40 decoration-1 underline-offset-4 hover:text-signal-dark hover:decoration-signal-dark;
   }
 }
 
@@ -70,7 +71,8 @@ html.hc .text-muted {
   color: #000;
 }
 /* The red accent becomes a darker red (about 9:1 on white). */
-html.hc .text-signal {
+html.hc .text-signal,
+html.hc .link {
   color: #8f0f14;
 }
 html.hc .btn-primary,
@@ -86,27 +88,38 @@ html.hc .divide-rule > * {
 html.hc .bg-rule {
   background-color: #000;
 }
+/* Cards, inputs and outline buttons get a 2px black border instead of light gray. */
 html.hc .card,
 html.hc .input,
 html.hc .btn-secondary,
 html.hc .btn-danger {
   border-width: 2px;
+  border-color: #000;
 }
 html.hc .input::placeholder {
   color: #333;
 }
+/* Light gray fills (chips, active nav pill, tracks) keep a visible black edge. */
+html.hc .bg-gray-100 {
+  background-color: #fff;
+  box-shadow: inset 0 0 0 1px #000;
+}
+html.hc .text-gray-700 {
+  color: #000;
+}
 
-/* Status badges: the word stays dark, the border matches it. */
-html.hc .text-sky-900 { color: #082f49; }
-html.hc .border-sky-300 { border-color: #082f49; }
-html.hc .text-amber-900 { color: #451a03; }
-html.hc .border-amber-300 { border-color: #451a03; }
-html.hc .text-emerald-900 { color: #022c22; }
-html.hc .border-emerald-300 { border-color: #022c22; }
-html.hc .text-rose-900 { color: #4c0519; }
+/* Status and district badges: the word gets darker, the border matches it. */
+html.hc .text-sky-800 { color: #082f49; }
+html.hc .border-sky-200 { border-color: #082f49; }
+html.hc .text-amber-800 { color: #451a03; }
+html.hc .border-amber-200 { border-color: #451a03; }
+html.hc .text-emerald-800 { color: #022c22; }
+html.hc .border-emerald-200 { border-color: #022c22; }
+html.hc .text-rose-800 { color: #4c0519; }
+html.hc .border-rose-200,
 html.hc .border-rose-300 { border-color: #4c0519; }
-html.hc .text-slate-800 { color: #000; }
-html.hc .border-slate-300 { border-color: #000; }
+html.hc .text-slate-700 { color: #000; }
+html.hc .border-slate-200 { border-color: #000; }
 
 /* Underline every text link; buttons, the logo and map controls stay as they are. */
 html.hc a {

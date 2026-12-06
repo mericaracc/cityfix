@@ -4,7 +4,7 @@ import { CATEGORIES, DISTRICTS, SORT_OPTIONS, STATUSES } from '../constants.js';
 function SelectField({ id, label, value, onChange, children }) {
   return (
     <div>
-      <label htmlFor={id} className="label micro">
+      <label htmlFor={id} className="label">
         {label}
       </label>
       <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className="input">
@@ -30,9 +30,9 @@ export default function IssueFilters({ filters, onChange, onClear }) {
   }
 
   return (
-    <form role="search" aria-label="Filter reports" onSubmit={handleSubmit} className="grid gap-4 border-y border-ink py-5 sm:grid-cols-2 lg:grid-cols-6">
+    <form role="search" aria-label="Filter reports" onSubmit={handleSubmit} className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-6">
       <div className="sm:col-span-2">
-        <label htmlFor="filter-q" className="label micro">
+        <label htmlFor="filter-q" className="label">
           Search
         </label>
         <input id="filter-q" type="search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="e.g. pothole, ramp" className="input" />

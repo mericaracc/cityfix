@@ -33,7 +33,7 @@ export default function UpvoteButton({ issueId, issueTitle, upvotes, onUpvoted }
         type="button"
         onClick={handleClick}
         disabled={hasVoted || sending}
-        className={hasVoted ? 'btn border-ink bg-ink text-paper' : 'btn-primary'}
+        className={hasVoted ? 'btn border-rule bg-gray-100 text-ink' : 'btn-primary'}
       >
         <HandIcon className="h-5 w-5" />
         {hasVoted ? 'You said me too' : 'Me too, this affects me'}

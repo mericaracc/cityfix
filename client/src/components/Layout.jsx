@@ -3,18 +3,17 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import DisplaySettings from './DisplaySettings.jsx';
 import { LogoMark } from './Icons.jsx';
 
-// `number` matches the big number in each page's header (PageHeader); 01 is "Report a problem".
 const NAV_LINKS = [
-  { to: '/issues', number: '02', label: 'Browse reports' },
-  { to: '/track', number: '03', label: 'Track' },
-  { to: '/dashboard', number: '04', label: 'Dashboard' },
-  { to: '/status', number: '05', label: 'City status' },
+  { to: '/issues', label: 'Browse reports' },
+  { to: '/track', label: 'Track' },
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/status', label: 'City status' },
 ];
 
-// The current page is marked with a thick red underline (NavLink also sets aria-current="page").
+// The current page gets a light gray pill and dark text (NavLink also sets aria-current="page").
 function navLinkClass({ isActive }) {
-  return `inline-flex items-baseline gap-1.5 px-2 py-2 font-bold underline-offset-[6px] ${
-    isActive ? 'underline decoration-signal decoration-[3px]' : 'hover:underline hover:decoration-2'
+  return `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-gray-100 text-ink' : 'text-muted hover:bg-gray-50 hover:text-ink'
   }`;
 }
 
@@ -37,34 +36,33 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <a
         href="#main"
-        className="sr-only z-50 bg-ink px-4 py-3 font-bold text-paper focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        className="sr-only z-50 rounded-lg bg-ink px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
       >
         Skip to content
       </a>
 
-      <header className="border-b-2 border-ink">
+      {/* White bar with a light bottom border. Not sticky on purpose: on phones (and with
+          larger text) a fixed header would cover the focused element (WCAG 2.4.11). */}
+      <header className="border-b border-rule bg-white">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {/* Thin settings strip above the main header row. */}
           <div className="flex justify-end border-b border-rule py-1.5">
             <DisplaySettings />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
-            <Link to="/" className="brand-link flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3">
+            <Link to="/" className="brand-link flex items-center gap-2">
               <LogoMark />
-              <span className="text-2xl font-black leading-none tracking-tight">
-                CityFix <span className="font-normal">Sarajevo</span>
+              <span className="text-lg font-semibold tracking-tight">
+                CityFix <span className="font-normal text-muted">Sarajevo</span>
               </span>
             </Link>
             <nav aria-label="Main" className="flex flex-wrap items-center gap-x-1 gap-y-2">
               {NAV_LINKS.map((link) => (
                 <NavLink key={link.to} to={link.to} className={navLinkClass}>
-                  <span aria-hidden="true" className="text-xs font-bold tabular-nums text-signal">
-                    {link.number}
-                  </span>
                   {link.label}
                 </NavLink>
               ))}
-              <Link to="/report" className="btn-primary ml-1">
+              <Link to="/report" className="btn-primary ml-2">
                 Report a problem
               </Link>
             </nav>
@@ -76,14 +74,14 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t-2 border-ink">
-        <div className="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-sm sm:px-6 md:grid-cols-12 md:gap-x-6">
-          <p className="font-black tracking-tight md:col-span-3">CityFix Sarajevo</p>
-          <div className="space-y-1 text-muted md:col-span-6">
+      <footer className="border-t border-rule bg-white">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-1">
+            <p className="font-semibold text-ink">CityFix Sarajevo</p>
             <p>A cleaner, safer and more accessible city, one report at a time.</p>
             <p>Demo data — the seeded reports are examples, not real reports.</p>
           </div>
-          <nav aria-label="Staff" className="md:col-span-3 md:text-right">
+          <nav aria-label="Staff">
             <Link to="/admin" className="link">
               City staff sign-in
             </Link>

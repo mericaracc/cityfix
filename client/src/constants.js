@@ -10,33 +10,34 @@ export const CATEGORIES = [
 ];
 
 // Full Tailwind class strings are written out so the Tailwind build can find them.
+// badgeClass: light tint + dark text + soft border for the rounded status pills (AA contrast).
 // markerClass colours the map marker; its text colour keeps the letter readable (AA contrast).
 export const STATUSES = [
   {
     id: 'open',
     label: 'Open',
-    badgeClass: 'bg-sky-50 text-sky-900 border-sky-300',
+    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
     barClass: 'bg-sky-600',
     markerClass: 'bg-sky-700 text-white',
   },
   {
     id: 'in_progress',
     label: 'In progress',
-    badgeClass: 'bg-amber-50 text-amber-900 border-amber-300',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
     barClass: 'bg-amber-500',
     markerClass: 'bg-amber-400 text-ink',
   },
   {
     id: 'resolved',
     label: 'Resolved',
-    badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     barClass: 'bg-emerald-600',
     markerClass: 'bg-emerald-700 text-white',
   },
   {
     id: 'rejected',
     label: 'Rejected',
-    badgeClass: 'bg-slate-100 text-slate-800 border-slate-300',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     barClass: 'bg-slate-500',
     markerClass: 'bg-slate-600 text-white',
   },
@@ -45,9 +46,9 @@ export const STATUSES = [
 // District states on the city status page (computed by the server, see SPEC v5 A).
 // Shown as icon + word + colour, never by colour alone.
 export const DISTRICT_STATES = [
-  { id: 'needs_attention', label: 'Needs attention', badgeClass: 'bg-rose-50 text-rose-900 border-rose-300' },
-  { id: 'in_hand', label: 'In hand', badgeClass: 'bg-amber-50 text-amber-900 border-amber-300' },
-  { id: 'clear', label: 'Clear', badgeClass: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
+  { id: 'needs_attention', label: 'Needs attention', badgeClass: 'bg-rose-50 text-rose-800 border-rose-200' },
+  { id: 'in_hand', label: 'In hand', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+  { id: 'clear', label: 'Clear', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
 ];
 
 export function findDistrictState(id) {

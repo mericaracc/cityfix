@@ -9,9 +9,10 @@ import { CategoryIcon } from '../components/Icons.jsx';
 import IssuesMap from '../components/IssuesMap.jsx';
 import Kicker from '../components/Kicker.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
+import SectionHeading from '../components/SectionHeading.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 
-// The Home page is laid out like a newspaper front page (SPEC v4 "Broadsheet").
+// Home page: intro, the map with the latest reports, and a sidebar of cards (SPEC v6 clean look).
 
 const STEPS = [
   {
@@ -28,27 +29,19 @@ const STEPS = [
   },
 ];
 
-// Section heading in newspaper style: serif, sitting on a double rule.
-function PaperHeading({ id, children }) {
+// Page intro: date line, the one <h1> and a short summary.
+function Intro() {
   return (
-    <h2 id={id} className="border-t-4 border-double border-ink pt-3 font-serif text-2xl font-bold sm:text-3xl">
-      {children}
-    </h2>
-  );
-}
-
-function Masthead() {
-  return (
-    <div className="border-b-4 border-double border-ink pb-5 pt-6 text-center">
-      <p className="micro flex flex-wrap justify-between gap-x-4 gap-y-1 border-y border-ink py-1.5">
+    <div className="pt-10">
+      <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm font-medium text-muted">
         <span>{formatToday()}</span>
+        <span aria-hidden="true">·</span>
         <span>Sarajevo edition</span>
+        <span aria-hidden="true">·</span>
         <span>Demo data</span>
       </p>
-      <h1 className="mt-5 font-serif text-5xl font-bold leading-none tracking-tight sm:text-7xl lg:text-8xl">
-        CityFix Sarajevo
-      </h1>
-      <p className="mx-auto mt-4 max-w-2xl font-serif text-lg italic">
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">CityFix Sarajevo</h1>
+      <p className="mt-3 max-w-2xl text-lg text-muted">
         Broken roads, overflowing bins, dark streets and blocked ramps, reported by residents and kept on the record until
         they are fixed.
       </p>
@@ -63,31 +56,36 @@ function mostSupportedOpen(issues) {
 
 function MostSupportedList({ issues }) {
   return (
-    <section aria-labelledby="supported-heading">
+    <section aria-labelledby="supported-heading" className="card p-5">
       <Kicker>Ranked by residents</Kicker>
-      <h2 id="supported-heading" className="mt-1 font-serif text-2xl font-bold leading-snug">
+      <h2 id="supported-heading" className="mt-1 text-lg font-semibold tracking-tight">
         Most supported open reports
       </h2>
       {issues.length === 0 ? (
-        <p className="mt-3 font-serif italic">No open reports right now.</p>
+        <p className="mt-3 text-muted">No open reports right now.</p>
       ) : (
-        <ol className="mt-3 divide-y divide-rule border-y border-ink">
+        <ol className="mt-3 divide-y divide-rule">
           {issues.map((issue, index) => (
-            <li key={issue.id} className="flex gap-3 py-3">
-              <span aria-hidden="true" className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-signal">
+            <li key={issue.id} className="flex items-start gap-3 py-3 last:pb-0">
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold tabular-nums text-gray-700"
+              >
                 {index + 1}
               </span>
-              <div className="min-w-0">
-                <h3 className="font-serif text-lg font-bold leading-snug">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-medium leading-snug">
                   <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
                     {issue.title}
                   </Link>
                 </h3>
-                <p className="mt-1 text-sm text-muted">
-                  {districtLabel(issue.district)} · <span className="font-bold text-ink">{issue.upvotes}</span>{' '}
-                  {issue.upvotes === 1 ? 'resident' : 'residents'} said me too
-                </p>
+                <p className="mt-0.5 text-sm text-muted">{districtLabel(issue.district)}</p>
               </div>
+              {/* Support count on the right; the words keep it clear for screen readers. */}
+              <p className="w-24 shrink-0 text-right text-xs text-muted">
+                <span className="block text-base font-semibold tabular-nums text-ink">{issue.upvotes}</span>
+                {issue.upvotes === 1 ? 'resident' : 'residents'} said me too
+              </p>
             </li>
           ))}
         </ol>
@@ -99,12 +97,12 @@ function MostSupportedList({ issues }) {
 function LatestReports({ issues }) {
   return (
     <section aria-labelledby="latest-heading">
-      <PaperHeading id="latest-heading">Latest reports</PaperHeading>
-      <ul className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <SectionHeading id="latest-heading">Latest reports</SectionHeading>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
         {issues.map((issue) => (
-          <li key={issue.id} className="border-t border-ink pt-3">
+          <li key={issue.id} className="card flex flex-col p-5">
             <Kicker>{categoryLabel(issue.category)}</Kicker>
-            <h3 className="mt-1 font-serif text-xl font-bold leading-snug">
+            <h3 className="mt-1 font-semibold leading-snug">
               <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 hover:underline">
                 {issue.title}
               </Link>
@@ -115,7 +113,7 @@ function LatestReports({ issues }) {
                 {timeAgo(issue.createdAt)}
               </time>
             </p>
-            <div className="mt-2">
+            <div className="mt-auto pt-3">
               <StatusBadge status={issue.status} />
             </div>
           </li>
@@ -129,8 +127,8 @@ function NumbersBox() {
   const { data: stats, error, loading } = useFetch(getStats, []);
 
   let content;
-  if (loading) content = <p role="status">Loading city numbers…</p>;
-  else if (error) content = <p>City numbers are unavailable right now.</p>;
+  if (loading) content = <p role="status" className="mt-3 text-muted">Loading city numbers…</p>;
+  else if (error) content = <p className="mt-3 text-muted">City numbers are unavailable right now.</p>;
   else {
     const numbers = [
       { value: stats.total, label: 'problems reported' },
@@ -138,11 +136,11 @@ function NumbersBox() {
       { value: formatPercent(stats.resolutionRate), label: 'already resolved' },
     ];
     content = (
-      <dl className="divide-y divide-rule">
+      <dl className="mt-3 divide-y divide-rule">
         {numbers.map((item) => (
-          <div key={item.label} className="flex flex-col-reverse py-3">
-            <dt className="text-sm">{item.label}</dt>
-            <dd className="font-serif text-5xl font-bold leading-none tabular-nums">{item.value}</dd>
+          <div key={item.label} className="flex flex-col-reverse py-3 last:pb-0">
+            <dt className="text-sm text-muted">{item.label}</dt>
+            <dd className="text-3xl font-semibold tabular-nums">{item.value}</dd>
           </div>
         ))}
       </dl>
@@ -150,8 +148,8 @@ function NumbersBox() {
   }
 
   return (
-    <section aria-labelledby="numbers-heading" className="border-2 border-ink bg-white p-5">
-      <h2 id="numbers-heading" className="micro border-b border-ink pb-2">
+    <section aria-labelledby="numbers-heading" className="card p-5">
+      <h2 id="numbers-heading" className="text-lg font-semibold tracking-tight">
         Sarajevo by the numbers
       </h2>
       {content}
@@ -161,8 +159,8 @@ function NumbersBox() {
 
 function CallToReport() {
   return (
-    <section aria-labelledby="call-heading">
-      <h2 id="call-heading" className="font-serif text-2xl font-bold leading-snug">
+    <section aria-labelledby="call-heading" className="card p-5">
+      <h2 id="call-heading" className="text-lg font-semibold leading-snug tracking-tight">
         See something broken in Sarajevo? Tell the city, then watch it get fixed.
       </h2>
       <p className="mt-3 leading-relaxed text-muted">
@@ -184,10 +182,10 @@ function CallToReport() {
 function ReportsMap({ issues }) {
   return (
     <section aria-labelledby="map-heading">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
           <Kicker>Live map</Kicker>
-          <h2 id="map-heading" className="mt-1 font-serif text-4xl font-bold leading-tight sm:text-5xl">
+          <h2 id="map-heading" className="mt-1 text-2xl font-semibold tracking-tight">
             Reports across Sarajevo
           </h2>
         </div>
@@ -195,9 +193,10 @@ function ReportsMap({ issues }) {
           Browse all reports
         </Link>
       </div>
-      <figure className="mt-4">
+      {/* The map, its legend and caption sit together in one card. */}
+      <figure className="card mt-4 overflow-hidden p-5">
         <IssuesMap issues={issues} label="Map of Sarajevo showing all reports" />
-        <figcaption className="mt-3 border-t border-ink pt-1 font-serif text-sm italic">
+        <figcaption className="mt-3 border-t border-rule pt-3 text-sm text-muted">
           Every report with a pin, from Vogošća in the north to Ilidža in the west.
         </figcaption>
       </figure>
@@ -219,7 +218,7 @@ export default function HomePage() {
       <>
         <ReportsMap issues={issues} />
         {issues.length > 0 && (
-          <div className="mt-12">
+          <div className="mt-10">
             <LatestReports issues={issues.slice(0, 4)} />
           </div>
         )}
@@ -229,30 +228,33 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-      <Masthead />
+      <Intro />
 
-      {/* Front page grid: map and stories in eight columns, a sidebar in four, split by a vertical rule. */}
-      <div className="mt-8 grid gap-12 lg:grid-cols-12 lg:gap-x-6">
+      {/* Two columns on wide screens: map and latest reports (8 of 12) and a sidebar of cards (4 of 12). */}
+      <div className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-x-8">
         <div className="min-w-0 lg:col-span-8">
           {stories}
         </div>
-        <aside aria-label="Take part" className="space-y-10 lg:col-span-4 lg:border-l lg:border-ink lg:pl-6">
+        <aside aria-label="Take part" className="space-y-6 lg:col-span-4">
           {issues && <MostSupportedList issues={mostSupportedOpen(issues)} />}
           <CallToReport />
           <NumbersBox />
         </aside>
       </div>
 
-      <div className="mt-14 grid gap-12 lg:grid-cols-12 lg:gap-x-6">
+      <div className="mt-12 grid gap-10 lg:grid-cols-12 lg:gap-x-8">
         <section aria-labelledby="how-heading" className="lg:col-span-7">
-          <PaperHeading id="how-heading">How it works</PaperHeading>
-          <ol className="mt-5 grid gap-6 md:grid-cols-3">
+          <SectionHeading id="how-heading">How it works</SectionHeading>
+          <ol className="mt-4 grid gap-4 md:grid-cols-3">
             {STEPS.map((step, index) => (
-              <li key={step.title}>
-                <p aria-hidden="true" className="font-serif text-5xl font-bold leading-none text-signal">
+              <li key={step.title} className="card p-5">
+                <p
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-signal text-sm font-semibold text-white"
+                >
                   {index + 1}
                 </p>
-                <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
+                <h3 className="mt-3 font-semibold">{step.title}</h3>
                 <p className="mt-1 text-muted">{step.text}</p>
               </li>
             ))}
@@ -260,14 +262,14 @@ export default function HomePage() {
         </section>
 
         <section aria-labelledby="what-heading" className="lg:col-span-5">
-          <PaperHeading id="what-heading">What you can report</PaperHeading>
-          <ul className="mt-2 divide-y divide-rule">
+          <SectionHeading id="what-heading">What you can report</SectionHeading>
+          <ul className="card mt-4 divide-y divide-rule">
             {CATEGORIES.map((category) => (
               <li key={category.id}>
-                <Link to={`/issues?category=${category.id}`} className="group flex items-start gap-3 py-3">
-                  <CategoryIcon category={category.id} className="mt-0.5 h-6 w-6 shrink-0" />
+                <Link to={`/issues?category=${category.id}`} className="group flex items-start gap-3 px-5 py-3">
+                  <CategoryIcon category={category.id} className="mt-0.5 h-5 w-5 shrink-0 text-muted" />
                   <span>
-                    <span className="block font-bold decoration-signal decoration-2 underline-offset-4 group-hover:underline">
+                    <span className="block font-medium decoration-signal decoration-2 underline-offset-4 group-hover:underline">
                       {category.label}
                     </span>
                     <span className="block text-sm text-muted">{category.hint}</span>

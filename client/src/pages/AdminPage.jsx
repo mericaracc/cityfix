@@ -25,9 +25,9 @@ function TokenForm({ notice, onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4 border-y-2 border-ink py-6">
+    <form onSubmit={handleSubmit} noValidate className="card space-y-4 p-5 sm:p-6">
       {notice && (
-        <p role="alert" className="border-l-4 border-rose-800 bg-rose-50 p-3 font-semibold text-rose-900">
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 font-medium text-rose-900">
           {notice}
         </p>
       )}
@@ -72,7 +72,7 @@ function IssueTable({ token, onUnauthorized }) {
 
   return (
     <>
-      <p aria-live="polite" className="mb-3 min-h-[1.5rem] font-semibold text-emerald-800">
+      <p aria-live="polite" className="mb-3 min-h-[1.5rem] font-medium text-emerald-800">
         {message}
       </p>
       {actionError && (
@@ -81,18 +81,18 @@ function IssueTable({ token, onUnauthorized }) {
         </div>
       )}
       {/* Wide table: on small screens it scrolls sideways; tabIndex lets keyboard users scroll it. */}
-      <div role="region" aria-labelledby="admin-table-caption" tabIndex={0} className="overflow-x-auto border-y-2 border-ink">
+      <div role="region" aria-labelledby="admin-table-caption" tabIndex={0} className="card overflow-x-auto">
         <table className="w-full min-w-[56rem] text-left">
-          <caption id="admin-table-caption" className="py-3 text-left text-xl font-bold tracking-tight">
+          <caption id="admin-table-caption" className="px-4 py-4 text-left text-lg font-semibold tracking-tight">
             All reports ({issues.length})
           </caption>
-          <thead className="micro border-y border-ink">
+          <thead className="border-y border-rule bg-gray-50 text-xs font-medium uppercase tracking-wide text-muted">
             <tr>
-              <th scope="col" className="p-3">Report</th>
-              <th scope="col" className="p-3">Current status</th>
-              <th scope="col" className="p-3">New status</th>
-              <th scope="col" className="p-3">Note for the timeline</th>
-              <th scope="col" className="p-3">Actions</th>
+              <th scope="col" className="px-4 py-3">Report</th>
+              <th scope="col" className="px-4 py-3">Current status</th>
+              <th scope="col" className="px-4 py-3">New status</th>
+              <th scope="col" className="px-4 py-3">Note for the timeline</th>
+              <th scope="col" className="px-4 py-3">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-rule">
@@ -132,7 +132,7 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader number="05" title="Admin">For city staff: update the status of reports and remove spam.</PageHeader>
+      <PageHeader title="Admin">For city staff: update the status of reports and remove spam.</PageHeader>
       {token ? (
         <>
           <button type="button" onClick={() => setToken(null)} className="btn-secondary mb-6">
@@ -141,11 +141,9 @@ export default function AdminPage() {
           <IssueTable token={token} onUnauthorized={handleUnauthorized} />
         </>
       ) : (
-        // Lines up with the page title: columns 3 to 8 of the 12-column grid.
-        <div className="md:grid md:grid-cols-12 md:gap-x-6">
-          <div className="md:col-span-6 md:col-start-3">
-            <TokenForm notice={notice} onSubmit={handleSignIn} />
-          </div>
+        // A narrow sign-in card, so the token field is not stretched across the page.
+        <div className="max-w-xl">
+          <TokenForm notice={notice} onSubmit={handleSignIn} />
         </div>
       )}
     </div>
