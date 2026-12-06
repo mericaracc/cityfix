@@ -38,10 +38,15 @@ export function toExportRecord(issue) {
  * A value that contains a comma, a double quote or a line break is wrapped in
  * double quotes, and every double quote inside it is doubled:  say "hi"  ->  "say ""hi""".
  * null and undefined become an empty cell. Rows end with \r\n, as the standard asks.
+ *
+ * Text that starts with = + - or @ gets a ' in front. Excel would otherwise run it
+ * as a formula (a report titled =HYPERLINK(...) could trick whoever opens the file).
+ * Numbers are left alone, so a negative number stays a number.
  */
 export function toCsv(records, fields) {
   const cell = (value) => {
-    const text = value === null || value === undefined ? '' : String(value);
+    let text = value === null || value === undefined ? '' : String(value);
+    if (typeof value === 'string' && /^[=+\-@]/.test(text)) text = `'${text}`;
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   };
   const rows = [fields, ...records.map((record) => fields.map((field) => record[field]))];
