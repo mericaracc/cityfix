@@ -16,7 +16,11 @@ export default function StatusTimeline({ history }) {
             >
               <StatusIcon status={entry.status} className="h-4 w-4" />
             </span>
-            <p className="font-medium">{status.label}</p>
+            <p className="font-medium">
+              {status.label}
+              {/* Staff changes record who made them (SPEC v7). */}
+              {entry.by && <span className="font-normal text-muted"> by {entry.by}</span>}
+            </p>
             {entry.note && <p className="text-muted">{entry.note}</p>}
             <time dateTime={entry.at} className="text-sm tabular-nums text-muted">
               {formatDate(entry.at)}

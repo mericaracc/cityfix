@@ -4,13 +4,14 @@ import { formatDate } from '../format.js';
 import useStoredState from '../hooks/useStoredState.js';
 
 // Reports submitted from this browser (saved by the report form).
-export default function MyReportsList() {
+// `title` lets the My reports page call this list "Sent from this browser".
+export default function MyReportsList({ title = 'My reports' }) {
   const [myReports] = useStoredState(STORAGE_KEYS.myReports, []);
 
   return (
     <section aria-labelledby="my-reports-heading" className="card p-5">
       <h2 id="my-reports-heading" className="text-lg font-semibold tracking-tight">
-        My reports
+        {title}
       </h2>
       <p className="mt-1 text-sm text-muted">Saved in this browser only. Other devices will not show them.</p>
       {myReports.length === 0 ? (

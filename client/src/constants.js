@@ -117,6 +117,8 @@ export const LIMITS = {
   reporterName: { max: 60 },
   comment: { min: 1, max: 500 },
   statusNote: { max: 200 },
+  accountName: { min: 2, max: 60 },
+  password: { min: 8 },
   photoBytes: 3 * 1024 * 1024,
 };
 
@@ -126,5 +128,5 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const STORAGE_KEYS = {
   myReports: 'cityfix.myReports',
   upvoted: 'cityfix.upvoted',
-  adminToken: 'cityfix.adminToken',
+  session: 'cityfix.session', // sign-in token (plain string, not JSON)
 };

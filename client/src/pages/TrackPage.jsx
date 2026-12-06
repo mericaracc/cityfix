@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { trackIssue } from '../api.js';
 import { districtLabel } from '../constants.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import useFetch from '../hooks/useFetch.js';
 import CategoryTag from '../components/CategoryTag.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
@@ -35,35 +36,38 @@ function TrackResult({ issue }) {
   );
 }
 
+// Looks up a code; a 404 becomes a friendlier message that repeats the code.
+async function findByCode(code) {
+  try {
+    return await trackIssue(code);
+  } catch (err) {
+    if (err.status === 404) throw new Error(`No report has the code ${code}. Check the code and try again.`);
+    throw err;
+  }
+}
+
 export default function TrackPage() {
   useDocumentTitle('Track a report');
-  const [code, setCode] = useState('');
+  // The code lives in the URL (?code=CF-…), so the Home page box can link here and a result can be bookmarked.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlCode = (searchParams.get('code') ?? '').trim().toUpperCase();
+  const [code, setCode] = useState(urlCode);
   const [inputError, setInputError] = useState('');
-  const [issue, setIssue] = useState(null);
-  const [requestError, setRequestError] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const { data: issue, error: requestError, loading } = useFetch(
+    () => (urlCode ? findByCode(urlCode) : Promise.resolve(null)),
+    [urlCode]
+  );
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     const trimmed = code.trim().toUpperCase();
-    setIssue(null);
-    setRequestError(null);
     if (!trimmed) {
       setInputError('Enter the tracking code you received, for example CF-7K2Q9M.');
       document.getElementById('tracking-code').focus();
       return;
     }
     setInputError('');
-    setLoading(true);
-    try {
-      setIssue(await trackIssue(trimmed));
-    } catch (err) {
-      setRequestError(
-        err.status === 404 ? new Error(`No report has the code ${trimmed}. Check the code and try again.`) : err
-      );
-    } finally {
-      setLoading(false);
-    }
+    setSearchParams({ code: trimmed });
   }
 
   return (
@@ -90,9 +94,9 @@ export default function TrackPage() {
             </button>
           </form>
 
-          {loading && <LoadingMessage>Looking up the code…</LoadingMessage>}
-          {requestError && <ErrorMessage error={requestError} />}
-          {issue && <TrackResult issue={issue} />}
+          {urlCode && loading && <LoadingMessage>Looking up the code…</LoadingMessage>}
+          {!loading && requestError && <ErrorMessage error={requestError} />}
+          {!loading && !requestError && issue && <TrackResult issue={issue} />}
         </div>
 
         <div className="lg:col-span-5">

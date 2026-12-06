@@ -1,13 +1,18 @@
-import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
+import useFocusOnNavigate from '../hooks/useFocusOnNavigate.js';
 import DisplaySettings from './DisplaySettings.jsx';
 import { LogoMark } from './Icons.jsx';
+import SkipLink from './SkipLink.jsx';
+import UserMenu from './UserMenu.jsx';
 
+// The resident portal (SPEC v7): every page except /staff/*.
 const NAV_LINKS = [
+  { to: '/', label: 'Home', end: true },
   { to: '/issues', label: 'Browse reports' },
-  { to: '/track', label: 'Track' },
-  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/track', label: 'Track my report' },
   { to: '/status', label: 'City status' },
+  { to: '/dashboard', label: 'Dashboard' },
 ];
 
 // The current page gets a light gray pill and dark text (NavLink also sets aria-current="page").
@@ -17,29 +22,14 @@ function navLinkClass({ isActive }) {
   }`;
 }
 
-export default function Layout() {
-  const { pathname } = useLocation();
-  const mainRef = useRef(null);
-  const previousPath = useRef(pathname);
-
-  // In a single-page app the browser does not announce a new page.
-  // Moving focus to <main> after navigation puts screen-reader and keyboard
-  // users at the start of the new content, like a normal page load would.
-  useEffect(() => {
-    if (previousPath.current === pathname) return; // first load: nothing to move
-    previousPath.current = pathname;
-    window.scrollTo(0, 0);
-    mainRef.current?.focus();
-  }, [pathname]);
+// `children` replaces the routed page; the staff guard uses it to show its 403 message in this layout.
+export default function PublicLayout({ children }) {
+  const { user } = useAuth();
+  const mainRef = useFocusOnNavigate();
 
   return (
     <div className="flex min-h-screen flex-col">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-lg bg-ink px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-      >
-        Skip to content
-      </a>
+      <SkipLink />
 
       {/* White bar with a light bottom border. Not sticky on purpose: on phones (and with
           larger text) a fixed header would cover the focused element (WCAG 2.4.11). */}
@@ -58,20 +48,29 @@ export default function Layout() {
             </Link>
             <nav aria-label="Main" className="flex flex-wrap items-center gap-x-1 gap-y-2">
               {NAV_LINKS.map((link) => (
-                <NavLink key={link.to} to={link.to} className={navLinkClass}>
+                <NavLink key={link.to} to={link.to} end={link.end} className={navLinkClass}>
                   {link.label}
                 </NavLink>
               ))}
-              <Link to="/report" className="btn-primary ml-2">
+            </nav>
+            <div className="flex flex-wrap items-center gap-2">
+              {user ? (
+                <UserMenu />
+              ) : (
+                <NavLink to="/login" className={navLinkClass}>
+                  Sign in
+                </NavLink>
+              )}
+              <Link to="/report" className="btn-primary">
                 Report a problem
               </Link>
-            </nav>
+            </div>
           </div>
         </div>
       </header>
 
       <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 focus:outline-none">
-        <Outlet />
+        {children ?? <Outlet />}
       </main>
 
       <footer className="border-t border-rule bg-white">
@@ -82,7 +81,8 @@ export default function Layout() {
             <p>Demo data — the seeded reports are examples, not real reports.</p>
           </div>
           <nav aria-label="Staff">
-            <Link to="/admin" className="link">
+            {/* ?as=staff opens the sign-in page on the "City staff" tab. */}
+            <Link to="/login?as=staff" className="link">
               City staff sign-in
             </Link>
           </nav>

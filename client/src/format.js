@@ -34,8 +34,3 @@ export function formatDistance(metres) {
   if (metres < 10) return 'right at this spot';
   return `about ${Math.round(metres / 10) * 10} m away`;
 }
-
-// "Saturday, 5 December 2026": the date line under the Home page masthead.
-export function formatToday() {
-  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'full' }).format(new Date());
-}

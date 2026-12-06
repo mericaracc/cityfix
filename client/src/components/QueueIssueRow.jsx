@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { deleteIssue, updateIssueStatus } from '../api.js';
 import { LIMITS, STATUSES, categoryLabel, districtLabel, findStatus } from '../constants.js';
 import { validatePhoto } from '../validation.js';
+import AfterPhotoInput from './AfterPhotoInput.jsx';
 import StatusBadge from './StatusBadge.jsx';
-import { FieldError } from './TextField.jsx';
 
-// One table row: change the status (with an optional note, and an optional
-// "after" photo when resolving) or delete the report.
-// Results are reported to the page, which owns the token and the message area.
-export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onError, onMessage }) {
+// One row of the staff report queue: change the status (with an optional note, and an
+// optional "after" photo when resolving) or delete the report.
+// Results are reported to the page, which owns the message area.
+export default function QueueIssueRow({ issue, onUpdated, onDeleted, onError, onMessage }) {
   const [status, setStatus] = useState(issue.status);
   const [note, setNote] = useState('');
   const [afterPhoto, setAfterPhoto] = useState(null);
@@ -41,7 +41,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
     if (problem) return;
 
     run(async () => {
-      const updated = await updateIssueStatus(issue.id, { status, note: note.trim() || undefined }, token, afterPhoto);
+      const updated = await updateIssueStatus(issue.id, { status, note: note.trim() || undefined }, afterPhoto);
       setNote('');
       setAfterPhoto(null);
       if (photoInputRef.current) photoInputRef.current.value = ''; // a file input can only be cleared, not set
@@ -53,7 +53,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
   function handleDelete() {
     if (!window.confirm(`Delete "${issue.title}"? This cannot be undone.`)) return;
     run(async () => {
-      await deleteIssue(issue.id, token);
+      await deleteIssue(issue.id);
       onDeleted(issue.id);
       onMessage(`Deleted "${issue.title}".`);
     });
@@ -102,21 +102,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
         />
         {status === 'resolved' && (
           <div className="mt-3">
-            <label htmlFor={photoId} className="text-sm font-medium">
-              After photo<span className="sr-only"> for {issue.title}</span>{' '}
-              <span className="font-normal text-muted">(optional)</span>
-            </label>
-            <input
-              ref={photoInputRef}
-              id={photoId}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              aria-invalid={photoError ? 'true' : 'false'}
-              aria-describedby={photoError ? `${photoId}-error` : undefined}
-              onChange={(event) => setAfterPhoto(event.target.files[0] ?? null)}
-              className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-solid file:border-gray-300 file:bg-white file:px-3 file:py-1.5 file:font-semibold file:text-ink hover:file:bg-gray-50"
-            />
-            {photoError && <FieldError id={`${photoId}-error`}>{photoError}</FieldError>}
+            <AfterPhotoInput ref={photoInputRef} id={photoId} issueTitle={issue.title} error={photoError} onChange={setAfterPhoto} />
           </div>
         )}
       </td>

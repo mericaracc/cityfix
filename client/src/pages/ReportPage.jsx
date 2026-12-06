@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { createIssue } from '../api.js';
-import { DISTRICTS, LIMITS, STORAGE_KEYS } from '../constants.js';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { CATEGORIES, DISTRICTS, LIMITS, STORAGE_KEYS } from '../constants.js';
 import { validateReport } from '../validation.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useStoredState from '../hooks/useStoredState.js';
@@ -30,7 +32,17 @@ const FIELD_IDS = {
 
 export default function ReportPage() {
   useDocumentTitle('Report a problem');
-  const [values, setValues] = useState(EMPTY_FORM);
+  const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  // The Home page category cards link to /report?category=<id>; a signed-in user's name is filled in.
+  const [values, setValues] = useState(() => {
+    const category = searchParams.get('category');
+    return {
+      ...EMPTY_FORM,
+      category: CATEGORIES.some((item) => item.id === category) ? category : '',
+      reporterName: user?.name ?? '',
+    };
+  });
   const [location, setLocation] = useState(null); // optional map pin: { lat, lng } or null
   const [photo, setPhoto] = useState(null);
   const [errors, setErrors] = useState({});
@@ -39,6 +51,12 @@ export default function ReportPage() {
   const [createdIssue, setCreatedIssue] = useState(null);
   const [, setMyReports] = useStoredState(STORAGE_KEYS.myReports, []);
   const summaryRef = useRef(null);
+
+  // On a fresh page load the sign-in check finishes after the form appears; fill the name then,
+  // unless the person already typed something.
+  useEffect(() => {
+    if (user) setValues((current) => (current.reporterName ? current : { ...current, reporterName: user.name }));
+  }, [user]);
 
   // After a failed submit, move focus to the error summary so it is read out first.
   useEffect(() => {
@@ -93,7 +111,7 @@ export default function ReportPage() {
   }
 
   function handleReportAnother() {
-    setValues(EMPTY_FORM);
+    setValues({ ...EMPTY_FORM, reporterName: user?.name ?? '' });
     setLocation(null);
     setPhoto(null);
     setErrors({});
@@ -175,7 +193,11 @@ export default function ReportPage() {
             {...fieldProps('reporterName')}
             label="Your name"
             optional
-            hint="Leave empty to report as Anonymous. Your name is shown publicly."
+            hint={
+              user
+                ? `Signed in as ${user.name}: this report is also saved under My reports. Your name is shown publicly; leave it empty to use your account name.`
+                : 'Leave empty to report as Anonymous. Your name is shown publicly.'
+            }
             autoComplete="name"
             maxLength={LIMITS.reporterName.max}
           />

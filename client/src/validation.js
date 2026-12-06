@@ -12,6 +12,11 @@ function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+// Keeps only the fields that have an error message.
+function withoutEmpty(errors) {
+  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
+}
+
 // Mirrors the server rules so people get feedback before submitting.
 // The server still validates everything; its messages are shown too.
 // `location` is the map pin ({ lat, lng }) or null when no pin was placed.
@@ -28,10 +33,10 @@ export function validateReport(values, location, photo) {
     photo: validatePhoto(photo),
     reporterName: checkLength(values.reporterName, LIMITS.reporterName, 'your name'),
   };
-  return Object.fromEntries(Object.entries(errors).filter(([, message]) => message));
+  return withoutEmpty(errors);
 }
 
-// Also used for the admin's "after" photo, which has the same rules.
+// Also used for the staff's "after" photo, which has the same rules.
 export function validatePhoto(file) {
   if (!file) return null;
   if (!PHOTO_TYPES.includes(file.type)) return 'The photo must be a JPG, PNG or WebP image.';
@@ -41,4 +46,28 @@ export function validatePhoto(file) {
 
 export function validateComment(text) {
   return checkLength(text, LIMITS.comment, 'a comment');
+}
+
+// Same email rule as the server (SPEC v7).
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function checkEmail(email) {
+  if (!email.trim()) return 'Enter your email address.';
+  return EMAIL_PATTERN.test(email.trim()) ? null : 'Enter an email address like name@example.com.';
+}
+
+// Sign-in only checks that both fields are filled in; the server decides if they are right.
+export function validateSignIn({ email, password }) {
+  return withoutEmpty({
+    email: checkEmail(email),
+    password: password ? null : 'Enter your password.',
+  });
+}
+
+export function validateRegistration({ name, email, password }) {
+  return withoutEmpty({
+    name: checkLength(name, LIMITS.accountName, 'your name'),
+    email: checkEmail(email),
+    password: password.length >= LIMITS.password.min ? null : `The password must be at least ${LIMITS.password.min} characters.`,
+  });
 }
