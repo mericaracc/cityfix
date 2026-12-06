@@ -1,0 +1,29 @@
+[
+  {
+    "id": "d335f774-3a5c-47f3-a7fb-6bce011f6863",
+    "name": "Amra Hodžić",
+    "email": "amra@cityfix.demo",
+    "role": "staff",
+    "municipality": "Centar municipality",
+    "passwordHash": "405b3010f9be9a05ad1cb4e3baa9e63b:61adf1c8e4024732b6d6fd66bc9f65cb45d9ea4bd188b164837bbecf06e5e2bd635982fd40d174a5251e63ac14784bfb7853352a1a39af7ee63cd8b958f4efef",
+    "createdAt": "2026-11-01T09:00:00.000Z"
+  },
+  {
+    "id": "8a5f4e6e-3207-453a-8673-e1b4dacd68b6",
+    "name": "Haris Begić",
+    "email": "haris@cityfix.demo",
+    "role": "staff",
+    "municipality": "Novi Grad municipality",
+    "passwordHash": "1bb9c451f0e4287418c8973f0d6e6d15:d31c03f011ffbd960b94e1899d0d28d19344c0963ed523590f2a31c8620ee418108704cb16dba68cd3aa05ce0330c86ea0033a8ff652f7e993d6edf376ed6074",
+    "createdAt": "2026-11-01T09:00:00.000Z"
+  },
+  {
+    "id": "00317553-9658-481e-b45e-9b8f484174ed",
+    "name": "Emir",
+    "email": "emir@cityfix.demo",
+    "role": "resident",
+    "municipality": null,
+    "passwordHash": "8bca2e474d94d357f3aecb5fc17af408:030b37c3e3e7301105ef0f431728a4372233dad9a8ecacb8cbd236a58df28a2435625ccd46410c3c922c41c0f5585ab420da30df11626d478b02d21bcc6e4cb4",
+    "createdAt": "2026-11-01T09:00:00.000Z"
+  }
+]

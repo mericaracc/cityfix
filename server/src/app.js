@@ -3,7 +3,9 @@ import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import { CLIENT_DIST, UPLOADS_DIR } from './config.js';
+import { attachUser } from './middleware/auth.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { authRouter } from './routes/auth.js';
 import { exportRouter } from './routes/export.js';
 import { issuesRouter } from './routes/issues.js';
 import { statsRouter } from './routes/stats.js';
@@ -17,6 +19,8 @@ export function createApp() {
   app.use('/uploads', express.static(UPLOADS_DIR));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.use('/api', attachUser); // sets req.user when a valid "Authorization: Bearer" token is sent
+  app.use('/api/auth', authRouter);
   app.use('/api/issues', issuesRouter);
   app.use('/api/stats', statsRouter);
   app.use('/api', exportRouter); // /api/export.json and /api/export.csv (open data)

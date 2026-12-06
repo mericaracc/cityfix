@@ -1,4 +1,14 @@
-import { CATEGORIES, DISTRICT_IDS, LIMITS, NEARBY, SARAJEVO_BOUNDS, SORT_OPTIONS, STATUSES } from './constants.js';
+import {
+  CATEGORIES,
+  DISTRICT_IDS,
+  EMAIL_PATTERN,
+  LIMITS,
+  MIN_PASSWORD_LENGTH,
+  NEARBY,
+  SARAJEVO_BOUNDS,
+  SORT_OPTIONS,
+  STATUSES,
+} from './constants.js';
 
 /** Thrown for invalid user input; the error handler turns it into a 400 response. */
 export class ValidationError extends Error {
@@ -73,8 +83,11 @@ function throwIfInvalid(checks) {
   if (Object.keys(details).length > 0) throw new ValidationError(details);
 }
 
-/** Validates the fields of a new issue and returns the cleaned values. */
-export function parseIssueInput(body = {}) {
+/**
+ * Validates the fields of a new issue and returns the cleaned values.
+ * `defaultName` replaces an empty reporter name: the signed-in user's name, or "Anonymous".
+ */
+export function parseIssueInput(body = {}, defaultName = 'Anonymous') {
   const input = {
     title: cleanText(body.title),
     description: cleanText(body.description),
@@ -93,7 +106,7 @@ export function parseIssueInput(body = {}) {
     location: locationError,
     reporterName: checkLength(input.reporterName, LIMITS.name),
   });
-  return { ...input, location, reporterName: input.reporterName || 'Anonymous' };
+  return { ...input, location, reporterName: input.reporterName || defaultName };
 }
 
 /** Validates a new comment and returns the cleaned values. */
@@ -152,4 +165,35 @@ export function parseNearbyQuery(query = {}) {
     radius: isInRange(radius, NEARBY.radius) ? null : `Must be a number of metres from ${min} to ${max}`,
   });
   return { location, radius };
+}
+
+/** Emails are compared and stored trimmed and lower-case, so "Emir@X.ba" and "emir@x.ba" are one account. */
+function cleanEmail(value) {
+  return cleanText(value).toLowerCase();
+}
+
+/** Passwords are taken exactly as typed (not trimmed): spaces may be part of a password. */
+function cleanPassword(value) {
+  return typeof value === 'string' ? value : '';
+}
+
+/** Validates a new account and returns the cleaned values. */
+export function parseRegisterInput(body = {}) {
+  const name = cleanText(body.name);
+  const email = cleanEmail(body.email);
+  const password = cleanPassword(body.password);
+  throwIfInvalid({
+    name: checkLength(name, LIMITS.userName),
+    email: EMAIL_PATTERN.test(email) ? null : 'Must be a valid email address',
+    password: password.length >= MIN_PASSWORD_LENGTH ? null : `Must be at least ${MIN_PASSWORD_LENGTH} characters`,
+  });
+  return { name, email, password };
+}
+
+/**
+ * Cleans the sign-in fields. No validation errors here on purpose: any wrong
+ * input simply fails to sign in with the same 401 as a wrong password.
+ */
+export function parseLoginInput(body = {}) {
+  return { email: cleanEmail(body.email), password: cleanPassword(body.password) };
 }

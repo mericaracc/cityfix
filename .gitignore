@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 server/data/db.json
+server/data/users.json
 server/uploads/*
 !server/uploads/.gitkeep
 .DS_Store
