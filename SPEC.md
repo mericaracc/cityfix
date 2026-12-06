@@ -302,3 +302,84 @@ Stripe dashboards). Visual change only: same features, routes, data, aria and te
 - **Layout:** white header with a gray-200 bottom border (not sticky, so it never covers the
   focused element), active nav link as a gray-100 pill; light footer. Section gaps ~2.5rem, card
   padding p-5. High-contrast and larger-text modes keep working (borders turn black in hc).
+
+## v7 — Accounts and two portals (branch accounts-and-portals)
+
+Approved by the team on 6 Dec 2026 from three mockups (citizen home, staff dashboard, sign-in page).
+
+### Why
+The site has two kinds of visitor. A **resident** wants to report a problem fast and see it fixed;
+a **city staff member** works through the queue. One layout for both looked like an admin panel
+to residents. v7 gives each its own portal and replaces the shared `ADMIN_TOKEN` with real accounts.
+
+### Rules that do not change
+- **Reporting never needs an account.** Anonymous reports with a tracking code work exactly as before.
+- No new npm dependencies. Passwords use Node's built-in `node:crypto` (`scrypt`).
+- High-contrast and larger-text modes, keyboard use and WCAG AA contrast keep working everywhere.
+
+### Server contract
+- **Users** live in `server/data/users.json` (created from `server/data/users.seed.json` by
+  `npm run seed` and on first run, like issues). Shape:
+  `{ id, name, email, role: 'resident' | 'staff', municipality: string | null, passwordHash, createdAt }`.
+  `passwordHash` is `"<saltHex>:<hashHex>"` from `scrypt(password, salt, 64)`; compare with
+  `timingSafeEqual`. The public user shape never contains `passwordHash`:
+  `{ id, name, email, role, municipality }`.
+- **Sessions:** `POST /login` and `/register` return `{ token, user }`. The token is
+  `randomBytes(32).toString('hex')`, kept in an in-memory `Map` token → `{ userId, expiresAt }`
+  (7 days). Restarting the server signs everyone out; that is accepted and documented.
+  Clients send `Authorization: Bearer <token>`.
+- **Endpoints** (`/api/auth`):
+  - `POST /register` `{ name, email, password }` → 201 `{ token, user }`; always role `resident`.
+    Validation (400 with `details` per field like other routes): name 2–60 chars, email
+    `^[^\s@]+@[^\s@]+\.[^\s@]+$` (stored lower-case, trimmed), password ≥ 8 chars.
+    Email already used → 409 `{ error: 'An account with this email already exists' }`.
+  - `POST /login` `{ email, password }` → 200 `{ token, user }`, or 401
+    `{ error: 'Wrong email or password' }` (same message for unknown email and wrong password).
+  - `GET /me` → 200 `{ user }` or 401.
+  - `POST /logout` → 204 (forgets the token).
+- **Middleware:** `attachUser` (runs on every `/api` request; sets `req.user` from a valid token,
+  otherwise leaves it undefined, never errors), `requireUser` (401 `{ error: 'Please sign in' }`),
+  `requireStaff` (401 if not signed in, 403 `{ error: 'City staff only' }` for residents).
+  `requireStaff` replaces `requireAdmin` on `PATCH /api/issues/:id/status` and
+  `DELETE /api/issues/:id`. `ADMIN_TOKEN` and `x-admin-token` are removed everywhere.
+- **Reports by signed-in residents:** `POST /api/issues` stores `userId` when `req.user` exists;
+  `reporterName` defaults to the user's name if the form left it empty.
+  `GET /api/issues/mine` (requireUser, declared before `/:id`) returns that user's issues, newest first.
+- **Privacy:** `userId` is never sent in any response (issues list, detail, track, nearby, mine,
+  export JSON/CSV). Strip it in one place.
+- **Status history** records who changed it: history steps get `by: <staff name>` (display only).
+- **Demo accounts** (seed): staff *Amra Hodžić*, municipality "Centar municipality"; staff
+  *Haris Begić*, "Novi Grad municipality"; resident *Emir* who owns the seed issues reported by
+  "Emir". Their demo passwords are listed in README → "Demo accounts" only.
+
+### Client
+- **Auth state:** one React context (`AuthContext`) with `user`, `signIn`, `register`, `signOut`.
+  Token in `localStorage` key `cityfix.session`; on load it calls `GET /api/auth/me` and clears a
+  dead token. `api.js` adds the `Authorization` header when a token exists.
+- **Public portal** (`PublicLayout`, everything except `/staff/*`), from the citizen mockup:
+  - Header: logo · Home · Browse reports · Track my report · City status · Dashboard;
+    right side: "Sign in" link or the user's name menu (My reports, Staff portal if staff,
+    Sign out) and the red "Report a problem" button. Display settings stay reachable.
+  - Home: hero ("See something broken in Sarajevo? Tell the city.", live "N new reports this
+    week · N fixed so far" pill, Report / Browse buttons, tracking-code box) with the live map
+    beside it; "What can you report?" category cards linking to `/report?category=…`;
+    "Your neighbours care about these" = top 3 open/in-progress by support with working Me too;
+    "How it works" 3 steps; dark numbers band (reported / being fixed / fixed %).
+  - `/login` (tabs Resident / City staff only change the heading and helper text; same form;
+    after sign-in staff go to `/staff`, residents back to `?next=` or `/my-reports`),
+    `/register`, `/my-reports` (requires sign-in; server list + the old "this browser" list
+    for anonymous reports).
+- **Staff portal** (`StaffLayout`, routes under `/staff`, guarded: not signed in → `/login?next=…`,
+  resident → a 403 message with a link home), from the dashboard mockup:
+  - Top bar: logo, search box (filters the queue), "City staff" pill, user name + municipality,
+    Sign out. Left sidebar: Overview · Report queue · Districts · Open data · "← Public site".
+  - `/staff` Overview: "Good morning/afternoon, <first name>", 4 KPI cards, map card,
+    Most supported list, By status / By category bars, **Needs action** table (unresolved,
+    oldest first, waiting ≥ 14 days in red, buttons Start work / Mark fixed / Reject that call
+    the status endpoint; Mark fixed may attach an after photo as today).
+  - `/staff/queue`: all reports with filters and the existing status/after-photo/delete tools.
+  - `/staff/districts`: the district status table. `/staff/data`: open data downloads.
+  - `/admin` redirects to `/staff`.
+- **Look:** Flowbite-style on top of v6 tokens: gray-50 page, white `rounded-lg`/`rounded-xl`
+  cards with gray-200 borders and at most `shadow-sm`, Sarajevo red as the only accent,
+  status pills as in v6. No Flowbite package or script: plain Tailwind classes.
