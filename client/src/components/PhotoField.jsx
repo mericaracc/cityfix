@@ -41,12 +41,12 @@ export default function PhotoField({ file, error, onChange }) {
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.files[0] ?? null)}
-        className="block w-full text-sm file:mr-3 file:rounded file:border file:border-solid file:border-ink file:bg-transparent file:px-4 file:py-2 file:font-bold file:text-ink hover:file:bg-ink hover:file:text-paper"
+        className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-solid file:border-gray-300 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:bg-gray-50"
       />
       {error && <FieldError id="photo-error">{error}</FieldError>}
       {previewUrl && !error && (
         <div className="mt-3 flex flex-wrap items-end gap-3">
-          <img src={previewUrl} alt="Preview of the photo you selected" className="max-h-56 border border-ink object-cover" />
+          <img src={previewUrl} alt="Preview of the photo you selected" className="max-h-56 rounded-xl border border-rule object-cover" />
           <button type="button" onClick={handleRemove} className="btn-secondary">
             Remove photo
           </button>

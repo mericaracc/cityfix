@@ -234,6 +234,7 @@ User accounts, email notifications, browser geolocation ("use my location"), cit
   README gets a CI badge.
 
 ## v4 visual redesign — "Swiss + Broadsheet"
+> **Superseded by v6 (clean app look) below** — kept for history only.
 Inspiration only (no code or prompt text copied): UIGrammer themes "Swiss Poster Grid" and
 "Broadsheet Press". Tailwind only, no new UI libraries, no web-font download (offline demo):
 - **Type:** headlines in a heavy grotesque (system stack: "Helvetica Neue", Arial, sans-serif,
@@ -280,3 +281,24 @@ Ideas adapted (no code copied) from public "status page" and "nonprofit transpar
   newlines correctly; `Content-Disposition: attachment; filename="cityfix-sarajevo.csv"`.
   Dashboard has an "Open data" box with both download links and that privacy note.
 - Server tests for all new endpoints and fields; CSV escaping test.
+
+## v6 — Clean app look (replaces v4 visual direction)
+The team found v4 too old-fashioned. v6 is a flat, modern "clean app" look (Linear / Vercel /
+Stripe dashboards). Visual change only: same features, routes, data, aria and text.
+- **Tokens (client/tailwind.config.js):** `paper` #FAFAFA page background, cards white;
+  `ink` #111827 text; `muted` #4B5563 secondary text (7.2:1 on paper, 7.6:1 on white);
+  `rule` #E5E7EB card borders and dividers; ONE accent `signal` #C4161C / `signal-dark` #8F0F14
+  (primary buttons, links, focus ring, active marks; white on signal 6.0:1).
+- **Type:** one system sans stack (`ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  "Helvetica Neue", Arial, sans-serif`), no serif, no web fonts. Headings font-semibold with tight
+  tracking; page h1 text-3xl / sm:text-4xl; KPI numbers text-3xl font-semibold tabular-nums.
+- **Shape:** cards and map containers `rounded-xl`, buttons and inputs `rounded-lg`, badges and
+  chips `rounded-full`. Flat: borders instead of shadows, no thick black lines anywhere.
+- **Components (client/src/index.css):** `.btn-primary` signal; `.btn-secondary` white with gray-300
+  border; `.input` gray-300 border; `.card` white + `border-rule` + rounded-xl; `.micro` small
+  gray label; focus ring 2px signal, offset 2px.
+- **Status badges:** tinted pills with icon + word (open sky-50/sky-800, in progress amber,
+  resolved emerald, rejected slate; text ≥ 6.8:1 on its tint). Category tags: gray-100 pill.
+- **Layout:** white header with a gray-200 bottom border (not sticky, so it never covers the
+  focused element), active nav link as a gray-100 pill; light footer. Section gaps ~2.5rem, card
+  padding p-5. High-contrast and larger-text modes keep working (borders turn black in hc).

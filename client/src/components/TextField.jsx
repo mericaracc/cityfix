@@ -43,7 +43,7 @@ export default function TextField({
 
 export function FieldError({ id, children }) {
   return (
-    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-sm font-semibold text-rose-800">
+    <p id={id} className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-rose-800">
       <span aria-hidden="true">!</span>
       {children}
     </p>

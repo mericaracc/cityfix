@@ -12,7 +12,7 @@ export default function ReportSuccess({ issue, onReportAnother }) {
 
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <h1 ref={headingRef} tabIndex={-1} className="text-4xl font-black leading-none tracking-tight focus:outline-none sm:text-5xl">
+      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold tracking-tight focus:outline-none sm:text-4xl">
         Thank you. Your report is in.
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-lg text-muted">

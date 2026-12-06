@@ -28,7 +28,7 @@ function MapLegend() {
         <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
           {CATEGORIES.map((category) => (
             <li key={category.id}>
-              <span className="font-black">{category.letter}</span> {category.label}
+              <span className="font-bold">{category.letter}</span> {category.label}
             </li>
           ))}
         </ul>
@@ -66,7 +66,7 @@ export default function IssuesMap({ issues, label }) {
           >
             <Popup>
               <div className="space-y-2 text-sm">
-                <div className="font-bold text-ink">{issue.title}</div>
+                <div className="font-semibold text-ink">{issue.title}</div>
                 <StatusBadge status={issue.status} />
                 <div>
                   <Link to={`/issues/${issue.id}`} className="link">

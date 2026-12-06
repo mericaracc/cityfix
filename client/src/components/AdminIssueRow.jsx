@@ -65,7 +65,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
 
   return (
     <tr className="align-top">
-      <td className="p-3">
+      <td className="p-4">
         <Link to={`/issues/${issue.id}`} className="link">
           {issue.title}
         </Link>
@@ -73,10 +73,10 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
           <span className="font-mono">{issue.trackingCode}</span>, {categoryLabel(issue.category)}, {districtLabel(issue.district)}
         </p>
       </td>
-      <td className="p-3">
+      <td className="p-4">
         <StatusBadge status={issue.status} />
       </td>
-      <td className="p-3">
+      <td className="p-4">
         <label htmlFor={statusId} className="sr-only">
           New status for {issue.title}
         </label>
@@ -88,7 +88,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
           ))}
         </select>
       </td>
-      <td className="p-3">
+      <td className="p-4">
         <label htmlFor={noteId} className="sr-only">
           Note for {issue.title}
         </label>
@@ -102,7 +102,7 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
         />
         {status === 'resolved' && (
           <div className="mt-3">
-            <label htmlFor={photoId} className="text-sm font-semibold">
+            <label htmlFor={photoId} className="text-sm font-medium">
               After photo<span className="sr-only"> for {issue.title}</span>{' '}
               <span className="font-normal text-muted">(optional)</span>
             </label>
@@ -114,13 +114,13 @@ export default function AdminIssueRow({ issue, token, onUpdated, onDeleted, onEr
               aria-invalid={photoError ? 'true' : 'false'}
               aria-describedby={photoError ? `${photoId}-error` : undefined}
               onChange={(event) => setAfterPhoto(event.target.files[0] ?? null)}
-              className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border file:border-solid file:border-ink file:bg-transparent file:px-3 file:py-1.5 file:font-bold file:text-ink"
+              className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-solid file:border-gray-300 file:bg-white file:px-3 file:py-1.5 file:font-semibold file:text-ink hover:file:bg-gray-50"
             />
             {photoError && <FieldError id={`${photoId}-error`}>{photoError}</FieldError>}
           </div>
         )}
       </td>
-      <td className="p-3">
+      <td className="p-4">
         <div className="flex gap-2">
           <button type="button" onClick={handleSave} disabled={busy} className="btn-primary">
             Save<span className="sr-only"> status for {issue.title}</span>

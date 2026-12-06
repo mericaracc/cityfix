@@ -45,14 +45,14 @@ export default function NearbyReports({ location }) {
   return (
     <div aria-live="polite">
       {issues.length > 0 && (
-        <section aria-labelledby="nearby-heading" className="border-y-2 border-ink bg-amber-50 py-4 sm:px-5">
-          <h2 id="nearby-heading" className="text-lg font-bold">
+        <section aria-labelledby="nearby-heading" className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 id="nearby-heading" className="text-lg font-semibold">
             Already reported near this spot
           </h2>
           <p className="mt-1 text-muted">
             Is it the same problem? Say &quot;Me too&quot; to support it. If not, you can still send your own report below.
           </p>
-          <ul className="mt-4 divide-y divide-rule border-t border-ink">
+          <ul className="mt-4 divide-y divide-amber-200 border-t border-amber-200">
             {issues.map((issue) => (
               <li key={issue.id} className="py-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

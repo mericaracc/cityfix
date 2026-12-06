@@ -41,22 +41,22 @@ export default function CommentSection({ issueId, comments, onCommentAdded }) {
   }
 
   return (
-    // Styled like the letters page of a newspaper: the resident's words first, then the signature.
-    <section aria-labelledby="comments-heading">
-      <h2 id="comments-heading" className="border-t-4 border-double border-ink pt-3 font-serif text-2xl font-bold">
+    // Each comment shows the resident's words first, then the name and date underneath.
+    <section aria-labelledby="comments-heading" className="card p-5">
+      <h2 id="comments-heading" className="text-lg font-semibold tracking-tight">
         Letters from residents ({comments.length})
       </h2>
 
       {comments.length === 0 ? (
-        <p className="mt-3 font-serif italic text-muted">No comments yet. Add details that could help the city crew.</p>
+        <p className="mt-3 text-muted">No comments yet. Add details that could help the city crew.</p>
       ) : (
         <ul className="mt-2 divide-y divide-rule">
           {comments.map((comment) => (
             <li key={comment.id} className="py-4">
-              <p className="whitespace-pre-line font-serif text-lg leading-relaxed">{comment.text}</p>
-              <p className="mt-2 text-sm">
-                <span className="font-bold">{comment.author}</span>,{' '}
-                <time dateTime={comment.at} className="text-muted">
+              <p className="whitespace-pre-line leading-relaxed">{comment.text}</p>
+              <p className="mt-1.5 text-sm text-muted">
+                <span className="font-medium text-ink">{comment.author}</span>,{' '}
+                <time dateTime={comment.at}>
                   {formatDate(comment.at)}
                 </time>
               </p>
@@ -65,8 +65,8 @@ export default function CommentSection({ issueId, comments, onCommentAdded }) {
         </ul>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 border-t border-ink pt-5">
-        <h3 className="text-lg font-bold">Add a comment</h3>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4 border-t border-rule pt-5">
+        <h3 className="font-semibold">Add a comment</h3>
         <TextField
           id="comment-author"
           label="Your name"
@@ -90,7 +90,7 @@ export default function CommentSection({ issueId, comments, onCommentAdded }) {
           <button type="submit" className="btn-primary" disabled={sending}>
             {sending ? 'Posting…' : 'Post comment'}
           </button>
-          <p aria-live="polite" className="text-sm font-semibold text-emerald-800">
+          <p aria-live="polite" className="text-sm font-medium text-emerald-800">
             {statusMessage}
           </p>
         </div>

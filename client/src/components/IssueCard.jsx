@@ -5,19 +5,19 @@ import CategoryTag from './CategoryTag.jsx';
 import StatusBadge from './StatusBadge.jsx';
 import { HandIcon, PinIcon } from './Icons.jsx';
 
-// One row of the Browse list. Rows sit between hairline rules (see IssuesPage)
-// and line up on the 12-column grid: status | title and place | support and date.
+// One report in the Browse list, as a white card.
+// On wide screens it splits into three columns: status | title and place | support and date.
 export default function IssueCard({ issue }) {
   return (
-    <article className="relative grid gap-x-6 gap-y-3 py-5 hover:bg-white md:grid-cols-12">
+    <article className="card relative grid gap-x-6 gap-y-3 p-5 transition-colors hover:border-gray-300 md:grid-cols-12">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:col-span-3 md:flex-col md:items-start">
         <StatusBadge status={issue.status} />
         <CategoryTag category={issue.category} />
       </div>
       <div className="md:col-span-6">
-        <h3 className="text-xl font-bold leading-snug tracking-tight">
-          {/* The ::after overlay makes the whole row clickable with one link in the tab order. */}
-          <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 after:absolute after:inset-0 hover:underline">
+        <h3 className="text-lg font-semibold leading-snug tracking-tight">
+          {/* The ::after overlay makes the whole card clickable with one link in the tab order. */}
+          <Link to={`/issues/${issue.id}`} className="decoration-signal decoration-2 underline-offset-4 after:absolute after:inset-0 after:rounded-xl hover:underline">
             {issue.title}
           </Link>
         </h3>

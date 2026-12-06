@@ -110,13 +110,13 @@ export default function ReportPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader number="01" title="Report a problem">
+      <PageHeader title="Report a problem">
         Tell the city what is wrong and where. It takes about two minutes and you do not need an account.
       </PageHeader>
 
-      {/* 12-column grid: the form starts in column 3, under the page title (see PageHeader). */}
-      <div className="md:grid md:grid-cols-12 md:gap-x-6">
-        <form onSubmit={handleSubmit} noValidate className="space-y-8 md:col-span-8 md:col-start-3">
+      {/* The form sits in one white card, capped at a comfortable reading width. */}
+      <div className="max-w-3xl">
+        <form onSubmit={handleSubmit} noValidate className="card space-y-8 p-5 sm:p-8">
           {Object.keys(errors).length > 0 && <ErrorSummary ref={summaryRef} errors={errors} fieldIds={FIELD_IDS} />}
 
           <CategoryPicker value={values.category} error={errors.category} onChange={(value) => updateField('category', value)} />
@@ -182,7 +182,7 @@ export default function ReportPage() {
 
           {submitError && <ErrorMessage error={submitError} />}
 
-          <button type="submit" className="btn-primary w-full py-3 text-lg sm:w-auto" disabled={submitting}>
+          <button type="submit" className="btn-primary w-full py-2.5 sm:w-auto" disabled={submitting}>
             {submitting ? 'Sending report…' : 'Send report'}
           </button>
         </form>

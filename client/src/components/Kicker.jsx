@@ -1,4 +1,4 @@
-// Newspaper kicker: the small red line above a headline that says what the story is about.
+// A small gray label above a heading that says what the content is about (e.g. category and district).
 export default function Kicker({ children, className = '' }) {
-  return <p className={`micro text-signal ${className}`}>{children}</p>;
+  return <p className={`text-sm font-medium text-muted ${className}`}>{children}</p>;
 }

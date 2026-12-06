@@ -19,11 +19,12 @@ function Svg({ className = 'h-5 w-5', children }) {
   );
 }
 
-export function LogoMark({ className = 'h-8 w-8' }) {
+// The brand mark: a red rounded square with a white tick.
+export function LogoMark({ className = 'h-7 w-7' }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className}>
-      <rect width="32" height="32" rx="2" fill="#C4161C" />
-      <path d="M8 17l5 5L24 10" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="square" />
+      <rect width="32" height="32" rx="8" fill="#C4161C" />
+      <path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

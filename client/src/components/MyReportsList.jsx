@@ -8,8 +8,8 @@ export default function MyReportsList() {
   const [myReports] = useStoredState(STORAGE_KEYS.myReports, []);
 
   return (
-    <section aria-labelledby="my-reports-heading">
-      <h2 id="my-reports-heading" className="border-t-2 border-ink pt-3 text-xl font-bold tracking-tight">
+    <section aria-labelledby="my-reports-heading" className="card p-5">
+      <h2 id="my-reports-heading" className="text-lg font-semibold tracking-tight">
         My reports
       </h2>
       <p className="mt-1 text-sm text-muted">Saved in this browser only. Other devices will not show them.</p>
@@ -21,9 +21,9 @@ export default function MyReportsList() {
           </Link>
         </p>
       ) : (
-        <ul className="mt-4 divide-y divide-rule border-y border-ink">
+        <ul className="mt-4 divide-y divide-rule border-t border-rule">
           {myReports.map((report) => (
-            <li key={report.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <li key={report.id} className="flex flex-col gap-1 py-3 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
               <Link to={`/issues/${report.id}`} className="link">
                 {report.title}
               </Link>
