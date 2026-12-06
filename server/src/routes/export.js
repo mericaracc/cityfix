@@ -16,8 +16,9 @@ exportRouter.get('/export.json', async (req, res) => {
 });
 
 // GET /api/export.csv: "attachment" tells the browser to download the file instead of showing it.
+// The file starts with a byte order mark (\uFEFF) so Excel reads it as UTF-8 and shows "Ilidža" correctly.
 exportRouter.get('/export.csv', async (req, res) => {
   res.type('text/csv; charset=utf-8');
   res.set('Content-Disposition', 'attachment; filename="cityfix-sarajevo.csv"');
-  res.send(toCsv(await publicRecords(), EXPORT_FIELDS));
+  res.send('\uFEFF' + toCsv(await publicRecords(), EXPORT_FIELDS));
 });

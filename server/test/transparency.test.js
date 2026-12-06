@@ -106,6 +106,18 @@ describe('toCsv', () => {
     );
     assert.equal(csv, 'a,b\r\nplain,"one, two"\r\n"say ""hi""","line\nbreak"\r\n,42\r\n');
   });
+
+  it('stops text cells from running as spreadsheet formulas, but keeps numbers', () => {
+    const csv = toCsv(
+      [
+        { a: '=1+1', b: -5 },
+        { a: '@SUM(A1)', b: '+cmd' },
+        { a: '-x', b: 'ok' },
+      ],
+      ['a', 'b'],
+    );
+    assert.equal(csv, "a,b\r\n'=1+1,-5\r\n'@SUM(A1),'+cmd\r\n'-x,ok\r\n");
+  });
 });
 
 describe('GET /api/stats/districts', () => {
@@ -150,7 +162,8 @@ describe('open data export', () => {
     const res = await api.get('/api/export.csv').expect(200);
     assert.match(res.headers['content-type'], /^text\/csv/);
     assert.equal(res.headers['content-disposition'], 'attachment; filename="cityfix-sarajevo.csv"');
-    const lines = res.text.trimEnd().split('\r\n');
+    assert.ok(res.text.startsWith('\uFEFF'), 'starts with a UTF-8 byte order mark for Excel');
+    const lines = res.text.slice(1).trimEnd().split('\r\n');
     assert.equal(lines[0], EXPORT_FIELDS.join(','));
     assert.ok(!res.text.includes('reporterName'));
   });
