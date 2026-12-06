@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DB_FILE, SEED_FILE } from './config.js';
+import { DB_FILE, SEED_FILE, USERS_FILE, USERS_SEED_FILE } from './config.js';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -28,11 +28,21 @@ export function shiftSeedDates(issues, now = Date.now()) {
   }));
 }
 
-/** Overwrites the database with the demo data from seed.json, dated relative to today. */
-export async function resetToSeed() {
+/** Overwrites the issues with the demo data from seed.json, dated relative to today. */
+async function resetIssues() {
   const seed = JSON.parse(await readFile(SEED_FILE, 'utf8'));
-  await mkdir(path.dirname(DB_FILE), { recursive: true });
-  await saveIssues(shiftSeedDates(seed));
+  await saveJson(DB_FILE, shiftSeedDates(seed));
+}
+
+/** Overwrites the users with the demo accounts from users.seed.json (dates are not shifted). */
+async function resetUsers() {
+  await saveJson(USERS_FILE, JSON.parse(await readFile(USERS_SEED_FILE, 'utf8')));
+}
+
+/** Resets issues and users to the demo data (`npm run seed`, and before each test). */
+export async function resetToSeed() {
+  await resetIssues();
+  await resetUsers();
 }
 
 /** Issues saved before v3 have no afterPhotoUrl; give them null so every issue has the same shape. */
@@ -40,41 +50,70 @@ function withDefaults(issue) {
   return { ...issue, afterPhotoUrl: issue.afterPhotoUrl ?? null };
 }
 
-/** Returns all issues. On the very first run the database is created from the seed data. */
+/** Returns all issues. On the very first run the issues file is created from the seed data. */
 export async function readIssues() {
   try {
     return JSON.parse(await readFile(DB_FILE, 'utf8')).map(withDefaults);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    await resetToSeed();
+    await resetIssues();
     return readIssues();
+  }
+}
+
+/** Returns all users (with password hashes). On the very first run users.json is created from the seed. */
+export async function readUsers() {
+  try {
+    return JSON.parse(await readFile(USERS_FILE, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    await resetUsers();
+    return readUsers();
   }
 }
 
 /** Writes to a temporary file first, then renames it: a rename is atomic,
  *  so a reader never sees a half-written file. */
-async function saveIssues(issues) {
-  const tempFile = `${DB_FILE}.tmp`;
-  await writeFile(tempFile, JSON.stringify(issues, null, 2));
-  await rename(tempFile, DB_FILE);
+async function saveJson(file, data) {
+  await mkdir(path.dirname(file), { recursive: true });
+  const tempFile = `${file}.tmp`;
+  await writeFile(tempFile, JSON.stringify(data, null, 2));
+  await rename(tempFile, file);
 }
 
 let queue = Promise.resolve();
 
 /**
- * Reads the issues, lets `change` modify the array in place, then saves it.
- * Each call waits for the previous one to finish (a promise queue), so two
+ * Runs `task` after every earlier write has finished (a promise queue), so two
  * requests can never read the same old data and overwrite each other's changes.
- * Resolves with whatever `change` returns.
+ * One queue serves both files, which keeps the rule simple: one write at a time.
  */
-export function updateIssues(change) {
-  const result = queue.then(async () => {
-    const issues = await readIssues();
-    const value = change(issues);
-    await saveIssues(issues);
-    return value;
-  });
+function enqueue(task) {
+  const result = queue.then(task);
   // A failed update must not block every later one; the caller still sees the error via `result`.
   queue = result.catch(() => {});
   return result;
+}
+
+/**
+ * Reads the issues, lets `change` modify the array in place, then saves it.
+ * Resolves with whatever `change` returns.
+ */
+export function updateIssues(change) {
+  return enqueue(async () => {
+    const issues = await readIssues();
+    const value = change(issues);
+    await saveJson(DB_FILE, issues);
+    return value;
+  });
+}
+
+/** Same as updateIssues, for the users file. */
+export function updateUsers(change) {
+  return enqueue(async () => {
+    const users = await readUsers();
+    const value = change(users);
+    await saveJson(USERS_FILE, users);
+    return value;
+  });
 }

@@ -4,12 +4,17 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import request from 'supertest';
-import { ADMIN_TOKEN, setupTestServer, validIssue } from './helpers.js';
+import { setupTestServer, signIn, validIssue } from './helpers.js';
 
 const server = await setupTestServer();
 const api = request(server.app);
 
-beforeEach(() => server.resetDatabase());
+let staffAuth; // "Bearer <token>" of the demo staff account, fresh for each test
+
+beforeEach(async () => {
+  await server.resetDatabase();
+  staffAuth = await signIn(api, 'staff');
+});
 after(() => server.cleanup());
 
 async function firstOpenIssue() {
@@ -18,12 +23,12 @@ async function firstOpenIssue() {
 }
 
 describe('PATCH /api/issues/:id/status', () => {
-  it('returns 401 without a valid admin token', async () => {
+  it('returns 401 without a valid sign-in token', async () => {
     const issue = await firstOpenIssue();
     await api.patch(`/api/issues/${issue.id}/status`).send({ status: 'resolved' }).expect(401);
     await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', 'wrong')
+      .set('Authorization', 'Bearer wrong')
       .send({ status: 'resolved' })
       .expect(401);
   });
@@ -32,7 +37,7 @@ describe('PATCH /api/issues/:id/status', () => {
     const issue = await firstOpenIssue();
     const res = await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .send({ status: 'done' })
       .expect(400);
     assert.ok(res.body.details.status);
@@ -42,7 +47,7 @@ describe('PATCH /api/issues/:id/status', () => {
     const issue = await firstOpenIssue();
     const res = await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .send({ status: 'in_progress', note: 'Crew sent' })
       .expect(200);
 
@@ -56,7 +61,7 @@ describe('PATCH /api/issues/:id/status', () => {
     const issue = await firstOpenIssue();
     const res = await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .send({ status: 'resolved', note: 'x'.repeat(201) })
       .expect(400);
     assert.ok(res.body.details.note);
@@ -65,7 +70,7 @@ describe('PATCH /api/issues/:id/status', () => {
   it('returns 404 for an unknown issue', async () => {
     await api
       .patch('/api/issues/does-not-exist/status')
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .send({ status: 'resolved' })
       .expect(404);
   });
@@ -85,14 +90,14 @@ describe('DELETE /api/issues/:id', () => {
     const photoFile = path.join(server.uploadsDir, path.basename(created.body.photoUrl));
     assert.ok(existsSync(photoFile));
 
-    await api.delete(`/api/issues/${created.body.id}`).set('x-admin-token', ADMIN_TOKEN).expect(204);
+    await api.delete(`/api/issues/${created.body.id}`).set('Authorization', staffAuth).expect(204);
 
     await api.get(`/api/issues/${created.body.id}`).expect(404);
     assert.equal(existsSync(photoFile), false);
   });
 
   it('returns 404 for an unknown issue', async () => {
-    await api.delete('/api/issues/does-not-exist').set('x-admin-token', ADMIN_TOKEN).expect(404);
+    await api.delete('/api/issues/does-not-exist').set('Authorization', staffAuth).expect(404);
   });
 });
 
@@ -103,7 +108,7 @@ describe('after photo on PATCH /api/issues/:id/status', () => {
   function resolveWithPhoto(id, name, status = 'resolved') {
     return api
       .patch(`/api/issues/${id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .field({ status, note: 'Fixed' })
       .attach('afterPhoto', ...image(name));
   }
@@ -129,7 +134,7 @@ describe('after photo on PATCH /api/issues/:id/status', () => {
     const issue = await firstOpenIssue();
     const res = await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .field({ status: 'resolved' })
       .attach('afterPhoto', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' })
       .expect(400);
@@ -151,7 +156,7 @@ describe('after photo on PATCH /api/issues/:id/status', () => {
     const resolved = await resolveWithPhoto(issue.id, 'after').expect(200);
     const res = await api
       .patch(`/api/issues/${issue.id}/status`)
-      .set('x-admin-token', ADMIN_TOKEN)
+      .set('Authorization', staffAuth)
       .send({ status: 'in_progress', note: 'Reopened' })
       .expect(200);
     assert.equal(res.body.status, 'in_progress');
@@ -164,7 +169,7 @@ describe('after photo on PATCH /api/issues/:id/status', () => {
     const files = [uploadedFile(created.body.photoUrl), uploadedFile(resolved.body.afterPhotoUrl)];
     assert.ok(files.every((file) => existsSync(file)));
 
-    await api.delete(`/api/issues/${created.body.id}`).set('x-admin-token', ADMIN_TOKEN).expect(204);
+    await api.delete(`/api/issues/${created.body.id}`).set('Authorization', staffAuth).expect(204);
     assert.ok(files.every((file) => !existsSync(file)));
   });
 

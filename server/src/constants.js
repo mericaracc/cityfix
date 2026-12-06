@@ -37,4 +37,11 @@ export const LIMITS = {
   name: { min: 0, max: 60 }, // reporter and comment author; empty means "Anonymous"
   comment: { min: 1, max: 500 },
   statusNote: { min: 0, max: 200 },
+  userName: { min: 2, max: 60 }, // name of a registered account
 };
+
+/** Minimum password length for new accounts. */
+export const MIN_PASSWORD_LENGTH = 8;
+
+/** Something@something.something without spaces: a sanity check, not a full email validator. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

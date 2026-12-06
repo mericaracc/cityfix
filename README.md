@@ -40,7 +40,7 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Issue detail | `/issues/:id` | Photo or category icon (when a report is resolved with an **after photo**, "Before" and "After" photos side by side), facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
 | Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
 | Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts (shown by district name) |
-| Admin | `/admin` | Staff enter the admin token (kept in `sessionStorage`), change status with a note (when resolving, optionally attach an **after photo**), delete spam |
+| Staff portal | `/staff` | City staff sign in with their own account (see [Demo accounts](#demo-accounts)), change status with a note (when resolving, optionally attach an **after photo**), delete spam. `/admin` redirects here |
 | 404 | `*` | Friendly "Page not found" |
 
 **Display settings.** The header has two toggle buttons, **High contrast** and **Larger text**. They are saved in this browser (`localStorage`, key `cityfix.display`) and applied as classes on `<html>`.
@@ -78,7 +78,7 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Build / dev server | Vite 5 | Fast dev server with a proxy to the API; production build to `client/dist` |
 | API | Node.js 22+ and Express 5 (ES modules) | Small REST API; Express 5 forwards errors from async handlers automatically |
 | Uploads | multer | Parses `multipart/form-data` for the optional photo |
-| Config | dotenv | Reads `server/.env` (port, admin token) so no secret is in the code |
+| Config | dotenv | Reads `server/.env` (port) so settings are not hard-coded |
 | CORS | cors | Lets the API be called from another origin; in development the Vite proxy makes calls same-origin anyway |
 | Maps | leaflet 1.9 + react-leaflet 4 | The only additions beyond the course stack. Leaflet is the standard small open-source map library and react-leaflet wraps it as React components (`MapContainer`, `TileLayer`, `Marker`). The map pictures come from free OpenStreetMap tiles, so **maps need an internet connection** (see limitations) |
 | Storage | One JSON file via `fs/promises` | No database to install, so the demo starts with one command |
@@ -102,15 +102,18 @@ member can read every line.
  Express app :4000 (server/src/app.js)
    cors → express.json → static /uploads → routes → JSON 404 → error handler
    │
+   ├─ middleware/auth.js (attachUser: Bearer token → req.user; requireUser, requireStaff)
+   ├─ routes/auth.js ── auth/passwords.js (scrypt), auth/sessions.js (in-memory tokens)
    ├─ routes/issues.js ── validation.js (check input)
    │                    ├─ constants.js (district ids, Sarajevo bounds)
    │                    ├─ photos.js (multer: photo in memory, saved after validation)
    │                    └─ trackingCode.js
    ├─ routes/stats.js
    ▼
- store.js  ── readIssues() / updateIssues(change)  (promise queue, temp file + rename)
+ store.js  ── readIssues() / updateIssues(change), readUsers() / updateUsers(change)
+   │           (one promise queue, temp file + rename)
    ▼
- server/data/db.json            server/uploads/<uuid>.jpg|png|webp
+ server/data/db.json   server/data/users.json   server/uploads/<uuid>.jpg|png|webp
 ```
 
 In production (`npm run build && npm start`) there is no Vite: Express serves the built React app
@@ -130,9 +133,10 @@ cityfix/
 ├── server/
 │   ├── package.json
 │   ├── eslint.config.js      # ESLint flat config (Node globals)
-│   ├── .env.example          # PORT=4000, ADMIN_TOKEN=change-me
+│   ├── .env.example          # PORT=4000
 │   ├── data/seed.json        # 18 demo issues at real Sarajevo places (committed); db.json is created from it
-│   ├── scripts/seed.js       # resets db.json from seed.json (dates shifted to today)
+│   ├── data/users.seed.json  # 3 demo accounts with scrypt password hashes (committed); users.json is created from it
+│   ├── scripts/seed.js       # resets db.json and users.json from the seed files (issue dates shifted to today)
 │   ├── uploads/              # uploaded photos (git-ignored except .gitkeep)
 │   ├── src/
 │   │   ├── index.js          # starts the server
@@ -140,14 +144,18 @@ cityfix/
 │   │   ├── config.js         # .env loading, paths, limits
 │   │   ├── constants.js      # categories, statuses, sort options, districts, Sarajevo bounds, text limits
 │   │   ├── geo.js            # haversine distance in metres (nearby reports)
-│   │   ├── store.js          # JSON file persistence with a write queue
+│   │   ├── store.js          # JSON file persistence (issues and users) with a write queue
+│   │   ├── users.js          # public user shape (no password hash), find user by id
+│   │   ├── auth/passwords.js # hashPassword / verifyPassword with scrypt
+│   │   ├── auth/sessions.js  # sign-in tokens in an in-memory Map, 7-day expiry
 │   │   ├── validation.js     # input validation (incl. district id and map pin), ValidationError
 │   │   ├── photos.js         # multer setup, save/delete photo files
 │   │   ├── trackingCode.js   # unique CF-XXXXXX codes
+│   │   ├── routes/auth.js    # /api/auth: register, login, me, logout
 │   │   ├── routes/issues.js  # /api/issues endpoints
 │   │   ├── routes/stats.js   # /api/stats
-│   │   └── middleware/       # requireAdmin.js, errorHandler.js
-│   └── test/                 # issues, admin, stats tests + helpers
+│   │   └── middleware/       # auth.js (attachUser, requireUser, requireStaff), errorHandler.js
+│   └── test/                 # issues, admin, auth, stats tests + helpers
 └── client/
     ├── eslint.config.js      # ESLint flat config (React, hooks)
     ├── package.json, vite.config.js, tailwind.config.js, postcss.config.js, index.html
@@ -171,18 +179,31 @@ glob pattern) and npm.
 
 ```bash
 npm run install:all                    # installs root, server and client dependencies
-cp server/.env.example server/.env     # then set your own ADMIN_TOKEN
-npm run seed                           # loads the 18 demo reports into server/data/db.json
+cp server/.env.example server/.env     # optional: only sets the port
+npm run seed                           # loads the 18 demo reports and the 3 demo accounts
 npm run dev                            # starts API and client together
 ```
 
 - Client: http://localhost:5180
 - API: http://localhost:4000 (for example http://localhost:4000/api/health)
-- Admin page: open http://localhost:5180/admin (or the "City staff sign-in" link in the footer)
-  and enter the `ADMIN_TOKEN` value from `server/.env`.
+- Staff portal: sign in at http://localhost:5180/login with a staff account from
+  [Demo accounts](#demo-accounts); staff land on `/staff`.
 
-If `server/.env` is missing the server still starts, but it logs a warning and refuses every admin
-request. If `db.json` is missing it is created from the seed data on the first request.
+Without `server/.env` the server uses port 4000. If `db.json` or `users.json` is missing it is
+created from the seed data on the first request that needs it.
+
+## Demo accounts
+
+| Name | Role | Municipality | Email | Password |
+|---|---|---|---|---|
+| Amra Hodžić | staff | Centar municipality | `amra@cityfix.demo` | `amra-demo-2026` |
+| Haris Begić | staff | Novi Grad municipality | `haris@cityfix.demo` | `haris-demo-2026` |
+| Emir | resident (owns the seed reports by "Emir") | | `emir@cityfix.demo` | `emir-demo-2026` |
+
+**Demo only.** These passwords are public, so change them (or replace `users.seed.json`) before
+any real deployment. The seed file stores only scrypt hashes, never the passwords. Anyone can
+register a resident account at `/register`; staff accounts exist only in the seed file.
+Reporting a problem never needs an account.
 
 ## Scripts (run from the project root)
 
@@ -190,7 +211,7 @@ request. If `db.json` is missing it is created from the seed data on the first r
 |---|---|
 | `npm run install:all` | `npm install` in root, `server/` and `client/` |
 | `npm run dev` | Server with `node --watch` on :4000 and Vite on :5180, side by side |
-| `npm run seed` | Resets `server/data/db.json` to the demo data (photos in `uploads/` are kept) |
+| `npm run seed` | Resets `server/data/db.json` and `server/data/users.json` to the demo data (photos in `uploads/` are kept; registered accounts are removed) |
 | `npm run lint` | ESLint for server and client (0 problems expected) |
 | `npm test` | Runs the server test suite (`node --test`) |
 | `npm run build` | Builds the React app into `client/dist` |
@@ -205,14 +226,19 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
 |---|---|---|---|---|
 | GET | `/api/issues` | `?category=&status=&district=&q=&sort=newest\|oldest\|upvotes` | 200 `Issue[]` | 400 unknown category, status, district or sort |
 | GET | `/api/issues/nearby` | `?lat=&lng=&radius=` (lat/lng required, inside the Sarajevo box; radius 10–1000 m, default 150) | 200 `Issue[]`: open or in-progress reports with a pin within the radius, nearest first, max 5, each with a `distance` in metres | 400 |
+| GET | `/api/issues/mine` | header `Authorization: Bearer <token>` | 200 `Issue[]`: the signed-in user's reports, newest first | 401 |
 | GET | `/api/issues/:id` | | 200 `Issue` | 404 |
 | GET | `/api/issues/track/:code` | code is case-insensitive, surrounding spaces ignored | 200 `Issue` | 404 |
-| POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` (an id, see below), `address` 3–150, `reporterName` 0–60 (default "Anonymous"), optional `photo` (JPG/PNG/WebP, max 3 MB), optional map pin: text fields `lat` and `lng` (or JSON `location: { lat, lng }`) | 201 `Issue` | 400 |
+| POST | `/api/issues` | `multipart/form-data` (or JSON): `title` 5–100, `description` 10–1000, `category`, `district` (an id, see below), `address` 3–150, `reporterName` 0–60 (default "Anonymous", or the account name when signed in), optional `photo` (JPG/PNG/WebP, max 3 MB), optional map pin: text fields `lat` and `lng` (or JSON `location: { lat, lng }`) | 201 `Issue` | 400 |
 | POST | `/api/issues/:id/upvote` | | 200 `{ upvotes }` | 404 |
 | POST | `/api/issues/:id/comments` | JSON `{ author?, text }` (text 1–500) | 201 `Comment` | 400, 404 |
-| PATCH | `/api/issues/:id/status` | header `x-admin-token`; JSON `{ status, note? }` (note max 200), **or** `multipart/form-data` with `status`, `note` and an optional file `afterPhoto` (same type and size rules as `photo`; only allowed when status is `resolved`, otherwise `details.afterPhoto`; a new one replaces the old) | 200 `Issue` | 400, 401, 404 |
-| DELETE | `/api/issues/:id` | header `x-admin-token` | 204 (photo and after photo files deleted too) | 401, 404 |
+| PATCH | `/api/issues/:id/status` | staff only: header `Authorization: Bearer <token>`; JSON `{ status, note? }` (note max 200), **or** `multipart/form-data` with `status`, `note` and an optional file `afterPhoto` (same type and size rules as `photo`; only allowed when status is `resolved`, otherwise `details.afterPhoto`; a new one replaces the old). The new history step gets `by`: the staff member's name | 200 `Issue` | 400, 401, 403, 404 |
+| DELETE | `/api/issues/:id` | staff only: header `Authorization: Bearer <token>` | 204 (photo and after photo files deleted too) | 401, 403, 404 |
 | GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts }` | |
+| POST | `/api/auth/register` | JSON `{ name, email, password }` (name 2–60, valid email, password at least 8 characters) | 201 `{ token, user }`, always role `resident` | 400, 409 email already used |
+| POST | `/api/auth/login` | JSON `{ email, password }` | 200 `{ token, user }` | 401 `Wrong email or password` (same for unknown email) |
+| GET | `/api/auth/me` | header `Authorization: Bearer <token>` | 200 `{ user }` | 401 |
+| POST | `/api/auth/logout` | header `Authorization: Bearer <token>` | 204 (the token stops working) | |
 | GET | `/api/health` | | 200 `{ ok: true }` | |
 
 - **Districts are ids.** The API accepts and returns the id: `stari-grad`, `centar`,
@@ -224,6 +250,12 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
   converts to numbers). Both must lie inside the Sarajevo box, latitude 43.78 to 43.92 and
   longitude 18.20 to 18.50; otherwise `400` with `details.location`. A report without a pin is
   fine (district and address are enough).
+- **Accounts.** `user` is `{ id, name, email, role: "resident" | "staff", municipality }`; the
+  password hash is never sent. Send the token from register or login as
+  `Authorization: Bearer <token>`. Protected routes answer `401 { "error": "Please sign in" }`
+  without a valid token and `403 { "error": "City staff only" }` for residents. A report made while
+  signed in is linked to the account (for `/api/issues/mine`), but the owner's `userId` is never
+  included in any response or in the open-data export.
 - **After photo.** Every issue has `afterPhotoUrl` (a string or `null`; older records without the field count as `null`).
 - `q` searches title, description, address, district id, district label and tracking code, ignoring
   case, so both "Ilidža" and "ilidza" find reports in that district.
@@ -239,11 +271,11 @@ The full issue object is described in `SPEC.md` (Domain section).
 npm test
 ```
 
-55 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
-fresh temporary folder (`DB_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
+81 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
+fresh temporary folder (`DB_FILE`, `USERS_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
 data before each test, so the real `db.json` is never touched. They cover filtering by district id, sorting and
 search (including district labels), map-pin validation (none, JSON, multipart text, one coordinate only, out of bounds, not a number), tracking codes, creating issues with and without photos, photo type and size limits,
-validation messages, the haversine distance and the nearby endpoint, after photos, 10 concurrent upvotes (none lost), comments, admin auth (401), status
+validation messages, the haversine distance and the nearby endpoint, after photos, 10 concurrent upvotes (none lost), comments, accounts (register, login, wrong password, logout, 401 for visitors and 403 for residents on staff actions, "my reports", no `userId` or `passwordHash` in any response or export), status
 changes with history, deletion including the photo file, stats, JSON 404s, malformed JSON, and a
 check that every seeded issue passes the same validation as a new report.
 
@@ -269,12 +301,14 @@ app from one port.
 - **Upvotes are limited on the client only.** The browser remembers voted issue ids in
   `localStorage`; the server accepts any upvote request. Clearing storage or calling the API
   directly allows repeat votes. Good enough to signal support, not a real vote.
-- **One shared admin token.** Staff send `x-admin-token`; it is compared with `ADMIN_TOKEN` from
-  `.env`. There are no individual staff accounts, no roles and no audit of who changed what. The
-  token is kept in `sessionStorage`, so it is forgotten when the tab closes. Use HTTPS in any real
-  deployment.
-- **No user accounts.** Reporting is anonymous on purpose (low barrier). "My reports" lives in the
-  browser's `localStorage`, so it does not follow the user to another device.
+- **Simple accounts.** Passwords are hashed with Node's built-in `scrypt` (random salt per user,
+  compared with `timingSafeEqual`). Sign-in tokens live in memory only (a `Map`, 7 days), so
+  restarting the server signs everyone out. There is no password reset, no email confirmation and
+  no limit on login attempts. Staff accounts are created only through the seed file. Use HTTPS in
+  any real deployment, otherwise tokens and passwords travel in plain text.
+- **Accounts are optional.** Reporting stays anonymous on purpose (low barrier). Anonymous
+  reports are remembered in the browser's `localStorage` only; reports made while signed in are
+  listed under "My reports" on any device.
 - **Maps need internet.** The map pictures (tiles) are loaded from OpenStreetMap, so offline the
   map area stays grey. Everything else still works, and the Browse list shows every report.
   The pin is optional on purpose: a keyboard or screen-reader user can always report with
@@ -292,8 +326,9 @@ app from one port.
 
 - Geolocation ("use my location") and address search for the pin, and a self-hosted or paid tile
   service for heavy use.
-- Accounts for residents (follow reports across devices, notifications by email or push) and
-  individual staff logins with roles.
+- Notifications by email or push when a followed report changes, password reset, and an admin
+  screen for creating staff accounts.
+- Sessions in a database (so a restart keeps people signed in) and a limit on login attempts.
 - Server-side protection against repeated votes and spam (rate limiting).
 - A real database (for example SQLite or PostgreSQL) for multiple users and servers.
 - Automated browser tests for the client, including accessibility checks.
