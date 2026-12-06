@@ -1,36 +1,18 @@
 import { CATEGORIES, STATUSES, districtLabel } from '../constants.js';
-import { EXPORT_URLS, getStats } from '../api.js';
+import { getStats } from '../api.js';
 import { formatPercent } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
+import BarPanel from '../components/BarPanel.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import KeyNumber from '../components/KeyNumber.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
+import OpenDataDownloads from '../components/OpenDataDownloads.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 import StatBar from '../components/StatBar.jsx';
 import { CategoryIcon, StatusIcon } from '../components/Icons.jsx';
-
-function KeyNumber({ label, value, detail }) {
-  return (
-    <div className="card p-5">
-      <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className="mt-2 text-3xl font-semibold tabular-nums">{value}</dd>
-      {detail && <dd className="mt-2 text-sm text-muted">{detail}</dd>}
-    </div>
-  );
-}
-
-function BarPanel({ id, title, children }) {
-  return (
-    <section aria-labelledby={id} className="card p-5">
-      <SectionHeading id={id} className="mb-5">
-        {title}
-      </SectionHeading>
-      <ul className="space-y-4">{children}</ul>
-    </section>
-  );
-}
 
 // Fill classes for the category share bar, in CATEGORIES order: grays plus shades of
 // the one red accent. The colours only separate the segments; the list below the bar
@@ -123,33 +105,6 @@ function RepairSpeed({ stats }) {
   );
 }
 
-function OpenData() {
-  return (
-    <section aria-labelledby="open-data-heading" className="card mt-10 p-5 sm:p-6">
-      <SectionHeading id="open-data-heading">Open data</SectionHeading>
-      <p className="mt-2 max-w-2xl text-muted">
-        Every report is public. Download the full list to check our numbers or build something with it: title, category,
-        district, status, support, dates and map position.
-      </p>
-      <ul className="mt-4 flex flex-wrap gap-3">
-        <li>
-          <a href={EXPORT_URLS.csv} download className="btn-secondary">
-            Download all reports (CSV, spreadsheet)
-          </a>
-        </li>
-        <li>
-          <a href={EXPORT_URLS.json} download="cityfix-sarajevo.json" className="btn-secondary">
-            Download all reports (JSON)
-          </a>
-        </li>
-      </ul>
-      <p className="mt-4 text-sm text-muted">
-        Privacy: reporter names and comments are never included in the download.
-      </p>
-    </section>
-  );
-}
-
 function Stats({ stats }) {
   const resolved = stats.byStatus.resolved ?? 0;
   const inProgress = stats.byStatus.in_progress ?? 0;
@@ -208,7 +163,7 @@ function Stats({ stats }) {
         )}
       </section>
 
-      <OpenData />
+      <OpenDataDownloads className="mt-10" />
     </>
   );
 }

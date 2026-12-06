@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
 import { getDistrictStatus, getIssues } from '../api.js';
-import { districtLabel, findDistrictState } from '../constants.js';
+import { districtLabel } from '../constants.js';
 import { formatDate, timeAgo } from '../format.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFetch from '../hooks/useFetch.js';
+import DistrictStatusList, { citySummary } from '../components/DistrictStatusList.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
-import { DistrictStateIcon } from '../components/Icons.jsx';
 import LoadingMessage from '../components/LoadingMessage.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
@@ -16,54 +16,9 @@ import StatusBadge from '../components/StatusBadge.jsx';
 
 const LIST_LENGTH = 5;
 
-/** One sentence that sums up the whole city, e.g. "2 of 6 districts need attention". */
-function citySummary(rows) {
-  const needAttention = rows.filter((row) => row.state === 'needs_attention').length;
-  if (needAttention === 1) return `1 of ${rows.length} districts needs attention`;
-  if (needAttention > 1) return `${needAttention} of ${rows.length} districts need attention`;
-  if (rows.every((row) => row.state === 'clear')) return `All ${rows.length} districts are clear`;
-  return 'No district needs attention';
-}
-
 /** When the issue was marked resolved: the latest history step that set "resolved" (same rule as the server). */
 function resolvedAt(issue) {
   return issue.history.findLast((step) => step.status === 'resolved')?.at ?? issue.updatedAt;
-}
-
-function plural(count, word) {
-  return `${count} ${count === 1 ? word : `${word}s`}`;
-}
-
-function StateBadge({ state }) {
-  const { label, badgeClass } = findDistrictState(state);
-  return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-sm font-medium ${badgeClass}`}>
-      <DistrictStateIcon state={state} className="h-4 w-4" />
-      {label}
-    </span>
-  );
-}
-
-function DistrictRows({ rows }) {
-  return (
-    <ul className="card divide-y divide-rule">
-      {rows.map((row) => (
-        <li key={row.district} className="grid gap-x-6 gap-y-2 p-5 md:grid-cols-12 md:items-center">
-          <h3 className="text-lg font-semibold tracking-tight md:col-span-3">{districtLabel(row.district)}</h3>
-          <div className="md:col-span-3">
-            <StateBadge state={row.state} />
-          </div>
-          <p className="tabular-nums md:col-span-3">
-            <span className="font-medium">{plural(row.unresolved, 'unresolved report')}</span>
-            {row.oldestUnresolvedDays !== null && (
-              <span className="block text-sm text-muted">oldest waiting {plural(row.oldestUnresolvedDays, 'day')}</span>
-            )}
-          </p>
-          <p className="text-sm tabular-nums text-muted md:col-span-3">{plural(row.resolvedLast30Days, 'report')} fixed in the last 30 days</p>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function IssueList({ id, title, issues, dateOf, dateLabel }) {
@@ -134,7 +89,7 @@ export default function StatusPage() {
           <h2 id="districts-heading" className="mb-4 text-2xl font-semibold tracking-tight">
             {citySummary(rows)}
           </h2>
-          <DistrictRows rows={rows} />
+          <DistrictStatusList rows={rows} />
         </section>
       )}
       <RecentActivity />

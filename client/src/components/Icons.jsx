@@ -150,6 +150,81 @@ export function AlertIcon(props) {
   );
 }
 
+export function UserIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Svg>
+  );
+}
+
+export function MenuIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </Svg>
+  );
+}
+
+export function SearchIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </Svg>
+  );
+}
+
+// Staff sidebar icons.
+export function OverviewIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M3 12 12 4l9 8M5 10v10h14V10" />
+    </Svg>
+  );
+}
+
+export function QueueIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M4 6h16M4 12h16M4 18h10" />
+    </Svg>
+  );
+}
+
+export function DistrictsIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+    </Svg>
+  );
+}
+
+export function DownloadIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M12 4v12m0 0-4-4m4 4 4-4M4 20h16" />
+    </Svg>
+  );
+}
+
+export function ArrowLeftIcon(props) {
+  return (
+    <Svg {...props}>
+      <path d="M19 12H5m6-6-6 6 6 6" />
+    </Svg>
+  );
+}
+
 const CATEGORY_ICONS = {
   road: RoadIcon,
   garbage: GarbageIcon,
