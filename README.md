@@ -32,26 +32,51 @@ Because the app is about accessibility, the app itself is built to be accessible
 
 ## Features
 
+The site has two portals with their own layout: the **public portal** for residents
+(`components/PublicLayout.jsx`: top navigation Home · Browse reports · Track my report · City
+status · Dashboard, a "Sign in" link or the user menu, and the red "Report a problem" button) and
+the **staff portal** for city staff (`components/StaffLayout.jsx`: top bar with a report search,
+left sidebar Overview · Report queue · Districts · Open data · Public site).
+
+**Public portal**
+
 | Page | Path | What it does |
 |---|---|---|
-| Home | `/` | Mission, three live numbers from `/api/stats`, a **"Reports across Sarajevo" map** of every report with a pin (with legend and a "Browse all reports" link), "How it works", category shortcuts |
-| Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). Shows a tracking code on success and saves it under "My reports". When a pin is placed, a panel **"Already reported near this spot"** lists open reports within 150 m (nearest first) with a "Me too" button, so people can support an existing report instead of filing a duplicate |
+| Home | `/` | Hero "See something broken in Sarajevo? Tell the city." with a live "N new reports this week · N fixed so far" pill, Report / Browse buttons, a tracking-code box and the **live map** of every report with a pin; "What can you report?" category cards (open the form with that category); "Your neighbours care about these" (top 3 unfixed reports by "Me too", with a working Me too button); "How it works"; a band with three live numbers |
+| Report | `/report` | Accessible form: category radio cards, district dropdown, inline errors, error summary, photo preview, and an **optional map pin** (click the map, or use the keyboard button "Place pin at map centre"). **No account needed.** Shows a tracking code on success and remembers the report in this browser. When a pin is placed, a panel **"Already reported near this spot"** lists open reports within 150 m (nearest first) with a "Me too" button, so people can support an existing report instead of filing a duplicate |
 | Browse | `/issues` | Filters (search, district, category, status, sort) kept in the URL query string, so a filtered list can be bookmarked or shared. A **map above the list** (always visible, with a "Skip map, go to the list" link before it) shows one marker per filtered report with a pin: colour = status, letter = category, popup links to the report. A line says how many results have no pin |
-| Issue detail | `/issues/:id` | Photo or category icon (when a report is resolved with an **after photo**, "Before" and "After" photos side by side), facts, small map with the pin (if the report has one), status timeline, "Me too" button (once per browser), comments |
-| Track | `/track` | Look up a report by tracking code (case-insensitive) and see "My reports" saved in this browser |
-| Dashboard | `/dashboard` | Totals, resolution rate, bars per status and category (plain divs, no chart library), top 5 districts (shown by district name) |
-| Staff portal | `/staff` | City staff sign in with their own account (see [Demo accounts](#demo-accounts)), change status with a note (when resolving, optionally attach an **after photo**), delete spam. `/admin` redirects here |
+| Issue detail | `/issues/:id` | Photo or category icon (when a report is resolved with an **after photo**, "Before" and "After" photos side by side), facts, small map with the pin (if the report has one), status timeline (each staff step shows "by <name>"), "Me too" button (once per browser), comments |
+| Track | `/track` | Look up a report by tracking code (case-insensitive) and see the reports sent from this browser |
+| City status | `/status` | One row per district: clear, in hand, or **needs attention** (a report has waited 14 days or more), shown with icon + word; a headline such as "4 of 6 districts need attention"; "Recently resolved" and "Newly reported" lists |
+| Dashboard | `/dashboard` | Key numbers with "new this week" vs the previous week, resolution rate, a "resolved within 7 days" meter, median time to fix, bars per status and category (plain divs, no chart library), top 5 districts, and the **open data** downloads (CSV and JSON, without reporter names or comments) |
+| Sign in | `/login` | Tabs Resident / City staff (they only change the heading and help text; one form). Staff go to `/staff`, residents back to `?next=` or `/my-reports`. The footer link "City staff sign-in" opens the staff tab |
+| Register | `/register` | Create a resident account (name, email, password of at least 8 characters) |
+| My reports | `/my-reports` | Signed-in residents only: "Saved on your account" (from the server, any device) plus "Sent from this browser" (anonymous reports kept in `localStorage`) |
 | 404 | `*` | Friendly "Page not found" |
 
-**Display settings.** The header has two toggle buttons, **High contrast** and **Larger text**. They are saved in this browser (`localStorage`, key `cityfix.display`) and applied as classes on `<html>`.
+**Staff portal** (signed-in staff only: visitors are sent to `/login?next=…`, residents see a
+"City staff only" page; the server enforces the same rule with 401/403)
+
+| Page | Path | What it does |
+|---|---|---|
+| Overview | `/staff` | "Good morning, <name>", 4 KPI cards, map of all reports, Most supported, By status / By category bars, and the **Needs action** table (unresolved, oldest first, waiting 14 days or more marked overdue) with **Start work**, **Mark fixed** (optional after photo) and **Reject** buttons |
+| Report queue | `/staff/queue` | Every report with the same filters as Browse (the top-bar search lands here): change status with a note, attach an after photo when resolving, delete spam |
+| Districts | `/staff/districts` | The district status table of the city status page |
+| Open data | `/staff/data` | The CSV and JSON downloads |
+
+`/admin` (the old address) redirects to `/staff`.
+
+**Display settings.** Both portals have two toggle buttons, **High contrast** and **Larger text** (public: top strip of the header; staff: bottom of the sidebar). They are saved in this browser (`localStorage`, key `cityfix.display`) and applied as classes on `<html>`.
 
 ## Accessibility features
 
 - Semantic landmarks (`header`, `nav`, `main`, `footer`) and exactly one `h1` per page.
 - "Skip to content" link, visible focus ring on every interactive element, fully keyboard usable.
 - After each route change, focus moves to `<main>` and the tab title changes, so keyboard and
-  screen-reader users land at the start of the new page (`components/Layout.jsx`,
-  `hooks/useDocumentTitle.js`).
+  screen-reader users land at the start of the new page. The focus logic is in
+  `hooks/useFocusOnNavigate.js`, used by both layouts (`components/PublicLayout.jsx` and
+  `components/StaffLayout.jsx`); tab titles come from `hooks/useDocumentTitle.js`.
+- Headers are not sticky, so they never cover the element that has keyboard focus (WCAG 2.4.11).
 - Forms: every field has a `<label>`, hints and errors are linked with `aria-describedby`, invalid
   fields get `aria-invalid`, and an error summary with `role="alert"` receives focus and links to
   each field.
@@ -66,7 +91,12 @@ Because the app is about accessibility, the app itself is built to be accessible
   and have a text `title`, a legend explains them in words, and keyboard users can place a pin with
   a button instead of clicking.
 - Display settings in the header: high contrast (black on white, underlined links, stronger borders and focus) and larger text (bigger root font size), both announced with `aria-pressed`.
-- Responsive down to 360 px; the wide admin table scrolls sideways and is keyboard-scrollable.
+- Contrast meets WCAG AA: body text 17.7:1, secondary gray text 7.6:1 on white, the red accent
+  6.0:1, white on the red button 6.0:1 (values in `client/tailwind.config.js`).
+- The sign-in tabs are real ARIA tabs (arrow keys move between them); the user menu is a button
+  with `aria-expanded` and a plain list of links.
+- Responsive down to 360 px; the wide staff tables scroll sideways and are keyboard-scrollable, and
+  the staff sidebar folds behind a "Menu" button on small screens.
 
 ## Tech stack
 
@@ -81,7 +111,7 @@ Because the app is about accessibility, the app itself is built to be accessible
 | Config | dotenv | Reads `server/.env` (port) so settings are not hard-coded |
 | CORS | cors | Lets the API be called from another origin; in development the Vite proxy makes calls same-origin anyway |
 | Maps | leaflet 1.9 + react-leaflet 4 | The only additions beyond the course stack. Leaflet is the standard small open-source map library and react-leaflet wraps it as React components (`MapContainer`, `TileLayer`, `Marker`). The map pictures come from free OpenStreetMap tiles, so **maps need an internet connection** (see limitations) |
-| Storage | One JSON file via `fs/promises` | No database to install, so the demo starts with one command |
+| Storage | JSON files via `fs/promises` (`db.json` for issues, `users.json` for accounts) | No database to install, so the demo starts with one command |
 | Tests | `node:test`, `node:assert`, supertest | Built into Node; supertest calls the Express app without opening a port |
 | Dev tooling | concurrently | `npm run dev` starts server and client together |
 | Linting | ESLint 9 (flat config) with eslint-plugin-react and eslint-plugin-react-hooks | Catches mistakes and rule-of-hooks errors before they reach the browser |
@@ -108,7 +138,8 @@ member can read every line.
    │                    ├─ constants.js (district ids, Sarajevo bounds)
    │                    ├─ photos.js (multer: photo in memory, saved after validation)
    │                    └─ trackingCode.js
-   ├─ routes/stats.js
+   ├─ routes/stats.js ── stats.js (pure functions: dashboard numbers, district status)
+   ├─ routes/export.js ── export.js (open data: allowed fields, CSV)
    ▼
  store.js  ── readIssues() / updateIssues(change), readUsers() / updateUsers(change)
    │           (one promise queue, temp file + rename)
@@ -153,9 +184,12 @@ cityfix/
 │   │   ├── trackingCode.js   # unique CF-XXXXXX codes
 │   │   ├── routes/auth.js    # /api/auth: register, login, me, logout
 │   │   ├── routes/issues.js  # /api/issues endpoints
-│   │   ├── routes/stats.js   # /api/stats
+│   │   ├── stats.js          # dashboard numbers and district status (pure functions)
+│   │   ├── export.js         # open data: export fields and CSV
+│   │   ├── routes/stats.js   # /api/stats, /api/stats/districts
+│   │   ├── routes/export.js  # /api/export.json, /api/export.csv
 │   │   └── middleware/       # auth.js (attachUser, requireUser, requireStaff), errorHandler.js
-│   └── test/                 # issues, admin, auth, stats tests + helpers
+│   └── test/                 # issues, nearby, geo, admin, auth, stats, transparency tests + helpers
 └── client/
     ├── eslint.config.js      # ESLint flat config (React, hooks)
     ├── package.json, vite.config.js, tailwind.config.js, postcss.config.js, index.html
@@ -167,9 +201,10 @@ cityfix/
         ├── validation.js     # client-side form validation (mirrors the server)
         ├── format.js         # dates, relative time, percentages
         ├── index.css         # Tailwind layers, focus ring, buttons, display modes
-        ├── hooks/            # useFetch, useStoredState, useDocumentTitle
-        ├── pages/            # one component per route
-        └── components/       # reusable UI pieces; CityMap, LocationPicker, IssuesMap are the map parts
+        ├── auth/             # AuthContext (who is signed in), RouteGuards (RequireUser, RequireStaff), redirects (?next=)
+        ├── hooks/            # useFetch, useStoredState, useDocumentTitle, useFocusOnNavigate, useIssueFilters, useDisplaySettings
+        ├── pages/            # one component per route (public pages and Staff*Page.jsx)
+        └── components/       # PublicLayout, StaffLayout and reusable UI pieces; CityMap, LocationPicker, IssuesMap are the map parts
 ```
 
 ## Getting started
@@ -234,7 +269,10 @@ All endpoints are under `/api` and return JSON. Text fields are trimmed. Validat
 | POST | `/api/issues/:id/comments` | JSON `{ author?, text }` (text 1–500) | 201 `Comment` | 400, 404 |
 | PATCH | `/api/issues/:id/status` | staff only: header `Authorization: Bearer <token>`; JSON `{ status, note? }` (note max 200), **or** `multipart/form-data` with `status`, `note` and an optional file `afterPhoto` (same type and size rules as `photo`; only allowed when status is `resolved`, otherwise `details.afterPhoto`; a new one replaces the old). The new history step gets `by`: the staff member's name | 200 `Issue` | 400, 401, 403, 404 |
 | DELETE | `/api/issues/:id` | staff only: header `Authorization: Bearer <token>` | 204 (photo and after photo files deleted too) | 401, 403, 404 |
-| GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts }` | |
+| GET | `/api/stats` | | 200 `{ total, byStatus, byCategory, resolutionRate, topDistricts, newThisWeek, newPreviousWeek, resolvedWithin7DaysRate, medianDaysToResolve }` | |
+| GET | `/api/stats/districts` | | 200 `[{ district, unresolved, oldestUnresolvedDays, resolvedLast30Days, state }]` for all six districts; `state` is `clear`, `in_hand` or `needs_attention` (oldest unresolved report waited 14 days or more) | |
+| GET | `/api/export.json` | | 200 every report with only `id, trackingCode, title, category, district, status, upvotes, createdAt, updatedAt, lat, lng` (no reporter names, comments or `userId`) | |
+| GET | `/api/export.csv` | | 200 the same as a CSV download (`cityfix-sarajevo.csv`), starting with a UTF-8 BOM; cells starting with `=`, `+`, `-` or `@` are neutralised against spreadsheet formula injection | |
 | POST | `/api/auth/register` | JSON `{ name, email, password }` (name 2–60, valid email, password at least 8 characters) | 201 `{ token, user }`, always role `resident` | 400, 409 email already used |
 | POST | `/api/auth/login` | JSON `{ email, password }` | 200 `{ token, user }` | 401 `Wrong email or password` (same for unknown email) |
 | GET | `/api/auth/me` | header `Authorization: Bearer <token>` | 200 `{ user }` | 401 |
@@ -271,7 +309,7 @@ The full issue object is described in `SPEC.md` (Domain section).
 npm test
 ```
 
-81 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
+More than 80 API tests in `server/test/` (`node:test` + supertest). Each test file points the server at a
 fresh temporary folder (`DB_FILE`, `USERS_FILE`, `UPLOADS_DIR` environment variables) and resets it to the seed
 data before each test, so the real `db.json` is never touched. They cover filtering by district id, sorting and
 search (including district labels), map-pin validation (none, JSON, multipart text, one coordinate only, out of bounds, not a number), tracking codes, creating issues with and without photos, photo type and size limits,
@@ -320,7 +358,7 @@ app from one port.
 - **Validation is duplicated.** The client validates for fast feedback, the server validates
   because the client can never be trusted. The limits exist in both `constants.js` files and must
   be kept in sync by hand.
-- **No rate limiting or spam filtering** beyond admin deletion.
+- **No rate limiting or spam filtering** beyond staff deletion.
 
 ## Future work
 

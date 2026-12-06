@@ -14,3 +14,4 @@
 - v2 Sarajevo + map: commit 8285518, 39 tests.
 - v3 (F1 nearby reports, F2 before/after photo, F3 display settings, F4 ESLint 9 + GitHub Actions CI): 55 tests, `npm run lint` clean, docs refreshed.
 - v6 clean app look (branch redesign-clean): flat white cards, gray-200 borders, one sans font, red accent only; replaces v4 Swiss + Broadsheet. Lint 0, 66 tests, build clean.
+- 2026-12-06: v6 clean look + v7 accounts/two portals (public + staff portal, scrypt passwords, in-memory sessions) approved by the user and being merged into main. Docs refreshed: STUDY_GUIDE (104 Q&A), DEMO_SCRIPT (staff Amra + resident Emir flow), README.
