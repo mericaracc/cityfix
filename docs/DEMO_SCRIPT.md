@@ -63,12 +63,12 @@ so the city sees what affects the most people. And because accessibility is our 
 itself is built to be accessible."
 
 Name the stack in one sentence: React, Tailwind and React Router in the browser; Node.js and
-Express on the server; data in a JSON file; Leaflet with OpenStreetMap for the map; 55 automated
-API tests.
+Express on the server; data in JSON files; Leaflet with OpenStreetMap for the map; more than 80
+automated API tests.
 
-**Hand-over:** open the home page (http://localhost:5180). Point at the three live numbers in
-"Sarajevo so far": **18 problems reported, 4 being fixed now, 33% already resolved.** Scroll a
-little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded reports have none).
+**Hand-over:** open the home page (http://localhost:5180). Point at the "Live reports across the
+city" map next to the headline: 15 pins (3 seeded reports have none). Scroll down to the dark band
+of live numbers: **18 problems reported by residents, 4 being fixed right now, 33% already fixed.**
 "B will show you what a resident does."
 
 ---
@@ -105,8 +105,8 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
 
 ### Step 2: Tracking code (about 15 s)
 5. The success screen shows the tracking code on the ticket. Click **Copy code** ("Copied to
-   clipboard."). Say: "This code is all Amra needs. It is also saved under My reports in this
-   browser." **Write the code down or keep it in the clipboard** for Speaker C.
+   clipboard."). Say: "This code is all Amra needs. She did not need an account, and the report
+   is also remembered in this browser." **Write the code down or keep it in the clipboard** for Speaker C.
 
 ### Step 3: Browse, filter and the map (about 35 s)
 6. Click **Browse reports** in the header. 19 reports (18 seeded plus ours); the map sits above
@@ -143,62 +143,92 @@ little: the "Reports across Sarajevo" map right below shows 15 pins (3 seeded re
 
 ## Part 3: Speaker C, city side, accessibility and impact (4:30 to 7:00)
 
-**Before the demo, C prepares two small photos** (JPG/PNG/WebP, under 3 MB): the report photo from Step 1
-(the blocked ramp, "before") and an **after photo** (the cleared ramp) in the same folder.
+**Before the demo, C prepares an after photo** (JPG/PNG/WebP, under 3 MB): a picture of a lowered
+curb or a finished ramp, named `after.jpg`, in the same folder as the report photo. C also has the
+demo account emails and passwords from **README → Demo accounts** in a note (do not show the note
+on the projector).
 
-### Step 5: Admin resolves it with an after photo (about 50 s)
-15. Scroll to the footer and click **City staff sign-in** (or open `/admin`).
-16. Enter the admin token from `server/.env` (with the default example file it is `change-me`)
-    and click **Sign in**. Mention: "The token is kept only for this browser tab
-    (sessionStorage)."
-17. Our new report is the first row (newest first). Set **New status** to **Resolved**: an
-    optional **After photo** file input appears. Choose the prepared after photo, note
-    `Scooter parking moved away from the ramp`, click **Save**. The green confirmation is
-    announced to screen readers.
-18. Open the report (the title links to its detail page). The photos now sit side by side,
-    labelled **Before** and **After**, with the timeline below. "Residents see proof, not just a
+### Step 5: Sign in as city staff (about 20 s)
+15. Scroll to the footer and click **City staff sign-in**. The sign-in page opens on the **City
+    staff** tab ("City staff sign-in").
+16. Sign in as **Amra Hodžić** (staff, Centar municipality; email and password from the README).
+    You land on the staff portal at `/staff`: "Good morning/afternoon, Amra", the "City staff"
+    pill and "Centar municipality" in the top bar, and the sidebar Overview · Report queue ·
+    Districts · Open data. Say: "Every staff member has their own account. Passwords are stored
+    only as scrypt hashes, and residents can never open this portal: the server answers 403."
+
+### Step 6: Needs action table (about 40 s)
+17. Scroll to **Needs action**: unresolved reports, oldest first. Point at the rows waiting 14
+    days or more, marked overdue in red with an icon and the word, not colour alone.
+18. Find **Missing curb ramp at Marijin Dvor crossing** (CF-JH3T28, Amra's story from Part 1) and
+    click **Start work**. The message "… is now In progress." is announced and the numbers at the
+    top reload.
+19. In the same row click **Mark fixed**: focus jumps to the optional **after photo** field.
+    Choose `after.jpg` and click **Save as fixed**. The row leaves the table and the message says
+    it is now Resolved.
+    (Our new Skenderija report is the newest, so it is not in the top 10 here; type its code into
+    the search box in the top bar to find it in the **Report queue**, where staff can also add a
+    note or delete spam. Optional, only if time allows.)
+
+### Step 7: The public sees who fixed it (about 15 s)
+20. Click the report title in the row (or open it from Browse). The detail page shows the photo
+    **"After the fix"**, and the timeline: **Reported**, then **In progress … by Amra Hodžić**,
+    then **Resolved … by Amra Hodžić**. Say: "The name comes from the server's session, not from
+    the browser, so nobody can fake it. Residents see proof and a responsible person, not just a
     status word."
 
-### Step 6: Track page shows the update (about 15 s)
-19. Click **Track** in the header. Paste the tracking code (lower case also works) and click
-    **Find report**.
-20. The timeline shows **Reported**, then **Resolved: Scooter parking moved away from the
-    ramp**. Point at "My reports" on the right: the report is listed there too.
+### Step 8: A resident's view (about 30 s)
+21. Click **Sign out** in the staff top bar (you are back on the public home page). Click **Sign
+    in** in the header, keep the **Resident** tab, and sign in as **Emir** (password from the README).
+22. Emir lands on **My reports**. Under "Saved on your account": the Marijin Dvor curb ramp, now
+    **Resolved**, and his other report from Vogošća. Say: "Emir reported the ramp; he sees it fixed
+    on any device."
+23. Point at the right column "Sent from this browser": our Skenderija report from Part 2 is there,
+    sent **without an account**. Say: "Reporting never needs an account. The tracking code is
+    enough; an account only keeps your reports in one place." Optional: click **Track my report**,
+    paste the Skenderija code (lower case also works) and show its timeline.
 
-### Step 7: Dashboard (about 15 s)
-21. Click **Dashboard**: 19 problems reported, resolution rate **37%** (7 of 19 resolved),
-    **4** being fixed now. Bars per status and per category, and "Districts with the most
-    reports": **Centar 5** (which now includes our new report), Stari Grad 4, Novo Sarajevo 3,
-    Novi Grad 3 and Ilidža 2. "No chart library: plain divs and Tailwind, and every number is also
-    written as text."
+### Step 9: City status, dashboard and open data (about 25 s)
+24. Click **City status** in the header. Headline: **"4 of 6 districts need attention"**. "A
+    district needs attention when a report has waited two weeks or more. Each state has an icon and
+    a word." Below: "Recently resolved" (our ramp is at the top) and "Newly reported".
+25. Click **Dashboard**: **19** problems reported, resolution rate **37%** (7 of 19 resolved),
+    **4** being fixed now, a "Resolved within 7 days of being reported" meter and the "Median time
+    to fix". "Districts with the most reports": **Centar 5** (with our new report), Stari Grad 4,
+    Novi Grad 3, Novo Sarajevo 3 and Ilidža 2. "No chart library: plain divs and Tailwind, and every
+    number is also written as text."
+26. Scroll to **Open data** and click **Download all reports (CSV, spreadsheet)**. Say: "Anyone can
+    check our numbers. Reporter names and comments are never in the file, and the CSV is protected
+    against spreadsheet formula tricks." (Staff have the same downloads under **Open data** in their
+    sidebar.)
 
-### Step 8: Accessibility moment (about 35 s)
-22. Click in the browser address bar, then use **only the keyboard**:
+### Step 10: Accessibility moment (about 20 s)
+27. Click in the browser address bar, then use **only the keyboard**:
     - Press **Tab** once: the **Skip to content** link appears. Press Enter.
     - Tab through the page: every element has a clear focus ring.
     - Open a page with Enter: focus moves to the start of the new content and the tab title
       changes, just like a normal page load.
-23. Point at any status badge: "Status is never shown by colour alone; there is always an icon and
-    a word."
-24. **Display settings (about 10 s):** in the header click **Larger text**, then **High
+28. **Display settings (about 10 s):** in the header click **Larger text**, then **High
     contrast**. Text grows, colours switch to black on white with underlined links, and both
-    buttons show a tick and are announced as pressed. "Saved in this browser, no account needed."
-    Switch both off again.
-25. Optional, if rehearsed: turn on VoiceOver (macOS: Cmd + F5) or NVDA on the report form and
+    buttons show a tick and are announced as pressed. "Saved in this browser, no account needed,
+    and it works in the staff portal too." Switch both off again.
+29. Optional, if rehearsed: turn on VoiceOver (macOS: Cmd + F5) or NVDA on the report form and
     let it read a field with its hint and error. Turn it off right after.
 
-### Step 9: Social impact (about 20 s)
+### Step 11: Social impact (about 15 s)
 - Lower barrier to participation: no account, two minutes, anonymous allowed.
-- Transparency and accountability: every status change is public with a note and a date.
+- Transparency and accountability: every status change is public with a note, a date and the
+  staff member's name; the city status page and open data show how the city is doing.
 - Collective voice: "Me too" turns many individual complaints into a visible priority.
 - Inclusion: accessibility barriers are a first-class category, and the tool itself works with a
   keyboard and a screen reader.
 
-### Step 10: Honest limits and future work (about 10 s)
-- Today: JSON file storage, upvote limit only in the browser, one shared admin token, the map
-  needs internet and the pin is placed by hand.
-- Next: "use my location" and address search, accounts and notifications, server-side vote and spam
-  protection, a real database, multiple languages.
+### Step 12: Honest limits and future work (about 10 s)
+- Today: JSON file storage, upvote limit only in the browser, sign-in sessions kept in server
+  memory (a restart signs everyone out), no password reset, the map needs internet and the pin is
+  placed by hand.
+- Next: "use my location" and address search, notifications and password reset, sessions in a
+  database, server-side vote and spam protection, a real database, multiple languages.
 
 **Close:** "CityFix: a cleaner, safer and more accessible city, one report at a time. Thank you;
 we are happy to take questions."
@@ -210,36 +240,46 @@ we are happy to take questions."
 **The day before**
 - [ ] Rehearse the full script twice with a stopwatch; each speaker knows the hand-over lines.
 - [ ] Record a backup screen video of the full click path, and take screenshots of each step
-      (home, report form with pin, success ticket, filtered list, home map, Browse map, detail with map and timeline, nearby panel, admin row with after photo, before/after detail, track result,
-      dashboard). Keep them on the presenting laptop, not only in the cloud.
+      (home, report form with pin, success ticket, filtered list, home map, Browse map, detail with
+      map and timeline, nearby panel, staff overview with the Needs action table, detail with
+      "After the fix" and "by Amra Hodžić", Emir's My reports, city status, dashboard with the open
+      data box). Keep them on the presenting laptop, not only in the cloud.
 - [ ] **Map tiles need internet. Have the list and screenshots as backup:** screenshot the
       home map, the report-page map with a pin, the Browse map (filtered and unfiltered) and the detail
       map. If the tiles do not load, the map area is grey; say so, use the list below the map and
       continue with screenshots for the map moments.
 - [ ] Prepare the demo photo file (JPG/PNG/WebP, under 3 MB, no faces or number plates) in an
       easy-to-find folder, and the report text in a note for pasting.
-- [ ] **Prepare the after photo** (a second small image of the cleared ramp, same rules) next to
-      the first one, and name the files `before.jpg` and `after.jpg` so they cannot be mixed up.
+- [ ] **Prepare the after photo** (a second small image of a finished curb ramp, same rules) next
+      to the first one, and name the files `before.jpg` and `after.jpg` so they cannot be mixed up.
+- [ ] Copy the staff (Amra) and resident (Emir) sign-in details from **README → Demo accounts**
+      into a private note. Do not put the passwords on a slide.
 - [ ] Re-open every source link once (especially [5] UNDP and [7] EEA) and check the numbers on your slides match them.
 
 **30 minutes before**
 - [ ] `node -v` shows 22 or newer.
-- [ ] `server/.env` exists (copy from `server/.env.example`) and you know the `ADMIN_TOKEN`.
 - [ ] Ports 4000 and 5180 are free: `lsof -i :4000 -i :5180` prints nothing. Quit other dev
       servers.
-- [ ] `npm run lint` and `npm test` pass (55 tests).
-- [ ] **Reseed:** `npm run seed` so the numbers match this script (18 reports, 33%, 27 "Me too").
+- [ ] `npm run lint` and `npm test` pass.
+- [ ] **Reseed:** `npm run seed` so the numbers match this script (18 reports, 33%, 27 "Me too",
+      4 of 6 districts need attention). It also resets the demo accounts and removes accounts
+      registered during rehearsal.
 - [ ] **Clear browser storage** for http://localhost:5180, or use a fresh private window:
-      reseeding does not clear the browser, so a rehearsal vote (`cityfix.upvoted`), old "My
-      reports" (`cityfix.myReports`), the display settings (`cityfix.display`, otherwise high
-      contrast or larger text may still be on) and a saved admin token would otherwise still be there.
+      reseeding does not clear the browser, so a rehearsal vote (`cityfix.upvoted`), old "Sent from
+      this browser" reports (`cityfix.myReports`), the display settings (`cityfix.display`,
+      otherwise high contrast or larger text may still be on) and a saved sign-in
+      (`cityfix.session`) would otherwise still be there.
       (DevTools → Application → Storage → Clear site data.)
-- [ ] `npm run dev`, then open http://localhost:5180 and check the home page shows 18 / 4 / 33%, and that the home and Browse maps show map tiles.
+- [ ] `npm run dev`, then open http://localhost:5180 and check the home page shows 18 / 4 / 33%,
+      and that the home and Browse maps show map tiles.
+- [ ] **A server restart signs everyone out** (sessions live in server memory). That is expected:
+      if you restart the server, or `node --watch` restarts it after a file change, just sign in
+      again. Do not edit server files during the demo.
 - [ ] Browser zoom set so the back row can read it (about 125 to 150%); close unrelated tabs,
       turn off notifications and do-not-disturb on.
 
 **Offline**
-- [ ] The app itself needs no internet (fonts fall back to the system font, no external scripts),
+- [ ] The app itself needs no internet (system fonts, no external scripts),
       **but the map tiles come from OpenStreetMap and need internet**. Test once with Wi-Fi off:
       everything works except the grey map area. Test once with Wi-Fi on and check the tiles load
       on the venue network. Use `localhost`, not a network IP, so the clipboard copy
@@ -247,11 +287,14 @@ we are happy to take questions."
 
 **If something breaks during the demo**
 - Server error or blank data: stop with Ctrl+C, run `npm run seed`, then `npm run dev` again
-  (about 10 seconds).
+  (about 10 seconds). Everyone is signed out after this; sign in again.
 - "Me too" button already disabled: storage was not cleared; say "this browser already voted" and
   move on, or show it in a private window.
-- Admin sign-in rejected: check the token in `server/.env`; restart the server if `.env` was
-  edited while it was running.
+- Sign-in rejected ("Wrong email or password"): check the email and password against README →
+  Demo accounts (the password is case-sensitive). If you were signed in and suddenly see the
+  sign-in page, the server restarted: sign in again.
+- Staff portal shows "City staff only": you are signed in as Emir (a resident). Sign out and sign
+  in as Amra.
 - Anything else: switch to the backup video or screenshots and keep talking.
 
 ## Sources
