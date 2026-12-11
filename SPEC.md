@@ -135,6 +135,57 @@ NavBar: logo, Map / Report / Track / City status (Report/Track/City status are
 disabled "coming soon" items in phase 1), right side "Sign in" or the user's
 name + "Sign out"; admins also see "Admin".
 
-## Out of scope for phase 1
-Creating/updating reports, tracking page, support ("me too"), photos, display
-settings, CSV export. Planned for later phases.
+## Phase 2 — Report, track, "me too", smaller type
+### Data changes
+- Report gains `history: [{ status, at, note }]` (oldest first; the first entry is
+  `open` "Report received" at `createdAt`) and `authorId` (user id or `null` for seed).
+- `supporters` (number) is replaced by `supporterIds: string[]` (user ids). Seed
+  fills it with placeholder ids `seed-1 … seed-N` so the demo counts stay. Public
+  shape exposes `supporters` (= length) and, when signed in, `supportedByMe`
+  (boolean) — never the id list.
+- Neighborhoods get fixed center points in `server/src/neighborhoods.js`; the server
+  sets a new report's `neighborhood` to the nearest center (plain distance math).
+
+### API additions
+| Method | Path | Auth | Body / result |
+|---|---|---|---|
+| POST | /reports | resident | `{title, description, category, lat, lng}` → 201 `{report}` (new `code`, status `open`) |
+| GET | /reports/nearby | – | `?lat&lng&category` → 200 `{reports}`: open/in-progress reports of that category within 150 m |
+| GET | /reports/mine | resident | 200 `{reports}` the user created, newest first |
+| GET | /reports/:code | – | 200 `{report}` incl. `history`; 404 `"No report with this tracking code"`; code is case-insensitive |
+| POST | /reports/:code/support | resident | 200 `{supporters, supportedByMe:true}`; idempotent; 403 on own report |
+| DELETE | /reports/:code/support | resident | 200 `{supporters, supportedByMe:false}` |
+Validation: title 5–80 chars, description 10–1000, category in list, lat/lng inside
+the Sarajevo box (400 `"Pick a location inside Sarajevo"`). Admins get 403 on the
+resident-only routes ("Staff accounts cannot report or support"). Text is trimmed;
+it is rendered as plain text by React (no HTML).
+Rate limit: one resident may create at most 10 reports per hour (429).
+
+### Pages
+- `/report` (resident; signed-out users see a short explanation + sign-in button
+  that returns here after sign-in). Steps on one page: 1) click the map to drop a
+  pin (also "Use my location" button; keyboard alternative: neighborhood select
+  that moves the pin to its center), 2) category chips, 3) title + description
+  with character counters. While a pin + category are set, show "Already reported
+  nearby?" cards from `/reports/nearby` with a "Me too" button so people support
+  instead of duplicating. Success view: big tracking code, Copy button, links
+  "Track this report" and "Report another".
+- `/track` — code input (format hint `CF-XXXXXX`); `/track/:code` — report detail:
+  title, category, neighborhood, status chip, description, small map with the pin,
+  vertical status timeline from `history`, Me too button with count.
+- Me too button (ReportCard, track page, nearby cards): signed-out → link to sign in;
+  resident → toggles support (optimistic update, rolled back on error); own report →
+  disabled "Your report"; admin → hidden. `aria-pressed` reflects state.
+- `/account` — "My reports" list (cards link to `/track/:code`) + empty state with a
+  "Report a problem" button.
+- NavBar: Report and Track become real links; City status stays "coming soon".
+  A coral "Report a problem" button on the right for everyone.
+
+### Type scale (the phase-1 text was too big)
+Base 16px. Home headline `clamp(1.75rem, 2.4vw, 2.75rem)`; page titles 1.5–1.75rem;
+section titles 1.25rem; card title 1rem semibold; meta text 0.875rem; chips
+0.9375rem with smaller padding; nav 0.9375rem. Everything else scales from these.
+Keep contrast and focus rules; 200% zoom must still work.
+
+## Out of scope (later phases)
+Admin status updates, photos, city status page, display settings, CSV export.
