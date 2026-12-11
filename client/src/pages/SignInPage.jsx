@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { login, register } from '../api'
@@ -23,6 +24,7 @@ function validate({ name, email, password }, registering) {
 }
 
 export function AuthForm({ registering = false, portal = 'resident' }) {
+  const t = useT()
   const { signIn, loading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -67,31 +69,32 @@ export function AuthForm({ registering = false, portal = 'resident' }) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
-      {message && <p className="error-box" role="alert">{message}</p>}
-      {registering && <Field name="name" label="Name" autoComplete="name" error={errors.name} />}
-      <Field name="email" label="Email" type="email" autoComplete="username" error={errors.email} />
+      {message && <p className="error-box" role="alert">{t(message)}</p>}
+      {registering && <Field name="name" label={t('Name')} autoComplete="name" error={errors.name} />}
+      <Field name="email" label={t('Email')} type="email" autoComplete="username" error={errors.email} />
       <Field
         name="password"
-        label="Password"
+        label={t('Password')}
         type="password"
         autoComplete={registering ? 'new-password' : 'current-password'}
-        hint={registering ? 'Use 8–72 characters including a letter and a digit.' : ''}
+        hint={registering ? t('Use 8–72 characters including a letter and a digit.') : ''}
         error={errors.password}
       />
       <Button disabled={loading || sending}>
-        {sending ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+        {sending ? t('Please wait…') : registering ? t('Create account') : t('Sign in')}
       </Button>
     </form>
   )
 }
 
 export default function SignInPage() {
+  const t = useT()
   return (
     <section className="page-panel">
-      <h1>Resident sign in</h1>
+      <h1>{t('Resident sign in')}</h1>
       <AuthForm />
-      <p>New to CityFix? <Link to="/register">Create an account</Link></p>
-      <Link className="inline-block" to="/admin/signin">Staff portal</Link>
+      <p>{t('New to CityFix?')} <Link to="/register">{t('Create an account')}</Link></p>
+      <Link className="inline-block" to="/admin/signin">{t('Staff portal')}</Link>
     </section>
   )
 }

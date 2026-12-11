@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { setSupport } from '../api'
@@ -6,6 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 const style = 'inline-flex items-center gap-2 rounded-lg border border-muted/70 px-2.5 py-1 text-sm font-semibold enabled:hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night enabled:aria-pressed:hover:bg-cyan/85'
 
 export default function MeTooButton({ report, onSupportChange }) {
+  const t = useT()
   const { user, loading } = useAuth()
   const { pathname } = useLocation()
   const [sending, setSending] = useState(false)
@@ -16,8 +18,8 @@ export default function MeTooButton({ report, onSupportChange }) {
   if (!user) {
     return (
       <Link to={'/signin?next=' + encodeURIComponent(pathname)} className={style + ' hover:bg-white/10'}>
-        Me too <span>+{report.supporters}</span>
-        <span className="sr-only">Sign in to support {report.title}</span>
+        {t('Me too')} <span>+{report.supporters}</span>
+        <span className="sr-only">{t('Sign in to support {title}', { title: report.title })}</span>
       </Link>
     )
   }
@@ -49,10 +51,10 @@ export default function MeTooButton({ report, onSupportChange }) {
     <>
       <button type="button" className={style} disabled={own || sending}
         aria-pressed={supportedByMe} onClick={toggle}>
-        {own ? 'Your report' : 'Me too'} <span>+{supporters}</span>
-        <span className="sr-only">on {report.title}</span>
+        {own ? t('Your report') : t('Me too')} <span>+{supporters}</span>
+        <span className="sr-only">{t('on {title}', { title: report.title })}</span>
       </button>
-      {error && <p className="error-box w-full" role="alert">{error}</p>}
+      {error && <p className="error-box w-full" role="alert">{t(error)}</p>}
     </>
   )
 }

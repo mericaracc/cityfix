@@ -1,9 +1,11 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useEffect, useRef, useState } from 'react'
 import BaseMap, { homeView, moveMap } from '../map/BaseMap'
 import { addReportLayers, syncReports } from '../map/clusters'
 import { addReportPin, createPopup, openReport } from '../map/pins'
 
 function HomeReports({ map, reports, category, selected }) {
+  const t = useT()
   const [popup] = useState(createPopup)
   const currentReports = useRef(reports)
 
@@ -13,8 +15,8 @@ function HomeReports({ map, reports, category, selected }) {
 
   useEffect(() => {
     currentReports.current = reports
-    return syncReports(map, popup, reports)
-  }, [map, popup, reports])
+    return syncReports(map, popup, reports, t)
+  }, [map, popup, reports, t])
 
   // Leave the previous close-up when a category filter changes.
   useEffect(() => {
@@ -32,11 +34,11 @@ function HomeReports({ map, reports, category, selected }) {
     popup.remove()
     // A selected report might still be inside a bubble. Zoom beyond the
     // clustering threshold and open it directly from the list data.
-    const open = () => openReport(map, popup, report)
+    const open = () => openReport(map, popup, report, t)
     map.once('moveend', open)
     moveMap(map, { center: report, zoom: 16, duration: 650 }, true)
     return () => { map.off('moveend', open) }
-  }, [map, popup, selected])
+  }, [map, popup, selected, t])
 
   function reset() {
     map.stop()
@@ -45,7 +47,7 @@ function HomeReports({ map, reports, category, selected }) {
   }
 
   return (
-    <button type="button" className="map-reset" onClick={reset} aria-label="Recenter on Sarajevo" title="Recenter on Sarajevo">
+    <button type="button" className="map-reset" onClick={reset} aria-label={t('Recenter on Sarajevo')} title={t('Recenter on Sarajevo')}>
       <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
         <circle cx="12" cy="12" r="8" />
         <circle cx="12" cy="12" r="2" />
@@ -56,30 +58,33 @@ function HomeReports({ map, reports, category, selected }) {
 }
 
 export default function CityMap(props) {
+  const t = useT()
   return (
-    <BaseMap view={homeView} fallback="use the list.">
+    <BaseMap view={homeView} fallback={t('Map unavailable — use the list.')}>
       {(map) => <HomeReports map={map} {...props} />}
     </BaseMap>
   )
 }
 
 function TrackedPin({ map, report }) {
+  const t = useT()
   useEffect(() => {
     const popup = createPopup()
     map.jumpTo({ center: report })
-    const marker = addReportPin(map, popup, report)
+    const marker = addReportPin(map, popup, report, t)
     return () => {
       marker.remove()
       popup.remove()
     }
-  }, [map, report])
+  }, [map, report, t])
   return null
 }
 
 export function ReportMap({ report }) {
+  const t = useT()
   const view = { center: report, zoom: 16, pitch: 45, scrollZoom: false }
   return (
-    <BaseMap view={view} fallback={report.neighborhood}>
+    <BaseMap view={view} fallback={t('Map unavailable — {neighborhood}', { neighborhood: report.neighborhood })}>
       {(map) => <TrackedPin map={map} report={report} />}
     </BaseMap>
   )

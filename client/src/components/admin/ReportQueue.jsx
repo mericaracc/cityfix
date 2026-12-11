@@ -1,3 +1,4 @@
+import { useT } from '../../i18n/LanguageProvider'
 import { useEffect, useState } from 'react'
 import { getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
@@ -7,6 +8,7 @@ import AdminReportRow from './AdminReportRow'
 const tabs = { '': { label: 'All' }, ...statuses }
 
 export default function ReportQueue({ onUpdated }) {
+  const t = useT()
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
   const [reports, setReports] = useState(null)
@@ -53,9 +55,9 @@ export default function ReportQueue({ onUpdated }) {
   const visible = reports && reportsFor(status)
   return (
     <section className="mt-8 space-y-4" aria-labelledby="queue-title">
-      <h2 className="section-title" id="queue-title">Report queue</h2>
+      <h2 className="section-title" id="queue-title">{t('Report queue')}</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
           {Object.entries(tabs).map(([key, tab]) => (
             <button
               key={key}
@@ -68,13 +70,13 @@ export default function ReportQueue({ onUpdated }) {
                 setStatus(key)
               }}
             >
-              {tab.label}
+              {t(tab.label)}
               {reports && <span className="text-sm tabular-nums">({reportsFor(key).length})</span>}
             </button>
           ))}
         </div>
         <div className="flex w-full items-center gap-3 sm:w-auto">
-          <label htmlFor="queue-category" className="text-sm font-semibold">Category</label>
+          <label htmlFor="queue-category" className="text-sm font-semibold">{t('Category')}</label>
           <select
             id="queue-category"
             className="form-input"
@@ -85,16 +87,16 @@ export default function ReportQueue({ onUpdated }) {
               setCategory(event.target.value)
             }}
           >
-            <option value="">All categories</option>
+            <option value="">{t('All categories')}</option>
             {Object.entries(categories).map(([key, item]) => (
-              <option key={key} value={key}>{item.label}</option>
+              <option key={key} value={key}>{t(item.label)}</option>
             ))}
           </select>
         </div>
       </div>
-      {error && <p role="alert" className="error-box">{error}</p>}
-      {!reports && !error && <p role="status">Loading reports…</p>}
-      {visible?.length === 0 && <p role="status" className="glass p-5">No reports match these filters.</p>}
+      {error && <p role="alert" className="error-box">{t(error)}</p>}
+      {!reports && !error && <p role="status">{t('Loading reports…')}</p>}
+      {visible?.length === 0 && <p role="status" className="glass p-5">{t('No reports match these filters.')}</p>}
       {visible?.length > 0 && (
         <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-edge lg:rounded-2xl lg:border lg:border-edge lg:bg-panel/80">
           {visible.map((report) => (

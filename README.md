@@ -11,6 +11,9 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents can also open **My reports** by selecting their name.
 - **Manage the queue** as staff. Filter by status or category, change a status, leave a public note, attach a repair photo or reopen a report.
+- **Get notified** with the bell: when staff change the status of a report you made or supported, a notification appears. Opening the panel marks them as read.
+- **Say it is still broken** on a fixed report. If its author says so, or two residents do, the report reopens and everyone involved is notified.
+- **Switch language** between English and Bosnian (EN | BS in the top bar). The choice is remembered; Bosnian browsers start in Bosnian.
 - **Check City status** for totals, recent fixes, average repair time, category and neighborhood breakdowns, and the five most supported unfinished reports.
 
 ### Night map — design reference
@@ -103,6 +106,9 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | GET | `/api/admin/summary` | Admin | 200 `{counts:{byStatus, byCategory}, users:{residents, admins}}` |
 | GET | `/api/admin/reports` | Admin | Optional `status` and `category` query filters → 200 `{reports}` in queue order |
 | PATCH | `/api/admin/reports/:code` | Admin | `status, note` and optional file `afterPhoto` only when moving to `fixed` → 200 `{report}` |
+| GET | `/api/notifications` | Signed in | 200 `{notifications, unread}`: own, newest first, max 20 |
+| POST | `/api/notifications/read` | Signed in | Mark all own notifications read → 200 `{unread:0}` |
+| POST | `/api/reports/:code/still-broken` | Resident | Only on `fixed` reports → 200 `{report}`; author or 2 residents reopen it |
 | GET | `/api/status` | Public | 200 `{totals, fixedLast30Days, avgDaysToFix, byNeighborhood, byCategory, topOpen}` |
 | GET | `/uploads/<filename>` | Public | 200 image at the URL returned in `photo` or `afterPhoto` |
 

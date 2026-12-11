@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { notifyStatusChange } from './notifications.js';
 
 export const defaultDbFile = fileURLToPath(new URL('../data/db.json', import.meta.url));
 export const seedFile = fileURLToPath(new URL('../data/seed.json', import.meta.url));
@@ -61,26 +62,62 @@ export function addReport(file, report) {
   });
 }
 
-export function updateReportStatus(file, code, status, note, afterPhoto) {
+function applyStatusChange(data, report, actor, { status, note, afterPhoto }) {
+  const at = new Date().toISOString();
+  report.status = status;
+  report.history.push({ status, at, note });
+  report.stillBrokenIds = [];
+  if (status === 'fixed') {
+    report.fixedAt = at;
+    if (afterPhoto) report.afterPhoto = afterPhoto;
+  } else {
+    // Reopening resets the repair time but keeps the photo.
+    delete report.fixedAt;
+  }
+  notifyStatusChange(data, report, actor);
+}
+
+export function updateReportStatus(file, code, actor, change) {
   return enqueue(async () => {
     const data = await readJson(file);
     const report = data.reports.find(item => item.code === code);
     if (!report) return { report: null };
     // Check inside the queue so two admins cannot append the same change twice.
-    if (report.status === status) return { unchanged: true };
+    if (report.status === change.status) return { unchanged: true };
+    applyStatusChange(data, report, actor, change);
+    await save(file, data);
+    return { report };
+  });
+}
 
-    const at = new Date().toISOString();
-    report.status = status;
-    report.history.push({ status, at, note });
-    if (status === 'fixed') {
-      report.fixedAt = at;
-      if (afterPhoto) report.afterPhoto = afterPhoto;
-    } else {
-      // Reopening resets the repair time but keeps the photo.
-      delete report.fixedAt;
+export function markStillBroken(file, code, actor) {
+  return enqueue(async () => {
+    const data = await readJson(file);
+    const report = data.reports.find(item => item.code === code);
+    if (!report) return { report: null };
+    if (report.status !== 'fixed') return { notFixed: true };
+
+    // Older reports have no votes yet.
+    report.stillBrokenIds ??= [];
+    if (report.stillBrokenIds.includes(actor.id)) return { report };
+    report.stillBrokenIds.push(actor.id);
+    if (actor.id === report.authorId || report.stillBrokenIds.length >= 2) {
+      applyStatusChange(data, report, actor, {
+        status: 'open', note: 'Reopened — residents say it is still broken',
+      });
     }
     await save(file, data);
     return { report };
+  });
+}
+
+export function markNotificationsRead(file, userId) {
+  return enqueue(async () => {
+    const data = await readJson(file);
+    const unread = (data.notifications ?? []).filter(item => item.userId === userId && !item.read);
+    if (!unread.length) return;
+    for (const item of unread) item.read = true;
+    await save(file, data);
   });
 }
 

@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
@@ -11,6 +12,7 @@ import ReportCard from '../components/ReportCard'
 import StatsStrip from '../components/StatsStrip'
 
 export default function HomePage() {
+  const t = useT()
   const { user, loading } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -55,9 +57,9 @@ export default function HomePage() {
       <div className="flex min-w-0 flex-col">
         <div className="intro">
           <h1 className="font-extrabold leading-[1.08] tracking-[-0.035em] text-white">
-            Report it. <span className="block text-coral">Track it. Fix it together.</span>
+            {t('Report it.')} <span className="block text-coral">{t('Track it. Fix it together.')}</span>
           </h1>
-          <div className="filters" role="group" aria-label="Filter reports by category. Select again to show all.">
+          <div className="filters" role="group" aria-label={t('Filter reports by category. Select again to show all.')}>
             {Object.entries(categories).map(([key, item]) => (
               <CategoryChip
                 key={key}
@@ -69,8 +71,8 @@ export default function HomePage() {
           </div>
           {data && <StatsStrip stats={data.stats} />}
         </div>
-        <a href="#recent" className="skip-link">Skip map to recent reports</a>
-        <section className="map-region" aria-label="Sarajevo report map" ref={mapSection}>
+        <a href="#recent" className="skip-link">{t('Skip map to recent reports')}</a>
+        <section className="map-region" aria-label={t('Sarajevo report map')} ref={mapSection}>
           <Suspense fallback={<MapLoading />}>
             <CityMap reports={visible} category={category} selected={selected} />
           </Suspense>
@@ -78,12 +80,14 @@ export default function HomePage() {
       </div>
       <section className="reports glass" aria-labelledby="recent">
         <h2 id="recent" tabIndex={-1} className="section-title px-3">
-          Recent reports
+          {t('Recent reports')}
         </h2>
-        {error && <p className="error-box m-3" role="alert">{error}</p>}
-        {!data && !error && <p className="p-3" role="status">Loading reports…</p>}
+        {error && <p className="error-box m-3" role="alert">{t(error)}</p>}
+        {!data && !error && <p className="p-3" role="status">{t('Loading reports…')}</p>}
         <p className={visible.length ? 'sr-only' : 'px-3'} role="status">
-          {data && (visible.length ? `${visible.length} reports shown` : 'No reports to show.')}
+          {data && !visible.length && t('No reports to show.')}
+          {visible.length === 1 && t('1 report shown')}
+          {visible.length > 1 && t('{count} reports shown', { count: visible.length })}
         </p>
         <ul key={category} className="report-list">
           {visible.map((report) => (

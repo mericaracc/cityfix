@@ -7,6 +7,7 @@ import { defaultDbFile } from './store.js';
 import { defaultUploadsDir } from './uploads.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
+import { notificationRoutes } from './routes/notifications.js';
 import { reportRoutes } from './routes/reports.js';
 import { statusRoutes } from './routes/status.js';
 
@@ -33,6 +34,7 @@ export function createApp({ dbFile = defaultDbFile, uploadsDir = defaultUploadsD
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes(dbFile, sessions));
+  app.use('/api/notifications', notificationRoutes(dbFile, sessions));
   app.use('/api/reports', reportRoutes(dbFile, sessions, uploadsDir));
   app.use('/api/admin', adminRoutes(dbFile, sessions, uploadsDir));
   app.use('/api/status', statusRoutes(dbFile, sessions));

@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useEffect, useState } from 'react'
 import { getSummary } from '../api'
 import { categories } from '../categories'
@@ -5,13 +6,14 @@ import { statuses } from '../components/StatusChip'
 import ReportQueue from '../components/admin/ReportQueue'
 
 function SummaryCard({ title, counts, labels }) {
+  const t = useT()
   return (
     <section className="glass p-5">
       <h2 className="mb-2 text-base font-semibold">{title}</h2>
       <dl className="divide-y divide-edge text-sm">
         {Object.entries(labels).map(([key, item]) => (
           <div key={key} className="flex justify-between gap-4 py-2.5">
-            <dt>{item.label}</dt>
+            <dt>{t(item.label)}</dt>
             <dd className="font-bold text-white">{counts[key] ?? 0}</dd>
           </div>
         ))}
@@ -21,6 +23,7 @@ function SummaryCard({ title, counts, labels }) {
 }
 
 export default function AdminDashboardPage() {
+  const t = useT()
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState('')
   const [lastUpdate, setLastUpdate] = useState(null)
@@ -44,14 +47,14 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-5">
-      <h1 className="page-title mb-5">Admin dashboard</h1>
-      {error && <p className="error-box" role="alert">{error}</p>}
-      {!summary && !error && <p role="status">Loading summary…</p>}
+      <h1 className="page-title mb-5">{t('Admin dashboard')}</h1>
+      {error && <p className="error-box" role="alert">{t(error)}</p>}
+      {!summary && !error && <p role="status">{t('Loading summary…')}</p>}
       {summary && (
         <div className="grid gap-5 md:grid-cols-3">
-          <SummaryCard title="Reports by status" counts={summary.counts.byStatus} labels={statuses} />
-          <SummaryCard title="Reports by category" counts={summary.counts.byCategory} labels={categories} />
-          <SummaryCard title="Users" counts={summary.users} labels={users} />
+          <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
+          <SummaryCard title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
+          <SummaryCard title={t('Users')} counts={summary.users} labels={users} />
         </div>
       )}
       <ReportQueue onUpdated={setLastUpdate} />

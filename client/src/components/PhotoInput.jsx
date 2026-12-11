@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useEffect, useRef, useState } from 'react'
 
 const types = ['image/jpeg', 'image/png', 'image/webp']
@@ -11,6 +12,7 @@ export function photoError(file) {
 }
 
 export default function PhotoInput({ name, label, file, onChange, disabled }) {
+  const t = useT()
   const input = useRef(null)
   const [preview, setPreview] = useState('')
   const error = photoError(file)
@@ -48,15 +50,15 @@ export default function PhotoInput({ name, label, file, onChange, disabled }) {
         onChange={(event) => onChange(event.target.files[0] || null)}
       />
       <p id={name + '-help'} role={error ? 'alert' : undefined} className={error ? 'text-red-300' : 'text-muted'}>
-        {error || 'JPEG, PNG or WebP up to 3 MB.'}
+        {error ? t(error) : t('JPEG, PNG or WebP up to 3 MB.')}
       </p>
       {file && (
         <div className="flex flex-wrap items-center gap-3">
           {!error && preview && (
-            <img src={preview} alt="Selected photo preview" width="128" height="96"
+            <img src={preview} alt={t('Selected photo preview')} width="128" height="96"
               className="h-24 w-32 rounded-lg bg-night object-contain" />
           )}
-          <button type="button" className="secondary" disabled={disabled} onClick={remove}>Remove</button>
+          <button type="button" className="secondary" disabled={disabled} onClick={remove}>{t('Remove')}</button>
         </div>
       )}
     </div>

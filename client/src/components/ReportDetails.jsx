@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { useState } from 'react'
 
 // Counters, error messages and the submit check share the same limits.
@@ -12,6 +13,7 @@ export function invalidLength(value, { min, max }) {
 }
 
 function TextField({ field, attempted, value, onChange }) {
+  const t = useT()
   const { name, label, min, max, multiline } = field
   const [touched, setTouched] = useState(false)
   const length = value.trim().length
@@ -21,7 +23,7 @@ function TextField({ field, attempted, value, onChange }) {
   return (
     <div>
       <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm">
-        <label htmlFor={name} className="font-semibold">{label}</label>
+        <label htmlFor={name} className="font-semibold">{t(label)}</label>
         <span id={name + '-count'} className="text-muted">{length} / {max}</span>
       </div>
       <Control
@@ -38,16 +40,19 @@ function TextField({ field, attempted, value, onChange }) {
       />
       <p id={name + '-help'} role={invalid ? 'alert' : undefined}
         className={`mt-1 text-sm ${invalid ? 'text-red-300' : 'text-muted'}`}>
-        {invalid ? `${label} must be ${min}–${max} characters.` : `At least ${min} characters.`}
+        {invalid
+          ? t('{label} must be {min}–{max} characters.', { label: t(label), min, max })
+          : t('At least {min} characters.', { min })}
       </p>
     </div>
   )
 }
 
 export default function ReportDetails({ details, onChange, attempted }) {
+  const t = useT()
   return (
     <section className="space-y-3">
-      <h2 className="section-title">3. Describe the problem</h2>
+      <h2 className="section-title">{t('3. Describe the problem')}</h2>
       {reportFields.map((field) => (
         <TextField
           key={field.name}

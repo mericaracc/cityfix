@@ -1,11 +1,14 @@
+import { useT } from '../i18n/LanguageProvider'
 import { Link } from 'react-router-dom'
 import MeTooButton from './MeTooButton'
 import { categories } from '../categories'
-import { relativeTime } from '../relativeTime'
+import { useRelativeTime } from '../relativeTime'
 import { CategoryIcon } from './CategoryChip'
 import StatusChip from './StatusChip'
 
 export default function ReportCard({ report, onShowMap, onSupportChange }) {
+  const t = useT()
+  const relativeTime = useRelativeTime()
   const category = categories[report.category]
   return (
     <li className="report-card">
@@ -22,9 +25,9 @@ export default function ReportCard({ report, onShowMap, onSupportChange }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300">
           <span>{report.neighborhood}</span>
           <span aria-hidden="true">·</span>
-          <span>{category.label}</span>
+          <span>{t(category.label)}</span>
           {(report.photo || (report.status === 'fixed' && report.afterPhoto)) && (
-            <svg role="img" aria-label="Has photo" width="16" height="16" viewBox="0 0 24 24"
+            <svg role="img" aria-label={t('Has photo')} width="16" height="16" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <rect x="2" y="4" width="20" height="16" rx="3" />
               <circle cx="8" cy="10" r="2" />
@@ -37,7 +40,7 @@ export default function ReportCard({ report, onShowMap, onSupportChange }) {
           <StatusChip status={report.status} />
           {onShowMap && (
             <button type="button" className="relative text-sm font-medium text-cyan hover:underline" onClick={onShowMap}>
-              Show on map<span className="sr-only"> {report.title}</span>
+              {t('Show on map')}<span className="sr-only"> {report.title}</span>
             </button>
           )}
           <div className="relative ml-auto empty:hidden">
