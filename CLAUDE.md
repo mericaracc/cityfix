@@ -17,3 +17,4 @@
 - 2026-12-12 phase 3: admin status updates (queue with tabs/filter, inline update panel, public notes in history). 55 tests.
 - 2026-12-12 phase 4: before/after photos (multer, magic-byte check, uploads git-ignored) + public City status page. 66 tests.
 - 2026-12-12 docs: README, docs/STUDY_GUIDE.md (88 Q&A, file refs verified), docs/DEMO_SCRIPT.md.
+- 2026-12-12 map v2: Leaflet → MapLibre GL + OpenFreeMap dark (3D buildings, clusters, neon glyph pins) on all three maps, 0caffec. vite.config excludes maplibre-gl from optimizeDeps (else "Worker failed to load" in dev). JS bundle 1.3 MB (warning only).
