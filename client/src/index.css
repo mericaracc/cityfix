@@ -1,0 +1,190 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-night font-sans text-light antialiased;
+    background-image: radial-gradient(ellipse at 85% 65%, #10263e, transparent 58%);
+    color-scheme: dark;
+  }
+
+  #root, main {
+    @apply flex flex-col;
+  }
+
+  #root { min-height: 100dvh; }
+  main { flex: 1; }
+  button:disabled { cursor: not-allowed; }
+}
+
+@layer components {
+  .primary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-coral px-6 py-2.5 font-bold text-night hover:bg-red-400 disabled:opacity-70;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[2000] focus:rounded-lg focus:bg-night focus:p-3;
+  }
+
+  .glass {
+    @apply rounded-2xl border border-edge bg-panel/80 backdrop-blur-xl;
+    background-image: linear-gradient(145deg, #c4d5ff1c, transparent 32%, #4684be0a 70%, #c4d5ff0d);
+    box-shadow: inset 0 1px 1px #ffffff14, 0 14px 40px #0002;
+  }
+
+  .page-panel {
+    @apply glass mx-auto my-10 w-[92%] max-w-md space-y-6 p-6 sm:my-20 sm:p-9;
+    overflow-wrap: anywhere;
+  }
+
+  .page-panel h1 { @apply text-3xl font-extrabold tracking-tight text-white; }
+  .page-panel a { @apply font-semibold text-cyan underline-offset-4 hover:underline; }
+  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-red-100; }
+
+  .intro { @apply px-[4vw] pb-4 pt-6; }
+  .intro h1 { font-size: clamp(1.75rem, 7.6vw, 3.5rem); }
+  .filters { @apply mb-3 mt-5 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3; }
+
+  .category-chip {
+    @apply flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-current px-1 py-2 text-sm sm:px-3 sm:text-base;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+
+  .category-chip:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
+
+  .category-chip[aria-pressed="true"] {
+    background: currentColor;
+    box-shadow: 0 0 18px color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .category-chip[aria-pressed="true"] > * { @apply text-night; }
+
+  .map-region { @apply relative isolate h-[60vh] min-h-64; }
+  .map-region .leaflet-container { @apply absolute inset-0; }
+  .reports { @apply mx-[3vw] my-5 flex min-w-0 flex-col gap-4 px-1 pb-2 pt-5 sm:px-2; }
+  .report-list { @apply space-y-4 p-1.5; }
+
+  .report-card {
+    @apply flex w-full items-start gap-3 rounded-2xl border border-muted/25 bg-panel/80 p-3 text-left hover:border-muted/70 sm:gap-4 sm:p-4;
+    background-image: linear-gradient(145deg, #9cb6e127, #91afdf08 78%);
+    box-shadow: inset 0 1px 1px #ffffff0a, 0 6px 16px #0002;
+    overflow-wrap: anywhere;
+  }
+
+  .category-badge {
+    @apply mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full sm:h-14 sm:w-14 sm:text-xl;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+
+  @media (min-width: 64rem) {
+    /* On desktop the map page fits exactly in the window: the map fills the
+       height and only the reports list scrolls. Without a fixed height the grid
+       row grows with the long list and stretches the map thousands of pixels. */
+    #root:has(.dashboard) { height: 100dvh; }
+    main:has(.dashboard) { min-height: 0; }
+
+    .dashboard {
+      @apply grid min-h-0 flex-1 gap-3 pr-3;
+      grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .dashboard > * { min-height: 0; }
+
+    .intro { @apply pl-[3vw] pr-2 pt-[1.8vw]; }
+    .intro h1 { font-size: clamp(2.5rem, 3.75vw, 4.5rem); }
+    .filters { gap: 1.3vw; }
+    .category-chip {
+      gap: 1vw;
+      padding: 0.55em 1.35vw;
+      font-size: clamp(1rem, 1.23vw, 1.375rem);
+    }
+
+    .map-region { @apply h-auto min-h-[23rem] flex-1; }
+    .reports { @apply mx-0 my-[1.8vw] gap-6 pt-6; }
+    .reports h2 { @apply px-5; }
+    .report-list {
+      @apply h-0 flex-1 overflow-y-auto;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b866 transparent;
+    }
+  }
+
+  @media (max-width: 22rem) {
+    .category-chip { @apply flex-col gap-1; }
+    .category-badge { @apply h-8 w-8 text-sm; }
+  }
+}
+
+/* Leaflet draws the tiles and pins on separate layers. Only the street tiles are
+   filtered: inverting the free OpenStreetMap tiles turns them into a dark map
+   without needing a paid dark-tile API key. */
+.leaflet-container {
+  @apply bg-night font-sans text-light;
+}
+
+.leaflet-tile-pane {
+  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.9) saturate(0.5);
+}
+
+.city-pin {
+  filter: drop-shadow(0 0 9px currentColor);
+}
+
+.city-pin span {
+  @apply grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] border-current;
+  background: color-mix(in srgb, currentColor 35%, theme(colors.night));
+  box-shadow: inset 0 0 9px currentColor;
+}
+
+.city-pin::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 33px;
+  border: 11px solid transparent;
+  border-top: 14px solid currentColor;
+}
+
+.city-pin svg {
+  width: 64%;
+  fill: none;
+  stroke: white;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.leaflet-container .leaflet-control-zoom, .map-reset {
+  @apply overflow-hidden rounded-xl border border-muted/60 bg-panel/95 text-white shadow-lg;
+}
+
+.leaflet-container .leaflet-control-zoom { @apply ml-4 mt-4; }
+.leaflet-container .leaflet-control-zoom a, .map-reset {
+  @apply grid h-11 w-11 place-items-center border-muted/40 bg-transparent text-white hover:bg-slate-700;
+}
+
+.leaflet-container .map-reset { @apply absolute left-4 top-[7.25rem] z-[500] bg-panel/95; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { @apply bg-panel text-light; }
+.leaflet-popup-content { @apply py-2; }
+.leaflet-container a.leaflet-popup-close-button { @apply text-light; }
+.leaflet-container .leaflet-control-attribution { @apply bg-night/90 text-light; }
+.leaflet-container .leaflet-control-attribution a { @apply text-cyan; }
+.leaflet-control-attribution svg { display: inline; }
+
+input[aria-invalid="true"] { @apply border-coral; }
+
+:focus-visible, .leaflet-container :focus-visible {
+  outline: 2px solid theme(colors.coral);
+  outline-offset: 2px;
+}
+
+.leaflet-container .leaflet-bar a:focus-visible { outline-offset: -3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

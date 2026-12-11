@@ -1,0 +1,34 @@
+import { Route, Routes } from 'react-router-dom'
+import RequireAuth from './auth/RequireAuth'
+import NavBar from './components/NavBar'
+import HomePage from './pages/HomePage'
+import SignInPage from './pages/SignInPage'
+import RegisterPage from './pages/RegisterPage'
+import AccountPage from './pages/AccountPage'
+import AdminSignInPage from './pages/AdminSignInPage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
+import NotFoundPage from './pages/NotFoundPage'
+
+export default function App() {
+  return (
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+      <NavBar />
+      <main id="main" tabIndex={-1}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/signin" element={<SignInPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/account" element={
+            <RequireAuth role="resident"><AccountPage /></RequireAuth>
+          } />
+          <Route path="/admin/signin" element={<AdminSignInPage />} />
+          <Route path="/admin" element={
+            <RequireAuth role="admin"><AdminDashboardPage /></RequireAuth>
+          } />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </main>
+    </>
+  )
+}
