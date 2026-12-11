@@ -188,4 +188,41 @@ section titles 1.25rem; card title 1rem semibold; meta text 0.875rem; chips
 Keep contrast and focus rules; 200% zoom must still work.
 
 ## Out of scope (later phases)
-Admin status updates, photos, city status page, display settings, CSV export.
+Photos, city status page, display settings, CSV export.
+
+## Phase 3 — Admin status updates
+### Rules
+- Statuses: `open`, `in_progress`, `fixed`. An admin may move a report to any
+  *other* status (reopening a fixed report is allowed; same status → 400
+  `"Report already has this status"`).
+- Every change needs a public note, 3–200 chars after trimming (400
+  `"Add a short note for the citizen (3–200 characters)"`). The note is what the
+  citizen reads on the tracking page, so the UI suggests a default per status:
+  in progress "Crew assigned", fixed "Repaired — thank you for reporting",
+  open "Reopened for another look".
+- The server appends `{ status, at, note }` to `history` and sets `status`.
+  Moving to `fixed` sets `fixedAt` = now; moving away from `fixed` removes it
+  (so avgDaysToFix stays correct). Writes go through the store queue.
+- Staff names are never published in history.
+
+### API additions (admin only: 401 signed out, 403 for residents)
+| Method | Path | Body / result |
+|---|---|---|
+| GET | /admin/reports | `?status=&category=` → 200 `{reports}` public shape; order: open, in_progress, fixed; inside a status most supporters first, then oldest first |
+| PATCH | /admin/reports/:code | `{status, note}` → 200 `{report}` with the new history entry; 404 unknown code; 400 bad status/note |
+Bad `status`/`category` filter values → 400.
+
+### Admin page `/admin` (replaces the phase-1 summary-only page)
+- Top: the existing summary cards (refresh after every change).
+- "Report queue": status tabs All / Open / In progress / Fixed with counts, plus a
+  category select. Rows (cards on mobile): code (link to `/track/:code`, opens in
+  same tab), title, neighborhood, category chip, "+N me too", age ("3d ago"),
+  status chip, and an "Update" button.
+- "Update" expands an inline panel under that row (only one open at a time):
+  radio group for the new status (current one disabled and marked "current"),
+  note textarea pre-filled with the suggested text for the chosen status,
+  character counter, Save + Cancel. While saving the button is disabled; errors
+  in `role="alert"`; on success the row updates in place, the panel closes, a
+  polite status message "CF-XXXXXX moved to In progress" is announced, and focus
+  returns to that row's Update button.
+- Same Night-map look and phase-2 type scale.
