@@ -1,0 +1,67 @@
+import { useEffect, useRef, useState } from 'react'
+import { Map, NavigationControl } from 'maplibre-gl'
+import { applyNightStyle } from './nightStyle'
+
+export const homeView = { center: [18.412, 43.8565], zoom: 14.3, pitch: 58, bearing: -20 }
+
+export function moveMap(map, view, fly = false) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) map.jumpTo(view)
+  else if (fly) map.flyTo(view)
+  else map.easeTo(view)
+}
+
+export default function BaseMap({ view, fallback, children }) {
+  const container = useRef(null)
+  const initialView = useRef(view)
+  const [map, setMap] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  // MapLibre owns the canvas and observes the container's size. Changing pins
+  // or typing in the report form should never create a second map.
+  useEffect(() => {
+    let instance
+    try {
+      instance = new Map({
+        container: container.current,
+        style: 'https://tiles.openfreemap.org/styles/dark',
+        attributionControl: { compact: false },
+        ...initialView.current,
+      })
+    } catch {
+      // A browser without WebGL can still use the list or neighborhood select.
+      setFailed(true)
+      return
+    }
+
+    instance.addControl(new NavigationControl({
+      showCompass: initialView.current.pitch > 0,
+      visualizePitch: true,
+    }), 'top-left')
+    instance.on('error', (event) => {
+      // A missing icon or font alone does not make the map unusable.
+      if (!instance.getStyle() || event.sourceId === 'openmaptiles' || !navigator.onLine) {
+        setFailed(true)
+      }
+    })
+    instance.on('sourcedata', (event) => {
+      if (event.sourceId === 'openmaptiles' && event.tile?.state === 'loaded') setFailed(false)
+    })
+    instance.once('style.load', () => {
+      applyNightStyle(instance)
+      setMap(instance)
+    })
+    return () => instance.remove()
+  }, [])
+
+  return (
+    <div className="relative h-full w-full bg-night">
+      <div ref={container} className="h-full w-full" />
+      {map && children(map)}
+      {failed && (
+        <p className="pointer-events-none absolute inset-x-3 bottom-12 rounded-xl bg-night p-3 text-center text-sm" role="alert">
+          Map unavailable — {fallback}
+        </p>
+      )}
+    </div>
+  )
+}

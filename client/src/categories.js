@@ -1,4 +1,4 @@
-// Each glyph is a 24 × 24 SVG path shared by chips, cards and Leaflet pins.
+// Each glyph is a 24 × 24 SVG path shared by chips, cards and map pins.
 export const categories = {
   roads: {
     label: 'Roads',

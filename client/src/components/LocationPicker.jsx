@@ -1,27 +1,42 @@
 import { useEffect, useRef, useState } from 'react'
-import { Marker, useMapEvents } from 'react-leaflet'
+import { Marker } from 'maplibre-gl'
 import { insideSarajevo, neighborhoods } from '../neighborhoods'
-import { BaseMap, icons } from './CityMap'
+import BaseMap, { homeView } from '../map/BaseMap'
+import { createPin } from '../map/pins'
 
-function DraggablePin({ pin, category, placePin }) {
-  const map = useMapEvents({
-    click: ({ latlng }) => placePin(latlng),
-  })
+const pickerView = { center: homeView.center, zoom: 13, pitch: 0, maxPitch: 0 }
+
+function DraggablePin({ map, pin, category, placePin }) {
+  // The form can re-render while someone drags. Keep the marker and use the
+  // latest callback when the drag ends.
+  const place = useRef(placePin)
+  useEffect(() => { place.current = placePin }, [placePin])
 
   useEffect(() => {
-    if (pin) map.setView(pin, Math.max(15, map.getZoom()), { animate: false })
+    const drop = ({ lngLat }) => place.current(lngLat)
+    map.on('click', drop)
+    return () => { map.off('click', drop) }
+  }, [map])
+
+  useEffect(() => {
+    if (pin) map.jumpTo({ center: pin, zoom: Math.max(15, map.getZoom()) })
   }, [map, pin])
 
-  if (!pin) return null
-  return (
-    <Marker
-      draggable
-      position={pin}
-      title="Problem location"
-      icon={icons[category || 'location']}
-      eventHandlers={{ dragend: ({ target }) => placePin(target.getLatLng()) }}
-    />
-  )
+  useEffect(() => {
+    if (!pin) return
+    const element = createPin(category)
+    element.addEventListener('click', (event) => {
+      // Recenter on the chosen point without dropping a new pin under the icon.
+      event.stopPropagation()
+      map.jumpTo({ center: pin })
+    })
+    const marker = new Marker({ element, draggable: true, anchor: 'bottom' })
+      .setLngLat(pin).addTo(map)
+    marker.on('dragend', () => place.current(marker.getLngLat()))
+    return () => { marker.remove() }
+  }, [map, pin, category])
+
+  return null
 }
 
 export default function LocationPicker({ pin, category, onChange, error }) {
@@ -66,8 +81,8 @@ export default function LocationPicker({ pin, category, onChange, error }) {
       <h2 id="location-heading" className="section-title">1. Choose a location</h2>
       <p className="text-sm text-slate-300">Click the map to drop a pin. Drag it to adjust the location.</p>
       <div className="isolate h-72 overflow-hidden rounded-xl border border-edge lg:h-96">
-        <BaseMap fallback="Choose a neighborhood below.">
-          <DraggablePin pin={pin} category={category} placePin={placePin} />
+        <BaseMap view={pickerView} fallback="choose a neighborhood below.">
+          {(map) => <DraggablePin map={map} pin={pin} category={category} placePin={placePin} />}
         </BaseMap>
       </div>
       <div className="flex flex-wrap items-end gap-3">

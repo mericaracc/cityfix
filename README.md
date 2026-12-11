@@ -6,7 +6,7 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ## What you can do
 
-- **Explore** the Sarajevo map and Recent reports together. Select Roads, Garbage, Streetlights or Accessibility to filter both. Select the same category again to clear it. The home statistics stay citywide.
+- **Explore** the Sarajevo map and Recent reports together. Select Roads, Garbage, Streetlights or Accessibility to filter both. Select the same category again to clear it. Click a count bubble to zoom in, or choose **Show on map** on a card to open its pin. The home statistics stay citywide.
 - **Report a problem** as a resident. Drop or drag a pin, use your location or choose a neighborhood. Add a title, description and optional photo.
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents can also open **My reports** by selecting their name.
@@ -74,7 +74,7 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | React 18 and React Router 6 | Components share cards and forms. URLs such as `/track/CF-K3SZ62` open a specific report directly. |
 | Vite 5 and concurrently | Vite provides the development server, proxy and build. One root command runs both development processes. |
 | Tailwind CSS 3, PostCSS and Autoprefixer | Shared colors and responsive utilities keep pages consistent. PostCSS runs Tailwind and adds browser prefixes through Autoprefixer. |
-| Leaflet and React Leaflet 4 | Leaflet handles maps, markers and movement. React components connect them to report state. A CSS filter darkens OpenStreetMap tiles while keeping marker colors intact. |
+| MapLibre GL JS 6 and OpenFreeMap | MapLibre draws the night map, 3D buildings and report clusters. OpenFreeMap provides a free dark style and vector tiles without an API key. The map credits OpenFreeMap, OpenMapTiles and OpenStreetMap. |
 | Node.js 22+ and Express 4 | Node supplies file and password tools. Express connects routes to shared checks for sessions, roles and errors. |
 | dotenv and cookie-parser | Load local settings from `.env` and read the browser’s session cookie. |
 | Multer | Processes multipart forms and limits upload size and file count. |
@@ -131,7 +131,7 @@ Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recen
 - Tabs in the same browser profile share the cookie. Switching accounts in one tab can leave another showing the previous user while requests use the new account. Use separate profiles or sign out and back in one tab.
 - A 401 response does not automatically sign the client out. Reload to check the session again.
 - Retrying a report submission after a lost response can create a duplicate. Check **My reports** first.
-- Map tiles and the Inter web font need network access. With the local server running, the report list and neighborhood selector still work without tiles.
+- The map needs WebGL and network access to OpenFreeMap. The Inter web font also loads online. With the local server running, the report list and neighborhood selector still work if the map is unavailable.
 
 ## Project structure
 
@@ -185,6 +185,11 @@ cityfix/
         ├── categories.js              Category names, colors and icons
         ├── neighborhoods.js           Pin choices and city bounds
         ├── relativeTime.js            Short ages for reports
+        ├── map/
+        │   ├── BaseMap.jsx            Map setup, motion and fallback
+        │   ├── nightStyle.js          Street colors and building heights
+        │   ├── clusters.js            Report bubbles and visible pins
+        │   └── pins.js                Category buttons and report popups
         ├── auth/
         │   ├── AuthContext.jsx        Shared user and session state
         │   └── RequireAuth.jsx        Page access by role
@@ -206,7 +211,7 @@ cityfix/
             ├── CategoryChip.jsx       Category button and icon
             ├── StatusChip.jsx         Status labels and colors
             ├── StatsStrip.jsx         Home statistics
-            ├── CityMap.jsx            Shared map, report pins and controls
+            ├── CityMap.jsx            Home and tracking maps
             ├── LocationPicker.jsx     Pin, GPS and neighborhood selection
             ├── NearbyReports.jsx      Possible duplicates
             ├── MeTooButton.jsx        Add or remove support
