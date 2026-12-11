@@ -74,7 +74,7 @@
   .category-chip[aria-pressed="true"] > * { @apply text-night; }
 
   .map-region { @apply relative isolate h-[60vh] min-h-64; }
-  .map-region .leaflet-container { @apply absolute inset-0; }
+  .map-region > div { @apply absolute inset-0; }
   .reports { @apply mx-[3vw] my-5 flex min-w-0 flex-col gap-4 px-1 pb-2 pt-5 sm:px-2; }
   .report-list { @apply space-y-3 p-1.5; }
 
@@ -121,18 +121,12 @@
   }
 }
 
-/* Leaflet draws the tiles and pins on separate layers. Only the street tiles are
-   filtered: inverting the free OpenStreetMap tiles turns them into a dark map
-   without needing a paid dark-tile API key. */
-.leaflet-container {
+.maplibregl-map {
   @apply bg-night font-sans text-light;
 }
 
-.leaflet-tile-pane {
-  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.9) saturate(0.5);
-}
-
 .city-pin {
+  @apply flex h-[46px] w-[38px] items-start;
   filter: drop-shadow(0 0 9px currentColor);
 }
 
@@ -160,31 +154,47 @@
   stroke-linejoin: round;
 }
 
-.leaflet-container .leaflet-control-zoom, .map-reset {
+.city-pin:hover, .city-pin:focus-visible { z-index: 1; }
+
+/* Animate the ring alone. MapLibre uses the button's transform to position it. */
+.city-pin.pulsing::before {
+  content: '';
+  @apply pointer-events-none absolute left-0 top-0 h-[38px] w-[38px] rounded-full border-2 border-current;
+  animation: pin-pulse 1.6s ease-out infinite;
+}
+
+@keyframes pin-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 0; transform: scale(2); }
+}
+
+.maplibregl-map .maplibregl-ctrl-group, .map-reset {
   @apply overflow-hidden rounded-xl border border-muted/60 bg-panel/95 text-white shadow-lg;
 }
 
-.leaflet-container .leaflet-control-zoom { @apply ml-4 mt-4; }
-.leaflet-container .leaflet-control-zoom a, .map-reset {
-  @apply grid h-11 w-11 place-items-center border-muted/40 bg-transparent text-white hover:bg-slate-700;
+.maplibregl-map .maplibregl-ctrl-group button, .map-reset {
+  @apply grid h-10 w-10 place-items-center border-muted/40 hover:bg-slate-700;
 }
-
-.leaflet-container .map-reset { @apply absolute left-4 top-[7.25rem] z-[500] bg-panel/95; }
-.leaflet-popup-content-wrapper, .leaflet-popup-tip { @apply bg-panel text-light; }
-.leaflet-popup-content { @apply py-2; }
-.leaflet-container a.leaflet-popup-close-button { @apply text-light; }
-.leaflet-container .leaflet-control-attribution { @apply bg-night/90 text-light; }
-.leaflet-container .leaflet-control-attribution a { @apply text-cyan; }
-.leaflet-control-attribution svg { display: inline; }
+.maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+.map-reset { @apply absolute left-[10px] top-36; }
+.maplibregl-map .maplibregl-popup-content {
+  @apply rounded-xl border border-edge bg-panel py-3 pl-3 pr-8 text-light shadow-lg;
+}
+.maplibregl-map .maplibregl-popup-close-button { @apply h-8 w-8 text-xl text-light; }
+[class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip { @apply border-b-panel; }
+[class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip { @apply border-t-panel; }
+.maplibregl-map .maplibregl-ctrl-attrib { @apply bg-night/90 text-light; }
+.maplibregl-map .maplibregl-ctrl-attrib a { @apply text-cyan; }
 
 .form-input[aria-invalid="true"] { @apply border-coral; }
 
-:focus-visible, .leaflet-container :focus-visible {
+:focus-visible, .maplibregl-map :focus-visible {
   outline: 2px solid theme(colors.coral);
   outline-offset: 2px;
 }
 
-.leaflet-container .leaflet-bar a:focus-visible { outline-offset: -3px; }
+.maplibregl-map .maplibregl-ctrl-group button:focus-visible,
+.maplibregl-map canvas:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -290,33 +290,45 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    Each tab keeps its own React state while tabs share the cookie. The session check runs on mount and the API helper throws errors without clearing context. Reload to check the current session again.  
    [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `AuthProvider` • [client/src/api.js](../client/src/api.js) · `request`
 
-## Map and Leaflet
+## Map and MapLibre
 
-68. **Why invert the map tiles?**  
-   The map uses standard OpenStreetMap tiles. A CSS filter gives the street layer a dark appearance without a separate dark-map service. Markers and popups use other layers, so they keep their colors.  
-   [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `BaseMap` • [client/src/index.css](../client/src/index.css) · `.leaflet-tile-pane`
+68. **What is a vector map?**  
+   A tile describes features such as road lines and building outlines. The browser draws them using style rules. CityFix can recolor major roads and use each building’s height to draw it in 3D.  
+   [client/src/map/nightStyle.js](../client/src/map/nightStyle.js) · `applyNightStyle`
 
-69. **What does Show on map do?**  
-   Home selects the report and scrolls to the map. Its marker moves the view to zoom 16 and opens the popup after movement. Recenter returns to Sarajevo at zoom 13.  
-   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `showOnMap` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `ReportPin, MapControls`
+   **Why MapLibre and OpenFreeMap?**  
+   MapLibre draws the map in the browser. OpenFreeMap provides a free dark style and vector tiles without an API key. We keep the credits for OpenFreeMap, OpenMapTiles and OpenStreetMap visible.  
+   [client/src/map/BaseMap.jsx](../client/src/map/BaseMap.jsx) · `BaseMap`
 
-70. **Why is it safe to use HTML for a Leaflet icon here?**  
-   The module builds `L.divIcon` markup from the project’s own SVG paths. Report titles appear as React text in the popup, keeping user content out of that HTML string.  
-   [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `L.divIcon, ReportPin`
+69. **How do clusters and HTML markers stay in sync?**  
+   The same filtered reports feed the cards and a GeoJSON source. MapLibre groups nearby points and draws a circle and count for each cluster. After each render we check the loaded points, reuse one HTML button per visible unclustered report ID and remove buttons that no longer belong on screen.  
+   [client/src/map/clusters.js](../client/src/map/clusters.js) · `addReportLayers, syncReports`
+
+   **What does Show on map do?**  
+   Home selects the report and scrolls to the map. The camera moves to its coordinates at zoom 16, where clusters have split into pins. The popup opens when movement ends. Recenter restores the Sarajevo view at zoom 14.3.  
+   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `showOnMap` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `HomeReports`
+
+70. **Why do popups use `textContent`?**  
+   A resident could type HTML in a report title. Assigning it to `textContent` displays the characters literally, so the browser cannot turn them into elements or run an event handler. We pass the finished nodes to MapLibre with `setDOMContent`.  
+   [client/src/map/pins.js](../client/src/map/pins.js) · `openReport`
 
 71. **What if GPS responds after a resident chooses a neighborhood?**  
    A manual choice increments a request counter. The GPS callback checks its original number and ignores an outdated response. The chosen pin stays in place.  
    [client/src/components/LocationPicker.jsx](../client/src/components/LocationPicker.jsx) · `locate, placePin`
 
-72. **Why observe the map container’s size?**  
-   A wrapping header or changing column width can resize the map without a window resize. ResizeObserver calls Leaflet’s `invalidateSize()` so it recalculates the visible area.  
-   [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `ResizeMap`
+72. **How does the map handle reduced motion?**  
+   CSS stops the pulse rings when the device requests reduced motion. Before moving to a report, zooming into a cluster or recentering, we check the same preference and use `jumpTo` to change the view immediately.  
+   [client/src/map/BaseMap.jsx](../client/src/map/BaseMap.jsx) · `moveMap` • [client/src/index.css](../client/src/index.css) · `prefers-reduced-motion`
+
+   **What happens when the map column changes size?**  
+   A wrapping header or a different column width can resize the map without a window resize. MapLibre observes its container and adjusts the canvas. React keeps the same map until the component unmounts, then calls `remove()`.  
+   [client/src/map/BaseMap.jsx](../client/src/map/BaseMap.jsx) · `BaseMap`
 
 ## Styling and Tailwind
 
 73. **How do category buttons and map pins stay consistent?**  
    Both use the same color classes and SVG paths from the category definitions. Tailwind scans the source files for those classes and provides the custom palette.  
-   [client/src/components/CategoryChip.jsx](../client/src/components/CategoryChip.jsx) · `CategoryIcon, CategoryChip` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `L.divIcon` • [client/tailwind.config.js](../client/tailwind.config.js) · `theme.extend`
+   [client/src/components/CategoryChip.jsx](../client/src/components/CategoryChip.jsx) · `CategoryIcon, CategoryChip` • [client/src/map/pins.js](../client/src/map/pins.js) · `createPin` • [client/tailwind.config.js](../client/tailwind.config.js) · `theme.extend`
 
 74. **What changes between a desktop and a smaller screen?**  
    The home layout uses a two-column grid only when there is at least 64rem of width and 40rem of height. Otherwise the map and list stack, and the map uses 60vh with a minimum height.  
@@ -345,8 +357,8 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/components/Field.jsx](../client/src/components/Field.jsx) · `Field` • [client/src/components/StatusChip.jsx](../client/src/components/StatusChip.jsx) · `StatusChip` • [client/src/components/MeTooButton.jsx](../client/src/components/MeTooButton.jsx) · `MeTooButton`
 
 80. **How does CityFix respect reduced motion?**  
-   CSS disables animations and transitions under the reduced-motion preference. The map also reads the preference to limit zoom, fading, inertia and movement when selecting pins.  
-   [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `reducedMotion, BaseMap, ReportPin` • [client/src/index.css](../client/src/index.css) · `prefers-reduced-motion`
+   CSS disables animations and transitions across the app. Try turning on reduced motion and selecting **Show on map**. The view should change immediately and the pins should stay still.  
+   [client/src/map/BaseMap.jsx](../client/src/map/BaseMap.jsx) · `moveMap` • [client/src/index.css](../client/src/index.css) · `prefers-reduced-motion`
 
 ## Testing
 
