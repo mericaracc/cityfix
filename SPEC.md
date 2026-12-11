@@ -19,7 +19,7 @@ Reporting, tracking and support flows come in later phases.
 
 ## Tech stack (course material only, plus the helpers named here)
 - Client: React 18 + Vite 5 + Tailwind CSS v3 + react-router-dom v6, plain JS.
-  Map: `leaflet` + `react-leaflet` v4. Nothing else.
+  Map: `maplibre-gl` v6 (vector map, see "Map v2" below). Nothing else.
 - Server: Node.js 22+ + Express 4 (ES modules) + `dotenv` + `cookie-parser`.
   Passwords hashed with Node's built-in `crypto.scrypt` (no bcrypt dependency).
 - Storage: JSON files in `server/data/`, read/written only through
@@ -263,3 +263,34 @@ Bad `status`/`category` filter values → 400.
   table (sortable is NOT needed), and "Most supported open problems" cards linking
   to `/track/:code`. NavBar "City status" becomes a real link.
 - No chart library. Colors follow the status chips; numbers always printed.
+
+## Map v2 — MapLibre vector map (replaces Leaflet everywhere)
+Reference prototype: `~/cityfix-design/map-proto/index.html` (outside the repo).
+- Library: `maplibre-gl` v6 (ES module import + its CSS). `leaflet` and
+  `react-leaflet` are removed. Tiles + style: OpenFreeMap `https://tiles.openfreemap.org/styles/dark`
+  (free, no API key); attribution control stays visible (OpenFreeMap, OpenMapTiles, OpenStreetMap).
+- One shared module `client/src/map/` holds: style recoloring to the night palette
+  (background `#0B1220`, water `#0C3446`, waterway `#22D3EE` at 45% opacity, major
+  roads `#3A5078`, minor `#233452`, labels `#8FA3BF` with `#0B1220` halo, parks/
+  residential `#0F1A2C`), a 3D building layer (`fill-extrusion`, height from
+  `render_height`, color ramp `#17243C`→`#2A3D63`), and a `createPin(category)`
+  helper that builds the **same neon category pin with the category glyph icon**
+  as before (roads, garbage, streetlights, accessibility) as an HTML element.
+- Home map: center [18.412, 43.8565], zoom 14.3, pitch 58, bearing -20. Reports come
+  from a clustered GeoJSON source; clusters are drawn as count bubbles (circle +
+  symbol layers, coral ring); unclustered reports are shown as HTML pin markers
+  (synced with the unclustered features after each map render, as in the MapLibre
+  "HTML markers from clustered source" example). Open and in-progress pins get a
+  soft pulse ring; fixed pins are dimmed. Clicking a cluster zooms in; clicking a pin
+  opens a popup (title + status, built with textContent — never innerHTML with data).
+  Category chips filter the source data. "Show on map" flies to the pin and opens it.
+  Recenter button keeps working.
+- Report page location picker: flat view (pitch 0) for precise placement, click to
+  drop a draggable pin of the chosen category (neutral pin before a category is set),
+  neighborhood select and "Use my location" move it.
+- Track page map: small, pitch 45, the report's pin centered, scroll zoom off.
+- Pins are real `<button>` elements with an aria-label ("Roads — <title>, Open"),
+  reachable by keyboard; the reports list stays the text alternative.
+- `prefers-reduced-motion`: no pulse, `jumpTo` instead of `flyTo`/`easeTo`.
+- If the map fails to load (offline), show the existing "Map unavailable — use the
+  list" message; the rest of the page keeps working.
