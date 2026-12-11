@@ -6,7 +6,7 @@
 - Commit messages: short, imperative, English.
 
 ## Where we are
-- 2026-12-11: v8 clean rewrite on branch `v8-rebuild` (old app stays on `main`).
+- 2026-12-11: v8 clean rewrite on branch `v8-rebuild` (merged into `main` and pushed on 2026-12-12, 819f97b).
   Design chosen: Codex D "Night map" (docs/design/codex-D-night-dashboard.png; all round-1
   mockups in ~/cityfix-design/round1). Phase 1 = server + design system + home map + resident/admin sign-in.
   Ignored files of the old app backed up in ~/cityfix-yedek-2026-12-11.
