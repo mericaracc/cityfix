@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import request from 'supertest';
 import { seedDatabase } from '../scripts/seed.js';
 import { createApp } from '../src/app.js';
+import { neighborhoods, nearestNeighborhood } from '../src/neighborhoods.js';
 import { readJson, replaceDatabase, seedFile } from '../src/store.js';
 
 const { users } = await readJson(seedFile);
 const resident = users.find(user => user.email === 'amra@example.com');
+const otherResident = users.find(user => user.role === 'resident' && user.id !== resident.id);
 const admin = users.find(user => user.role === 'admin');
 const registration = { name: 'Sara Alić', email: 'sara@example.com', password: 'Testing123' };
 const directory = await mkdtemp(join(tmpdir(), 'cityfix-'));
@@ -31,7 +33,7 @@ beforeEach(async () => {
 after(() => rm(directory, { recursive: true, force: true }));
 
 function checkResponse(res) {
-  assert.doesNotMatch(res.text, /"(passwordHash|password|salt)"\s*:/);
+  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|fixedAt)"\s*:/);
   if (res.status >= 400) {
     assert.deepEqual(Object.keys(res.body), ['error']);
     assert.equal(typeof res.body.error, 'string');
@@ -214,7 +216,7 @@ test('reports return the public fields, newest first, with repair statistics', a
   assert.deepEqual(body.stats, { total: 16, fixed: 5, open: 7, inProgress: 4, avgDaysToFix: 6 });
   const fields = [
     'id', 'code', 'title', 'description', 'category', 'status', 'neighborhood',
-    'lat', 'lng', 'supporters', 'createdAt',
+    'lat', 'lng', 'supporters', 'createdAt', 'history',
   ];
   let previous = Infinity;
   for (const report of body.reports) {
@@ -267,4 +269,297 @@ test('admin summary returns counts for every category, status and role', async (
 test('malformed requests and unknown endpoints return JSON errors', async () => {
   await post('login', '{').type('json').expect(400);
   await get('/missing').expect(404);
+});
+
+const problem = {
+  title: 'Loose paving stones',
+  description: 'The stones wobble near the fountain.',
+  category: 'accessibility',
+  lat: 43.8596,
+  lng: 18.431,
+};
+
+function createReport(session, changes = {}) {
+  const req = request(app).post('/api/reports').send({ ...problem, ...changes });
+  if (session) req.set('Cookie', session);
+  return req.expect(checkResponse);
+}
+
+function supportReport(session, code, method = 'post') {
+  const req = request(app)[method]('/api/reports/' + code + '/support');
+  if (session) req.set('Cookie', session);
+  return req.expect(checkResponse);
+}
+
+test('seed preserves demo counts and shifts the entire timeline with each report', () => {
+  const counts = [12, 23, 17, 31, 42, 19, 14, 28, 36, 11, 34, 22, 47, 8, 51, 16];
+  for (const [index, report] of seeded.reports.entries()) {
+    assert.equal(report.authorId, null);
+    assert.equal('supporters' in report, false);
+    assert.deepEqual(report.supporterIds, Array.from({ length: counts[index] }, (_, i) => 'seed-' + (i + 1)));
+    const { history } = report;
+    assert.deepEqual(history[0], { status: 'open', at: report.createdAt, note: 'Report received' });
+    assert.equal(history.at(-1).status, report.status);
+    if (report.status === 'fixed') assert.equal(history.at(-1).at, report.fixedAt);
+    if (report.status !== 'open') assert.ok(history.length >= 2 && history.length <= 3);
+    for (let i = 1; i < history.length; i++) {
+      assert.ok(history[i].note.trim());
+      assert.ok(Date.parse(history[i].at) > Date.parse(history[i - 1].at));
+      assert.ok(Date.parse(history[i].at) <= Date.now());
+    }
+  }
+});
+
+test('all ten neighborhoods have a distinct center and nearby pins resolve to it', () => {
+  const names = new Set(seeded.reports.map(report => report.neighborhood));
+  assert.equal(neighborhoods.length, 10);
+  assert.deepEqual(new Set(neighborhoods.map(center => center.name)), names);
+  for (const { name, lat, lng } of neighborhoods) {
+    assert.equal(nearestNeighborhood(lat + 0.0001, lng - 0.0001), name);
+  }
+  for (const { lat, lng, neighborhood } of seeded.reports) {
+    assert.equal(nearestNeighborhood(lat, lng), neighborhood);
+  }
+});
+
+test('creating a report trims text and sets ownership, code, location and history on the server', async () => {
+  const session = cookie(await login(resident));
+  const { body: { report } } = await createReport(session, {
+    title: '  ' + problem.title, description: problem.description + '  ', category: ' accessibility ',
+    authorId: otherResident.id, supporterIds: ['fake'], neighborhood: 'Hrasno',
+    code: 'custom', status: 'fixed', history: [],
+  }).expect(201);
+  assert.ok(report.id);
+  assert.match(report.code, /^CF-[A-Z0-9]{6}$/);
+  assert.ok(Number.isFinite(Date.parse(report.createdAt)));
+  assert.deepEqual(report, {
+    ...problem, id: report.id, code: report.code, createdAt: report.createdAt,
+    status: 'open', neighborhood: 'Baščaršija', supporters: 0, supportedByMe: false, isMine: true,
+    history: [{ status: 'open', at: report.createdAt, note: 'Report received' }],
+  });
+  const { reports } = await readJson(dbFile);
+  const stored = reports.find(item => item.id === report.id);
+  assert.equal(stored.authorId, resident.id);
+  assert.deepEqual(stored.supporterIds, []);
+  assert.equal('supporters' in stored, false);
+  await get('/reports/' + report.code).set('Cookie', session).expect(200, { report });
+});
+
+test('creation accepts inclusive text and Sarajevo boundaries', async () => {
+  const session = cookie(await login(resident));
+  await createReport(session, {
+    title: 'a'.repeat(5), description: 'b'.repeat(10), lat: 43.82, lng: 18.30,
+  }).expect(201);
+  await createReport(session, {
+    title: 'a'.repeat(80), description: 'b'.repeat(1000), lat: 43.88, lng: 18.45,
+  }).expect(201);
+});
+
+test('creation rejects short, oversized, missing and non-text titles and descriptions', async () => {
+  const session = cookie(await login(resident));
+  for (const title of ['  abcd  ', 'a'.repeat(81), undefined, 12345]) {
+    await createReport(session, { title }).expect(400, { error: 'Title must be between 5 and 80 characters' });
+  }
+  for (const description of [' 123456789 ', 'b'.repeat(1001), undefined, ['bad']]) {
+    await createReport(session, { description }).expect(400, {
+      error: 'Description must be between 10 and 1000 characters',
+    });
+  }
+});
+
+test('creation rejects unknown or missing categories and invalid coordinates', async () => {
+  const session = cookie(await login(resident));
+  for (const category of ['other', undefined, ['roads']]) {
+    await createReport(session, { category }).expect(400, { error: 'Invalid category' });
+  }
+  for (const changes of [
+    { lat: 43.8199 }, { lat: 43.8801 }, { lng: 18.2999 }, { lng: 18.4501 },
+    { lat: '43.85' }, { lng: null }, { lat: undefined }, { lng: [18.42] },
+  ]) {
+    await createReport(session, changes).expect(400, { error: 'Pick a location inside Sarajevo' });
+  }
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+});
+
+test('signed-out users cannot create, list their reports or change support', async () => {
+  const error = { error: 'Please sign in' };
+  const { code } = seeded.reports[0];
+  await createReport().expect(401, error);
+  await get('/reports/mine').expect(401, error);
+  await supportReport(null, code).expect(401, error);
+  await supportReport(null, code, 'delete').expect(401, error);
+});
+
+test('staff cannot create, list their reports or change support', async () => {
+  const session = cookie(await login(admin));
+  const error = { error: 'Staff accounts cannot report or support' };
+  const { code } = seeded.reports[0];
+  await createReport(session).expect(403, error);
+  await get('/reports/mine').set('Cookie', session).expect(403, error);
+  await supportReport(session, code).expect(403, error);
+  await supportReport(session, code, 'delete').expect(403, error);
+});
+
+test('ten creations per rolling hour are shared across sessions but separate for each resident', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const session = cookie(await login(resident));
+  const secondSession = cookie(await login(resident));
+  await createReport(session, { title: '' }).expect(400);
+  await createReport(session).expect(201);
+  t.mock.timers.tick(1000);
+  const attempts = await Promise.all(Array.from({ length: 10 }, () => createReport(session)));
+  assert.equal(attempts.filter(res => res.status === 201).length, 9);
+  assert.equal(attempts.filter(res => res.status === 429).length, 1);
+  const { reports } = await readJson(dbFile);
+  assert.equal(reports.length, 26);
+  assert.equal(new Set(reports.map(report => report.code)).size, 26);
+  await createReport(cookie(await login(otherResident))).expect(201);
+  t.mock.timers.tick(60 * 60 * 1000 - 1001);
+  await createReport(secondSession).expect(429);
+  t.mock.timers.tick(1);
+  await createReport(secondSession).expect(201);
+  await createReport(session).expect(429);
+});
+
+test('a failed write leaves the database and the creation quota intact', async t => {
+  const session = cookie(await login(resident));
+  t.mock.method(console, 'error', () => {});
+  // Block the temporary file used by the store without touching the database.
+  const temporary = dbFile + '.tmp';
+  await mkdir(temporary);
+  try {
+    await createReport(session).expect(500, { error: 'Internal server error' });
+  } finally {
+    await rmdir(temporary);
+  }
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+  for (let i = 0; i < 10; i++) await createReport(session).expect(201);
+});
+
+test('nearby includes open and in-progress reports of the same category within 150 meters', async () => {
+  const lat = 43.85;
+  const lng = 18.4;
+  const base = { ...seeded.reports[0], lat, lng };
+  // At this latitude 0.00186 degrees east is about 149 m, and 0.00189 is about 152 m.
+  const reports = [
+    { ...base, code: 'CF-OPEN01', lng: lng + 0.00186 },
+    { ...base, code: 'CF-WORK02', status: 'in_progress', lat: lat - 0.00134 },
+    { ...base, code: 'CF-FAR003', lng: lng + 0.00189 },
+    { ...base, code: 'CF-FAR004', lat: lat + 0.00136 },
+    { ...base, code: 'CF-DONE05', status: 'fixed' },
+    { ...base, code: 'CF-BINS06', category: 'garbage' },
+  ];
+  await replaceDatabase(dbFile, { ...seeded, reports });
+  const { body } = await get('/reports/nearby').query({ lat, lng, category: 'roads' }).expect(200);
+  assert.deepEqual(body.reports.map(report => report.code).sort(), ['CF-OPEN01', 'CF-WORK02']);
+  assert.ok(body.reports.every(report => !('supportedByMe' in report)));
+  await get('/reports/nearby').query({ lat, lng, category: 'streetlights' }).expect(200, { reports: [] });
+});
+
+test('nearby requires one valid category and two coordinates in Sarajevo', async () => {
+  const query = { lat: 43.85, lng: 18.4, category: 'roads' };
+  for (const category of ['invalid', undefined, ['roads', 'garbage']]) {
+    await get('/reports/nearby').query({ ...query, category }).expect(400, { error: 'Invalid category' });
+  }
+  for (const changes of [{ lat: 43.8 }, { lng: '18.4x' }, { lng: undefined }, { lat: [43.85, 43.86] }]) {
+    await get('/reports/nearby').query({ ...query, ...changes }).expect(400, {
+      error: 'Pick a location inside Sarajevo',
+    });
+  }
+});
+
+test('mine lists only reports created by the signed-in resident, newest first', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const session = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  await get('/reports/mine').set('Cookie', session).expect(200, { reports: [] });
+  const first = await createReport(session).expect(201);
+  const theirs = await createReport(other).expect(201);
+  await supportReport(session, theirs.body.report.code).expect(200);
+  t.mock.timers.tick(1000);
+  const second = await createReport(session, { title: 'Uneven path' }).expect(201);
+  await get('/reports/mine').set('Cookie', session).expect(200, {
+    reports: [second.body.report, first.body.report],
+  });
+});
+
+test('tracking is case-insensitive and returns full history without sign-in', async () => {
+  const fixed = seeded.reports.find(report => report.status === 'fixed');
+  const { body: { report } } = await get('/reports/' + fixed.code.toLowerCase()).expect(200);
+  assert.equal(report.code, fixed.code);
+  assert.deepEqual(report.history, fixed.history);
+  assert.equal(report.supporters, fixed.supporterIds.length);
+  assert.equal('supportedByMe' in report, false);
+});
+
+test('tracking and changing support for an unknown code return the same 404', async () => {
+  const error = { error: 'No report with this tracking code' };
+  const session = cookie(await login(resident));
+  await get('/reports/CF-000000').expect(404, error);
+  await supportReport(session, 'CF-000000').expect(404, error);
+  await supportReport(session, 'CF-000000', 'delete').expect(404, error);
+});
+
+test('support is idempotent in both directions and preserves other residents’ votes', async () => {
+  const { code, supporterIds } = seeded.reports[0];
+  const initial = supporterIds.length;
+  const session = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  const added = { supporters: initial + 1, supportedByMe: true };
+  await Promise.all([
+    supportReport(session, code.toLowerCase()).expect(200, added),
+    supportReport(session, code).expect(200, added),
+  ]);
+  await supportReport(other, code).expect(200, { supporters: initial + 2, supportedByMe: true });
+  for (let i = 0; i < 2; i++) {
+    await supportReport(session, code, 'delete').expect(200, {
+      supporters: initial + 1, supportedByMe: false,
+    });
+  }
+  const { reports } = await readJson(dbFile);
+  assert.deepEqual(reports[0].supporterIds, [...supporterIds, otherResident.id]);
+});
+
+test('a resident cannot add support to their own report', async () => {
+  const session = cookie(await login(resident));
+  const { body: { report } } = await createReport(session).expect(201);
+  await supportReport(session, report.code).expect(403, { error: 'You cannot support your own report' });
+  await get('/reports/' + report.code).set('Cookie', session).expect(200, { report });
+});
+
+test('list, nearby and tracking show personal support only to the signed-in user', async () => {
+  const { code, lat, lng, category } = seeded.reports[0];
+  const session = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  await supportReport(session, code).expect(200);
+  for (const path of ['/reports', '/reports/nearby?' + new URLSearchParams({ lat, lng, category }), '/reports/' + code]) {
+    for (const [token, expected] of [[session, true], [other, false], [null, undefined]]) {
+      const req = get(path);
+      if (token) req.set('Cookie', token);
+      const { body } = await req.expect(200);
+      const report = body.report ?? body.reports.find(item => item.code === code);
+      assert.equal(report.supporters, 13);
+      assert.equal(report.supportedByMe, expected);
+    }
+  }
+});
+
+test('isMine marks only the signed-in author and never exposes authorId', async () => {
+  const author = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  const { body: { report } } = await createReport(author).expect(201);
+  assert.equal(report.isMine, true);
+  const { body: seenByOther } = await get('/reports/' + report.code).set('Cookie', other).expect(200);
+  assert.equal(seenByOther.report.isMine, false);
+  const { body: seenSignedOut } = await get('/reports/' + report.code).expect(200);
+  assert.equal('isMine' in seenSignedOut.report, false);
+  assert.equal('authorId' in seenSignedOut.report, false);
+});
+
+test('overlong emails are rejected before they reach the failed-attempt counter', async () => {
+  const email = 'a'.repeat(300) + '@example.com';
+  await post('login', { email, password: 'Whatever123', portal: 'resident' })
+    .expect(400, { error: 'Email or password is too long' });
+  await post('register', { name: 'Long Email', email, password: 'Whatever123' })
+    .expect(400, { error: 'Enter a valid email address' });
 });

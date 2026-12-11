@@ -7,7 +7,7 @@ export const statuses = {
 export default function StatusChip({ status }) {
   const { label, color } = statuses[status]
   return (
-    <span className={`rounded-lg border px-3 py-1 text-sm font-semibold ${color}`}>
+    <span className={`rounded-lg border px-2.5 py-0.5 text-[0.9375rem] font-semibold ${color}`}>
       {label}
     </span>
   )

@@ -21,6 +21,7 @@ export async function seedDatabase(dbFile) {
   for (const report of reports) {
     report.createdAt = shift(report.createdAt);
     if (report.fixedAt) report.fixedAt = shift(report.fixedAt);
+    for (const entry of report.history) entry.at = shift(entry.at);
   }
 
   await replaceDatabase(dbFile, { users, reports });

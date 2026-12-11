@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { createReport } from '../api'
+import { useAuth } from '../auth/AuthContext'
+import { categories } from '../categories'
+import Button from '../components/Button'
+import CategoryChip from '../components/CategoryChip'
+import LocationPicker from '../components/LocationPicker'
+import NearbyReports from '../components/NearbyReports'
+import ReportDetails, { invalidLength, reportFields } from '../components/ReportDetails'
+import ReportSuccess from '../components/ReportSuccess'
+
+function ReportForm({ onSuccess }) {
+  const [pin, setPin] = useState(null)
+  const [locationError, setLocationError] = useState('')
+  const [category, setCategory] = useState('')
+  const [details, setDetails] = useState({ title: '', description: '' })
+  const [attempted, setAttempted] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [message, setMessage] = useState('')
+
+  function chooseLocation(point, error) {
+    setPin(point)
+    setLocationError(error)
+  }
+
+  async function submit(event) {
+    event.preventDefault()
+    if (sending) return
+    setAttempted(true)
+    setMessage('')
+
+    // Only validated coordinates reach this form from LocationPicker.
+    const form = event.currentTarget
+    if (!pin) return form.querySelector('#neighborhood').focus()
+    if (!category) return form.querySelector('.category-chip').focus()
+    const invalid = reportFields.find((field) => invalidLength(details[field.name], field))
+    if (invalid) return form.elements.namedItem(invalid.name).focus()
+
+    const report = {
+      title: details.title.trim(),
+      description: details.description.trim(),
+      category,
+      ...pin,
+    }
+
+    setSending(true)
+    try {
+      const data = await createReport(report)
+      onSuccess(data.report.code)
+    } catch (err) {
+      setMessage(err.message)
+      setSending(false)
+    }
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="mx-auto my-6 w-[94%] max-w-6xl space-y-5">
+      <h1 className="page-title">Report a problem</h1>
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <LocationPicker pin={pin} category={category} onChange={chooseLocation}
+          error={locationError || (attempted && !pin && 'Pick a location inside Sarajevo')} />
+        <div className="glass min-w-0 space-y-5 p-4 sm:p-5">
+          <fieldset className="min-w-0">
+            <legend className="section-title">2. Choose a category</legend>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {Object.entries(categories).map(([key, item]) => (
+                <CategoryChip key={key} category={item} active={category === key} onClick={() => setCategory(key)} />
+              ))}
+            </div>
+            {attempted && !category && <p role="alert" className="mt-2 text-sm text-red-300">Choose a category.</p>}
+          </fieldset>
+          {pin && category && (
+            <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />
+          )}
+          <ReportDetails details={details} onChange={setDetails} attempted={attempted} />
+          {message && <p className="error-box" role="alert">{message}</p>}
+          <Button disabled={sending}>{sending ? 'Sending…' : 'Submit report'}</Button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+export default function ReportPage() {
+  const { user, loading, error } = useAuth()
+  const [code, setCode] = useState('')
+
+  if (loading) return <p role="status" className="p-8">Checking your session…</p>
+  if (error) return <p role="alert" className="error-box m-8">{error}</p>
+  if (user?.role !== 'resident') {
+    return (
+      <section className="page-panel">
+        <h1>Report a problem</h1>
+        {user ? (
+          <p>Staff accounts cannot report or support. Sign out to use a resident account.</p>
+        ) : (
+          <>
+            <p>Sign in as a resident to mark a problem on the Sarajevo map and track its progress.</p>
+            <Link className="primary" to="/signin?next=/report">Sign in</Link>
+          </>
+        )}
+      </section>
+    )
+  }
+
+  if (code) return <ReportSuccess code={code} onReset={() => setCode('')} />
+  return <ReportForm onSuccess={setCode} />
+}

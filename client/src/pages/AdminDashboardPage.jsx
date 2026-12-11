@@ -5,11 +5,11 @@ import { statuses } from '../components/StatusChip'
 
 function SummaryCard({ title, counts, labels }) {
   return (
-    <section className="glass p-6">
-      <h2 className="mb-4 text-xl font-bold">{title}</h2>
-      <dl className="divide-y divide-edge">
+    <section className="glass p-5">
+      <h2 className="mb-2 text-base font-semibold">{title}</h2>
+      <dl className="divide-y divide-edge text-sm">
         {Object.entries(labels).map(([key, item]) => (
-          <div key={key} className="flex justify-between gap-4 py-3">
+          <div key={key} className="flex justify-between gap-4 py-2.5">
             <dt>{item.label}</dt>
             <dd className="font-bold text-white">{counts[key] ?? 0}</dd>
           </div>
@@ -30,8 +30,8 @@ export default function AdminDashboardPage() {
   const users = { residents: { label: 'Residents' }, admins: { label: 'Admins' } }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
-      <h1 className="mb-7 text-3xl font-extrabold text-white">Admin dashboard</h1>
+    <div className="mx-auto w-full max-w-5xl px-5 py-10">
+      <h1 className="page-title mb-5">Admin dashboard</h1>
       {error && <p className="error-box" role="alert">{error}</p>}
       {!summary && !error && <p role="status">Loading summary…</p>}
       {summary && (

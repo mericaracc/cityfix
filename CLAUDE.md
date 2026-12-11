@@ -10,3 +10,7 @@
   Design chosen: Codex D "Night map" (docs/design/codex-D-night-dashboard.png; all round-1
   mockups in ~/cityfix-design/round1). Phase 1 = server + design system + home map + resident/admin sign-in.
   Ignored files of the old app backed up in ~/cityfix-yedek-2026-12-11.
+- 2026-12-11 phase 2: report (/report), tracking (/track/:code), "me too" support, My reports, smaller type.
+  46 server tests. Dev check on :5181 because an old Vite process (Dec 6) holds :5180.
+  Codex review findings NOT fixed yet (judged too heavy for now): cross-tab account switch, 401 → sign-out
+  in client, persisted per-hour report quota, idempotent submit. Gemini free tier = 20 requests/day.

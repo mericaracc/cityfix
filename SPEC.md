@@ -142,7 +142,7 @@ name + "Sign out"; admins also see "Admin".
 - `supporters` (number) is replaced by `supporterIds: string[]` (user ids). Seed
   fills it with placeholder ids `seed-1 … seed-N` so the demo counts stay. Public
   shape exposes `supporters` (= length) and, when signed in, `supportedByMe`
-  (boolean) — never the id list.
+  (boolean) and `isMine` (boolean) — never the id list or `authorId`.
 - Neighborhoods get fixed center points in `server/src/neighborhoods.js`; the server
   sets a new report's `neighborhood` to the nearest center (plain distance math).
 

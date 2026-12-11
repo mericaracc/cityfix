@@ -13,7 +13,11 @@ export function authRoutes(dbFile, sessions) {
 
   function recordFailure(email) {
     // Keep the original deadline even if more attempts arrive.
-    const attempt = failures.get(email) ?? { count: 0, expiresAt: Date.now() + windowMs };
+    // An expired counter (scrypt can finish after the window ends) starts over.
+    let attempt = failures.get(email);
+    if (!attempt || attempt.expiresAt <= Date.now()) {
+      attempt = { count: 0, expiresAt: Date.now() + windowMs };
+    }
     attempt.count += 1;
     failures.set(email, attempt);
   }

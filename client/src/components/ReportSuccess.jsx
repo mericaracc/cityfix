@@ -1,0 +1,41 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+export default function ReportSuccess({ code, onReset }) {
+  const heading = useRef(null)
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    heading.current.focus()
+  }, [])
+
+  async function copyCode() {
+    setError('')
+    setCopied(false)
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopied(true)
+    } catch {
+      setError('Could not copy automatically. Select the tracking code and copy it manually.')
+    }
+  }
+
+  return (
+    <section className="page-panel">
+      <h1 ref={heading} tabIndex={-1}>Report received</h1>
+      <p>Save your tracking code to check for updates.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-night/70 p-4">
+        <strong className="select-all font-mono text-2xl text-white sm:text-[1.75rem]">{code}</strong>
+        <button type="button" className="secondary" onClick={copyCode}>
+          <span role="status">{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
+      {error && <p className="error-box" role="alert">{error}</p>}
+      <div className="flex flex-wrap items-center gap-4">
+        <Link className="primary" to={'/track/' + code}>Track this report</Link>
+        <Link to="/report" onClick={onReset}>Report another</Link>
+      </div>
+    </section>
+  )
+}

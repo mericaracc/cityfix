@@ -71,6 +71,13 @@ export function requireUser(req, res, next) {
   next();
 }
 
+export function requireResident(req, res, next) {
+  if (req.user.role !== 'resident') {
+    return res.status(403).json({ error: 'Staff accounts cannot report or support' });
+  }
+  next();
+}
+
 export function requireAdmin(req, res, next) {
   if (req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Administrator access required' });

@@ -1,7 +1,7 @@
-async function request(path, body) {
+async function request(path, body, method = body ? 'POST' : 'GET') {
   const response = await fetch('/api' + path, {
     credentials: 'include',
-    method: body ? 'POST' : 'GET',
+    method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: JSON.stringify(body),
   })
@@ -23,4 +23,18 @@ export const getHealth = () => request('/health')
 export function getReports(category) {
   const query = category ? '?category=' + encodeURIComponent(category) : ''
   return request('/reports' + query)
+}
+
+export const createReport = (report) => request('/reports', report)
+export const getMyReports = () => request('/reports/mine')
+export const getReport = (code) => request('/reports/' + encodeURIComponent(code))
+
+export function getNearbyReports({ lat, lng }, category) {
+  const query = new URLSearchParams({ lat, lng, category })
+  return request('/reports/nearby?' + query)
+}
+
+export function setSupport(code, supported) {
+  const path = '/reports/' + encodeURIComponent(code) + '/support'
+  return request(path, undefined, supported ? 'POST' : 'DELETE')
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { login, register } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import Button from '../components/Button'
@@ -25,6 +25,11 @@ function validate({ name, email, password }, registering) {
 export function AuthForm({ registering = false, portal = 'resident' }) {
   const { signIn, loading } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = params.get('next') || ''
+  // Reject protocol-relative URLs and backslashes that browsers treat as slashes.
+  const internal = next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/\s/.test(next)
+  const destination = internal && !registering ? next : '/account'
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
@@ -52,7 +57,7 @@ export function AuthForm({ registering = false, portal = 'resident' }) {
         ? await register({ name, email, password })
         : await login({ email, password, portal })
       signIn(user)
-      navigate(user.role === 'admin' ? '/admin' : '/account', { replace: true })
+      navigate(user.role === 'admin' ? '/admin' : destination, { replace: true })
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -61,7 +66,7 @@ export function AuthForm({ registering = false, portal = 'resident' }) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-5">
+    <form noValidate onSubmit={handleSubmit} className="space-y-4">
       {message && <p className="error-box" role="alert">{message}</p>}
       {registering && <Field name="name" label="Name" autoComplete="name" error={errors.name} />}
       <Field name="email" label="Email" type="email" autoComplete="username" error={errors.email} />

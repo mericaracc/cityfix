@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-night font-sans text-light antialiased;
+    @apply bg-night font-sans text-base text-light antialiased;
     background-image: radial-gradient(ellipse at 85% 65%, #10263e, transparent 58%);
     color-scheme: dark;
   }
@@ -20,7 +20,19 @@
 
 @layer components {
   .primary {
-    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-coral px-6 py-2.5 font-bold text-night hover:bg-red-400 disabled:opacity-70;
+    @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-coral px-4 py-2 text-[0.9375rem] font-bold text-night hover:bg-red-400 disabled:opacity-70;
+  }
+
+  .nav-item {
+    @apply rounded-lg px-1.5 py-2 hover:bg-white/5 aria-[current=page]:bg-slate-700/60 sm:px-3;
+  }
+
+  .secondary {
+    @apply inline-flex min-h-10 items-center justify-center rounded-xl border border-muted/70 px-3 py-2 text-[0.9375rem] font-semibold hover:bg-white/10 disabled:opacity-70;
+  }
+
+  .form-input {
+    @apply w-full min-w-0 rounded-xl border border-muted/70 bg-night/80 px-3 py-2 text-base text-white;
   }
 
   .skip-link {
@@ -34,20 +46,21 @@
   }
 
   .page-panel {
-    @apply glass mx-auto my-10 w-[92%] max-w-md space-y-6 p-6 sm:my-20 sm:p-9;
+    @apply glass mx-auto my-8 w-[92%] max-w-md space-y-5 p-5 text-[0.9375rem] sm:my-14 sm:p-7;
     overflow-wrap: anywhere;
   }
 
-  .page-panel h1 { @apply text-3xl font-extrabold tracking-tight text-white; }
-  .page-panel a { @apply font-semibold text-cyan underline-offset-4 hover:underline; }
-  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-red-100; }
+  .page-title, .page-panel h1 { @apply text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[1.75rem]; }
+  .section-title { @apply text-xl font-bold tracking-tight text-white; }
+  .text-link, .page-panel a:not(.primary, .secondary) { @apply font-semibold text-cyan underline-offset-4 hover:underline; }
+  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-sm text-red-100; }
 
   .intro { @apply px-[4vw] pb-4 pt-6; }
-  .intro h1 { font-size: clamp(1.75rem, 7.6vw, 3.5rem); }
-  .filters { @apply mb-3 mt-5 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3; }
+  .intro h1 { font-size: clamp(1.75rem, 2.4vw, 2.75rem); }
+  .filters { @apply mb-3 mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap; }
 
   .category-chip {
-    @apply flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-current px-1 py-2 text-sm sm:px-3 sm:text-base;
+    @apply flex min-h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-current px-1 py-1.5 text-[0.9375rem] sm:px-3;
     background: color-mix(in srgb, currentColor 9%, transparent);
   }
 
@@ -63,21 +76,21 @@
   .map-region { @apply relative isolate h-[60vh] min-h-64; }
   .map-region .leaflet-container { @apply absolute inset-0; }
   .reports { @apply mx-[3vw] my-5 flex min-w-0 flex-col gap-4 px-1 pb-2 pt-5 sm:px-2; }
-  .report-list { @apply space-y-4 p-1.5; }
+  .report-list { @apply space-y-3 p-1.5; }
 
   .report-card {
-    @apply flex w-full items-start gap-3 rounded-2xl border border-muted/25 bg-panel/80 p-3 text-left hover:border-muted/70 sm:gap-4 sm:p-4;
+    @apply relative flex w-full items-start gap-3 rounded-2xl border border-muted/25 bg-panel/80 p-3 text-left hover:border-muted/70 focus-within:border-muted/70;
     background-image: linear-gradient(145deg, #9cb6e127, #91afdf08 78%);
     box-shadow: inset 0 1px 1px #ffffff0a, 0 6px 16px #0002;
     overflow-wrap: anywhere;
   }
 
   .category-badge {
-    @apply mt-0.5 grid h-11 w-11 shrink-0 place-items-center rounded-full sm:h-14 sm:w-14 sm:text-xl;
+    @apply mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full;
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
 
-  @media (min-width: 64rem) {
+  @media (min-width: 64rem) and (min-height: 40rem) {
     /* On desktop the map page fits exactly in the window: the map fills the
        height and only the reports list scrolls. Without a fixed height the grid
        row grows with the long list and stretches the map thousands of pixels. */
@@ -92,17 +105,9 @@
     .dashboard > * { min-height: 0; }
 
     .intro { @apply pl-[3vw] pr-2 pt-[1.8vw]; }
-    .intro h1 { font-size: clamp(2.5rem, 3.75vw, 4.5rem); }
-    .filters { gap: 1.3vw; }
-    .category-chip {
-      gap: 1vw;
-      padding: 0.55em 1.35vw;
-      font-size: clamp(1rem, 1.23vw, 1.375rem);
-    }
-
-    .map-region { @apply h-auto min-h-[23rem] flex-1; }
-    .reports { @apply mx-0 my-[1.8vw] gap-6 pt-6; }
-    .reports h2 { @apply px-5; }
+    .map-region { @apply h-auto min-h-64 flex-1; }
+    .reports { @apply mx-0 my-5 gap-3 pt-5; }
+    .reports h2 { @apply px-3; }
     .report-list {
       @apply h-0 flex-1 overflow-y-auto;
       scrollbar-width: thin;
@@ -110,7 +115,7 @@
     }
   }
 
-  @media (max-width: 22rem) {
+  @media (max-width: 24rem) {
     .category-chip { @apply flex-col gap-1; }
     .category-badge { @apply h-8 w-8 text-sm; }
   }
@@ -172,7 +177,7 @@
 .leaflet-container .leaflet-control-attribution a { @apply text-cyan; }
 .leaflet-control-attribution svg { display: inline; }
 
-input[aria-invalid="true"] { @apply border-coral; }
+.form-input[aria-invalid="true"] { @apply border-coral; }
 
 :focus-visible, .leaflet-container :focus-visible {
   outline: 2px solid theme(colors.coral);
