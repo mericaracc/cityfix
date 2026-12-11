@@ -6,3 +6,4 @@ server/data/users.json
 server/uploads/*
 !server/uploads/.gitkeep
 .DS_Store
+.vite/

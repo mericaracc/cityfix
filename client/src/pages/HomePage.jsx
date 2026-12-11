@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+import { getReports } from '../api'
+import { categories } from '../categories'
+import CategoryChip from '../components/CategoryChip'
+import CityMap from '../components/CityMap'
+import ReportCard from '../components/ReportCard'
+import StatsStrip from '../components/StatsStrip'
+
+export default function HomePage() {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [category, setCategory] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const mapSection = useRef(null)
+
+  useEffect(() => {
+    getReports().then(setData).catch((err) => setError(err.message))
+  }, [])
+
+  // Both views use the same filtered list. The stats describe the whole city.
+  const reports = data?.reports ?? []
+  const visible = category ? reports.filter((report) => report.category === category) : reports
+
+  function filterBy(key) {
+    setCategory(category === key ? null : key)
+    setSelected(null)
+  }
+
+  function showOnMap(report) {
+    setSelected({ id: report.id })
+    mapSection.current.scrollIntoView({ block: 'nearest' })
+  }
+
+  return (
+    <div className="dashboard">
+      <div className="flex min-w-0 flex-col">
+        <div className="intro">
+          <h1 className="font-extrabold leading-[1.08] tracking-[-0.035em] text-white">
+            Report it. <span className="block text-coral">Track it. Fix it together.</span>
+          </h1>
+          <div className="filters" role="group" aria-label="Filter reports by category. Select again to show all.">
+            {Object.entries(categories).map(([key, item]) => (
+              <CategoryChip
+                key={key}
+                category={item}
+                active={category === key}
+                onClick={() => filterBy(key)}
+              />
+            ))}
+          </div>
+          {data && <StatsStrip stats={data.stats} />}
+        </div>
+        <a href="#recent" className="skip-link">Skip map to recent reports</a>
+        <section className="map-region" aria-label="Sarajevo report map" ref={mapSection}>
+          <CityMap reports={visible} category={category} selected={selected} />
+        </section>
+      </div>
+      <section className="reports glass" aria-labelledby="recent">
+        <h2 id="recent" tabIndex={-1} className="px-3 text-3xl font-extrabold tracking-tight text-white xl:text-4xl">
+          Recent reports
+        </h2>
+        {error && <p className="error-box m-3" role="alert">{error}</p>}
+        {!data && !error && <p className="p-3" role="status">Loading reports…</p>}
+        <p className={visible.length ? 'sr-only' : 'px-3'} role="status">
+          {data && (visible.length ? `${visible.length} reports shown` : 'No reports to show.')}
+        </p>
+        <ul key={category} className="report-list">
+          {visible.map((report) => (
+            <ReportCard key={report.id} report={report} onClick={() => showOnMap(report)} />
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
