@@ -34,7 +34,7 @@ export function addReportLayers(map) {
   map.on('mouseleave', 'cluster', () => { map.getCanvas().style.cursor = '' })
 }
 
-export function syncReports(map, popup, reports) {
+export function syncReports(map, popup, reports, t) {
   const byId = new Map(reports.map((report) => [report.id, report]))
   const markers = new Map()
   map.getSource('reports').setData({
@@ -59,7 +59,7 @@ export function syncReports(map, popup, reports) {
       // Offscreen buttons should not end up in the keyboard tab order.
       if (x < 0 || y < 0 || x > clientWidth || y > clientHeight) continue
       visible.add(id)
-      if (!markers.has(id)) markers.set(id, addReportPin(map, popup, report, true))
+      if (!markers.has(id)) markers.set(id, addReportPin(map, popup, report, t, true))
     }
     for (const [id, marker] of markers) {
       if (!visible.has(id)) {

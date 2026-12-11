@@ -35,7 +35,7 @@ beforeEach(async () => {
 after(() => rm(directory, { recursive: true, force: true }));
 
 function checkResponse(res) {
-  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|fixedAt)"\s*:/);
+  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|stillBrokenIds|userId|fixedAt)"\s*:/);
   if (res.status >= 400) {
     assert.deepEqual(Object.keys(res.body), ['error']);
     assert.equal(typeof res.body.error, 'string');
@@ -220,7 +220,7 @@ test('reports return the public fields, newest first, with repair statistics', a
   assert.deepEqual(body.stats, { total: 16, fixed: 5, open: 7, inProgress: 4, avgDaysToFix: 6 });
   const fields = [
     'id', 'code', 'title', 'description', 'category', 'status', 'neighborhood',
-    'lat', 'lng', 'supporters', 'createdAt', 'history', 'photo', 'afterPhoto',
+    'lat', 'lng', 'supporters', 'stillBroken', 'createdAt', 'history', 'photo', 'afterPhoto',
   ];
   let previous = Infinity;
   for (const report of body.reports) {
@@ -298,7 +298,8 @@ function supportReport(session, code, method = 'post') {
 test('seed preserves demo counts and shifts the entire timeline with each report', () => {
   const counts = [12, 23, 17, 31, 42, 19, 14, 28, 36, 11, 34, 22, 47, 8, 51, 16];
   for (const [index, report] of seeded.reports.entries()) {
-    assert.equal(report.authorId, null);
+    assert.ok(report.authorId === null || report.authorId === resident.id);
+    assert.deepEqual(report.stillBrokenIds, []);
     assert.equal('supporters' in report, false);
     assert.deepEqual(report.supporterIds, Array.from({ length: counts[index] }, (_, i) => 'seed-' + (i + 1)));
     const { history } = report;
@@ -311,6 +312,21 @@ test('seed preserves demo counts and shifts the entire timeline with each report
       assert.ok(Date.parse(history[i].at) > Date.parse(history[i - 1].at));
       assert.ok(Date.parse(history[i].at) <= Date.now());
     }
+  }
+});
+
+test('Amra owns three seeded reports, one fixed, with two unread history updates', () => {
+  const mine = seeded.reports.filter(report => report.authorId === resident.id);
+  assert.equal(mine.length, 3);
+  assert.equal(mine.filter(report => report.status === 'fixed').length, 1);
+  assert.equal(seeded.notifications.length, 2);
+  assert.equal(new Set(seeded.notifications.map(item => item.code)).size, 2);
+  for (const item of seeded.notifications) {
+    const report = mine.find(report => report.code === item.code);
+    assert.deepEqual(item, {
+      id: item.id, userId: resident.id, code: report.code, title: report.title,
+      ...report.history.at(-1), read: false,
+    });
   }
 });
 
@@ -330,7 +346,7 @@ test('creating a report trims text and sets ownership, code, location and histor
   const session = cookie(await login(resident));
   const { body: { report } } = await createReport(session, {
     title: '  ' + problem.title, description: problem.description + '  ', category: ' accessibility ',
-    authorId: otherResident.id, supporterIds: ['fake'], neighborhood: 'Hrasno',
+    authorId: otherResident.id, supporterIds: ['fake'], stillBrokenIds: ['fake'], neighborhood: 'Hrasno',
     code: 'custom', status: 'fixed', history: [],
     photo: '/uploads/fake.png', afterPhoto: '/uploads/fake.png',
   }).expect(201);
@@ -341,6 +357,7 @@ test('creating a report trims text and sets ownership, code, location and histor
     ...problem, id: report.id, code: report.code, createdAt: report.createdAt,
     photo: null, afterPhoto: null,
     status: 'open', neighborhood: 'Baščaršija', supporters: 0, supportedByMe: false, isMine: true,
+    stillBroken: 0, stillBrokenByMe: false,
     history: [{ status: 'open', at: report.createdAt, note: 'Report received' }],
   });
   const { reports } = await readJson(dbFile);
@@ -349,6 +366,7 @@ test('creating a report trims text and sets ownership, code, location and histor
   assert.equal(stored.photo, null);
   assert.equal(stored.afterPhoto, null);
   assert.deepEqual(stored.supporterIds, []);
+  assert.deepEqual(stored.stillBrokenIds, []);
   assert.equal('supporters' in stored, false);
   await get('/reports/' + report.code).set('Cookie', session).expect(200, { report });
 });
@@ -482,8 +500,8 @@ test('nearby requires one valid category and two coordinates in Sarajevo', async
 
 test('mine lists only reports created by the signed-in resident, newest first', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
-  const session = cookie(await login(resident));
-  const other = cookie(await login(otherResident));
+  const session = cookie(await login(otherResident));
+  const other = cookie(await login(resident));
   await get('/reports/mine').set('Cookie', session).expect(200, { reports: [] });
   const first = await createReport(session).expect(201);
   const theirs = await createReport(other).expect(201);
@@ -885,4 +903,185 @@ test('city status returns null averages without repairs and includes empty neigh
   });
   assert.equal(body.byCategory.length, 4);
   assert.equal(body.topOpen.length, 1);
+});
+
+function markRead(session) {
+  const req = request(app).post('/api/notifications/read');
+  if (session) req.set('Cookie', session);
+  return req.expect(checkResponse);
+}
+
+function stillBroken(session, code) {
+  const req = request(app).post('/api/reports/' + code + '/still-broken');
+  if (session) req.set('Cookie', session);
+  return req.expect(checkResponse);
+}
+
+test('both notification endpoints require sign-in', async () => {
+  await get('/notifications').expect(401);
+  await markRead().expect(401);
+});
+
+test('an admin update notifies only the author and real supporters, once each', async () => {
+  const staff = cookie(await login(admin));
+  const author = cookie(await login(resident));
+  const supporter = cookie(await login(otherResident));
+  const original = seeded.reports.find(report => report.authorId === resident.id && report.status === 'open');
+  const { code, title } = original;
+  // Even if the acting admin once supported this report, skip their own update.
+  const reportWithStaff = { ...original, supporterIds: [...original.supporterIds, admin.id] };
+  await replaceDatabase(dbFile, { ...seeded, reports: [reportWithStaff] });
+  await supportReport(supporter, code).expect(200);
+  const change = { status: 'in_progress', note: '  Crew assigned  ' };
+  const { body: { report } } = await patchReport(staff, code, change).expect(200);
+  await patchReport(staff, code, change).expect(400);
+
+  const { notifications } = await readJson(dbFile);
+  const added = notifications.filter(item => item.code === code);
+  assert.deepEqual(added.map(item => item.userId).sort(), [resident.id, otherResident.id].sort());
+  assert.notEqual(added[0].id, added[1].id);
+  await get('/notifications').set('Cookie', staff).expect(200, { notifications: [], unread: 0 });
+  const inbox = await get('/notifications').set('Cookie', supporter).expect(200);
+  const update = inbox.body.notifications[0];
+  assert.ok(update.id);
+  assert.deepEqual(inbox.body, {
+    notifications: [{ id: update.id, code, title, ...report.history.at(-1), read: false }], unread: 1,
+  });
+  const own = await get('/notifications').set('Cookie', author).expect(200);
+  assert.equal(own.body.unread, 3);
+  assert.equal(own.body.notifications[0].code, code);
+  await markRead(author).expect(200, { unread: 0 });
+  await get('/notifications').set('Cookie', supporter).expect(200, inbox.body);
+});
+
+test('each inbox keeps 50, shows the newest 20 and counts and marks all unread', async () => {
+  const staff = cookie(await login(admin));
+  const session = cookie(await login(resident));
+  const notifications = Array.from({ length: 50 }, (_, i) => ({
+    ...seeded.notifications[0], id: 'old-' + i, at: new Date(i * 1000).toISOString(),
+  }));
+  const other = { ...seeded.notifications[1], userId: otherResident.id };
+  await replaceDatabase(dbFile, { ...seeded, notifications: [...notifications, other] });
+  const { code } = notifications[0];
+  await patchReport(staff, code, { status: 'fixed', note: 'Repaired' }).expect(200);
+  const data = await readJson(dbFile);
+  assert.equal(data.notifications.length, 51);
+  assert.ok(!data.notifications.some(item => item.id === 'old-0'));
+  await replaceDatabase(dbFile, { ...data, notifications: data.notifications.toReversed() });
+  const { body } = await get('/notifications').set('Cookie', session).expect(200);
+  assert.equal(body.unread, 50);
+  assert.equal(body.notifications.length, 20);
+  assert.equal(body.notifications[0].note, 'Repaired');
+  assert.deepEqual(body.notifications.slice(1).map(item => item.id),
+    notifications.slice(-19).toReversed().map(item => item.id));
+  await markRead(session).expect(200, { unread: 0 });
+  const read = await get('/notifications').set('Cookie', session).expect(200);
+  assert.equal(read.body.unread, 0);
+  assert.ok(read.body.notifications.every(item => item.read));
+  assert.deepEqual((await readJson(dbFile)).notifications.filter(item => !item.read), [other]);
+});
+
+test('only residents can mark a known, fixed report as still broken', async () => {
+  const staff = cookie(await login(admin));
+  const session = cookie(await login(resident));
+  const { code } = seeded.reports.find(report => report.status === 'fixed');
+  await stillBroken(null, code).expect(401, { error: 'Please sign in' });
+  await stillBroken(staff, code).expect(403, { error: 'Staff accounts cannot report or support' });
+  await stillBroken(session, 'CF-000000').expect(404, { error: 'No report with this tracking code' });
+  for (const status of ['open', 'in_progress']) {
+    const report = seeded.reports.find(item => item.status === status);
+    await stillBroken(session, report.code).expect(400, {
+      error: 'Only fixed reports can be marked as still broken',
+    });
+  }
+  assert.deepEqual(await readJson(dbFile), seeded);
+});
+
+test('the author reopens immediately and only supporters and admins are notified', async () => {
+  const secondAdmin = { ...seeded.users.find(user => user.role === 'admin'), id: 'staff2', email: 'staff2@example.com' };
+  await replaceDatabase(dbFile, { ...seeded, users: [...seeded.users, secondAdmin] });
+  const author = cookie(await login(resident));
+  const supporter = cookie(await login(otherResident));
+  const staff = cookie(await login(admin));
+  const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id);
+  const { code, title } = fixed;
+  await supportReport(supporter, code).expect(200);
+  const { body: { report } } = await stillBroken(author, code.toLowerCase()).expect(200);
+  assert.equal(report.status, 'open');
+  assert.equal(report.stillBroken, 0);
+  assert.equal(report.stillBrokenByMe, false);
+  const entry = report.history.at(-1);
+  assert.ok(Number.isFinite(Date.parse(entry.at)));
+  assert.deepEqual(report.history, [...fixed.history, {
+    status: 'open', at: entry.at, note: 'Reopened — residents say it is still broken',
+  }]);
+  const data = await readJson(dbFile);
+  const stored = data.reports.find(item => item.code === code);
+  assert.equal('fixedAt' in stored, false);
+  assert.deepEqual(stored.stillBrokenIds, []);
+  assert.deepEqual(stored.history, report.history);
+  assert.deepEqual(data.notifications.filter(item => item.userId === resident.id), seeded.notifications);
+  const recipients = data.notifications.filter(item => item.status === 'open').map(item => item.userId);
+  assert.deepEqual(recipients.sort(), [admin.id, secondAdmin.id, otherResident.id].sort());
+  for (const session of [staff, supporter]) {
+    const { body } = await get('/notifications').set('Cookie', session).expect(200);
+    assert.deepEqual(body, {
+      notifications: [{ id: body.notifications[0].id, code, title, ...entry, read: false }], unread: 1,
+    });
+  }
+  await markRead(staff).expect(200, { unread: 0 });
+});
+
+test('two distinct non-authors reopen a report, even with simultaneous repeat votes', async () => {
+  const first = cookie(await login(otherResident));
+  const second = cookie(await post('register', registration).expect(201));
+  const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id);
+  const { code } = fixed;
+  await supportReport(second, code).expect(200);
+  const votes = await Promise.all([stillBroken(first, code).expect(200), stillBroken(first, code).expect(200)]);
+  for (const { body: { report } } of votes) {
+    assert.equal(report.stillBroken, 1);
+    assert.equal(report.stillBrokenByMe, true);
+    assert.equal(report.status, 'fixed');
+    assert.deepEqual(report.history, fixed.history);
+  }
+  assert.deepEqual((await readJson(dbFile)).notifications, seeded.notifications);
+  const tracking = await get('/reports/' + code).expect(200);
+  assert.equal(tracking.body.report.stillBroken, 1);
+  assert.equal('stillBrokenByMe' in tracking.body.report, false);
+  const other = await get('/reports/' + code).set('Cookie', second).expect(200);
+  assert.equal(other.body.report.stillBrokenByMe, false);
+  const { body: { report } } = await stillBroken(second, code).expect(200);
+  assert.equal(report.status, 'open');
+  assert.equal(report.history.length, fixed.history.length + 1);
+  assert.equal(report.stillBroken, 0);
+  const { notifications, reports } = await readJson(dbFile);
+  const reopened = reports.find(item => item.code === code);
+  assert.deepEqual(reopened.stillBrokenIds, []);
+  assert.equal('fixedAt' in reopened, false);
+  const added = notifications.filter(item => item.status === 'open');
+  assert.deepEqual(added.map(item => item.userId).sort(), [admin.id, resident.id].sort());
+  await get('/notifications').set('Cookie', second).expect(200, { notifications: [], unread: 0 });
+});
+
+test('older databases start empty and an admin status change clears pending votes', async () => {
+  const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id);
+  const old = { ...fixed };
+  delete old.stillBrokenIds;
+  await replaceDatabase(dbFile, { users: seeded.users, reports: [old] });
+  const session = cookie(await login(otherResident));
+  const staff = cookie(await login(admin));
+  await get('/notifications').set('Cookie', session).expect(200, { notifications: [], unread: 0 });
+  await markRead(session).expect(200, { unread: 0 });
+  const tracking = await get('/reports/' + old.code).set('Cookie', session).expect(200);
+  assert.equal(tracking.body.report.stillBroken, 0);
+  assert.equal(tracking.body.report.stillBrokenByMe, false);
+  await stillBroken(session, old.code).expect(200);
+  assert.deepEqual((await readJson(dbFile)).reports[0].stillBrokenIds, [otherResident.id]);
+  const change = { status: 'in_progress', note: 'Crew assigned' };
+  const updated = await patchReport(staff, old.code, change).expect(200);
+  assert.equal(updated.body.report.stillBroken, 0);
+  const data = await readJson(dbFile);
+  assert.deepEqual(data.reports[0].stillBrokenIds, []);
+  assert.deepEqual(data.notifications.map(item => item.userId), [resident.id]);
 });

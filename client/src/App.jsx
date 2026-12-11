@@ -1,3 +1,4 @@
+import { useT } from './i18n/LanguageProvider'
 import { Route, Routes } from 'react-router-dom'
 import RequireAuth from './auth/RequireAuth'
 import NavBar from './components/NavBar'
@@ -13,9 +14,10 @@ import AdminDashboardPage from './pages/AdminDashboardPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
+  const t = useT()
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main">{t('Skip to content')}</a>
       <NavBar />
       <main id="main" tabIndex={-1}>
         <Routes>

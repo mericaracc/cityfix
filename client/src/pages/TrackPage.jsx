@@ -1,3 +1,5 @@
+import { useLanguage, useT } from '../i18n/LanguageProvider'
+import { historyNote } from '../i18n/history'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getReport } from '../api'
@@ -9,11 +11,13 @@ import MapLoading from '../map/MapLoading'
 // ReportMap is a named export, so lazy() gets it wrapped as the module's default.
 const ReportMap = lazy(() => import('../components/CityMap').then((m) => ({ default: m.ReportMap })))
 import MeTooButton from '../components/MeTooButton'
+import StillBroken from '../components/StillBroken'
 import StatusChip from '../components/StatusChip'
 
 const codeFormat = /^CF-[A-Z0-9]{6}$/i
 
 function TrackingForm({ message }) {
+  const t = useT()
   const navigate = useNavigate()
   const [error, setError] = useState('')
 
@@ -31,20 +35,21 @@ function TrackingForm({ message }) {
 
   return (
     <section className="page-panel">
-      <h1>Track a report</h1>
+      <h1>{t('Track a report')}</h1>
       {message && <p className="error-box" role="alert">{message}</p>}
       <form className="space-y-4" noValidate onSubmit={track}>
-        <Field name="code" label="Tracking code" hint="Format: CF-XXXXXX" error={error} />
-        <Button>Track report</Button>
+        <Field name="code" label={t('Tracking code')} hint={t('Format: CF-XXXXXX')} error={error} />
+        <Button>{t('Track report')}</Button>
       </form>
     </section>
   )
 }
 
 function Timeline({ history }) {
+  const { t, locale } = useLanguage()
   return (
     <section className="glass space-y-5 p-5">
-      <h2 className="section-title">Status history</h2>
+      <h2 className="section-title">{t('Status history')}</h2>
       <ol className="ml-1">
         {history.map(({ status, at, note }, index) => (
           <li key={index} className="relative border-l border-muted/50 pb-6 pl-5 last:border-transparent last:pb-0">
@@ -52,10 +57,10 @@ function Timeline({ history }) {
             <div className="flex flex-wrap items-center gap-2">
               <StatusChip status={status} />
               <time className="text-sm text-muted" dateTime={at}>
-                {new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                {new Date(at).toLocaleString(locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </time>
             </div>
-            <p className="mt-2 text-[0.9375rem]">{note}</p>
+            <p className="mt-2 text-[0.9375rem]">{historyNote(note, t)}</p>
           </li>
         ))}
       </ol>
@@ -64,12 +69,13 @@ function Timeline({ history }) {
 }
 
 function ReportPhoto({ src, title, caption }) {
+  const t = useT()
   return (
     <figure>
       {caption && <figcaption className="mb-1.5 text-sm font-semibold">{caption}</figcaption>}
       <img
         src={src}
-        alt={'Photo of: ' + title}
+        alt={t('Photo of: {title}', { title })}
         loading="lazy"
         width="640"
         height="480"
@@ -80,6 +86,7 @@ function ReportPhoto({ src, title, caption }) {
 }
 
 function ReportDetail({ code }) {
+  const t = useT()
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
   const heading = useRef(null)
@@ -91,11 +98,11 @@ function ReportDetail({ code }) {
   }, [code])
 
   useEffect(() => {
-    if (report) heading.current.focus()
-  }, [report])
+    if (heading.current) heading.current.focus()
+  }, [report?.code, report?.status])
 
-  if (error) return <TrackingForm message={error} />
-  if (!report) return <p className="p-8" role="status">Looking up report…</p>
+  if (error) return <TrackingForm message={t(error)} />
+  if (!report) return <p className="p-8" role="status">{t('Looking up report…')}</p>
 
   const category = categories[report.category]
   // A reopened report can still have an after photo on the server.
@@ -109,19 +116,20 @@ function ReportDetail({ code }) {
         </div>
         <h1 ref={heading} tabIndex={-1} className="page-title">{report.title}</h1>
         <p className="text-sm text-slate-300">
-          <span className={`font-semibold ${category.color}`}>{category.label}</span> · {report.neighborhood}
+          <span className={`font-semibold ${category.color}`}>{t(category.label)}</span> · {report.neighborhood}
         </p>
         <p className="whitespace-pre-wrap">{report.description}</p>
         {(report.photo || afterPhoto) && (
           <div className={report.photo && afterPhoto ? 'grid gap-3 sm:grid-cols-2' : ''}>
-            {report.photo && <ReportPhoto src={report.photo} title={report.title} caption={afterPhoto && 'Before'} />}
-            {afterPhoto && <ReportPhoto src={afterPhoto} title={report.title} caption="After" />}
+            {report.photo && <ReportPhoto src={report.photo} title={report.title} caption={afterPhoto && t('Before')} />}
+            {afterPhoto && <ReportPhoto src={afterPhoto} title={report.title} caption={t('After')} />}
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
           <MeTooButton report={report} />
         </div>
-        <section aria-label={'Report location in ' + report.neighborhood} className="isolate h-64 overflow-hidden rounded-xl border border-edge">
+        <StillBroken report={report} onUpdate={setReport} />
+        <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className="isolate h-64 overflow-hidden rounded-xl border border-edge">
           <Suspense fallback={<MapLoading />}>
             <ReportMap report={report} />
           </Suspense>
@@ -129,17 +137,18 @@ function ReportDetail({ code }) {
       </div>
       <div className="min-w-0 space-y-5">
         <Timeline history={report.history} />
-        <Link className="text-link inline-block text-[0.9375rem]" to="/track">Track another report</Link>
+        <Link className="text-link inline-block text-[0.9375rem]" to="/track">{t('Track another report')}</Link>
       </div>
     </article>
   )
 }
 
 export default function TrackPage() {
+  const t = useT()
   const { code } = useParams()
   const location = useLocation()
   if (!code) return <TrackingForm />
-  if (!codeFormat.test(code)) return <TrackingForm message="No report with this tracking code" />
+  if (!codeFormat.test(code)) return <TrackingForm message={t('No report with this tracking code')} />
   // Remount on each lookup so the same code can be retried after a network error.
   return <ReportDetail key={location.key} code={code} />
 }

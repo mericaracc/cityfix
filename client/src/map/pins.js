@@ -3,12 +3,12 @@ import { categories } from '../categories'
 import { statuses } from '../components/StatusChip'
 
 // A real button gives every pin keyboard focus and native Enter/Space clicks.
-export function createPin(category) {
+export function createPin(category, t) {
   const item = categories[category]
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'city-pin ' + (item?.color ?? 'text-coral')
-  button.setAttribute('aria-label', item ? item.label + ' — Problem location' : 'Problem location')
+  button.setAttribute('aria-label', (item ? t(item.label) + ' — ' : '') + t('Problem location'))
 
   const span = document.createElement('span')
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -31,7 +31,7 @@ export function createPopup() {
   })
 }
 
-export function openReport(map, popup, report) {
+export function openReport(map, popup, report, t) {
   const content = document.createElement('div')
   const title = document.createElement('p')
   const status = document.createElement('span')
@@ -39,21 +39,21 @@ export function openReport(map, popup, report) {
   // A resident's title may contain markup. Always display it as plain text.
   title.textContent = report.title
   title.className = 'mb-2 text-base font-semibold leading-tight [overflow-wrap:anywhere]'
-  status.textContent = label
+  status.textContent = t(label)
   status.className = 'rounded-lg border px-2 py-0.5 text-sm font-semibold ' + color
   content.append(title, status)
   popup.remove().setLngLat(report).setDOMContent(content).addTo(map)
 }
 
-export function addReportPin(map, popup, report, pulse = false) {
+export function addReportPin(map, popup, report, t, pulse = false) {
   const { category, title, status } = report
-  const element = createPin(category)
-  element.setAttribute('aria-label', categories[category].label + ' — ' + title + ', ' + statuses[status].label)
+  const element = createPin(category, t)
+  element.setAttribute('aria-label', t(categories[category].label) + ' — ' + title + ', ' + t(statuses[status].label))
   if (pulse && status !== 'fixed') element.classList.add('pulsing')
   element.addEventListener('click', (event) => {
     // A click on the map itself closes the popup.
     event.stopPropagation()
-    openReport(map, popup, report)
+    openReport(map, popup, report, t)
   })
   return new Marker({ element, anchor: 'bottom', opacity: status === 'fixed' ? 0.55 : 1 })
     .setLngLat(report).addTo(map)

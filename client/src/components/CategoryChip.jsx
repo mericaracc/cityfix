@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 export function CategoryIcon({ category }) {
   return (
     <svg
@@ -16,6 +17,7 @@ export function CategoryIcon({ category }) {
 }
 
 export default function CategoryChip({ category, active, onClick }) {
+  const t = useT()
   return (
     <button
       type="button"
@@ -24,7 +26,7 @@ export default function CategoryChip({ category, active, onClick }) {
       className={`category-chip ${category.color}`}
     >
       <CategoryIcon category={category} />
-      <span className="font-semibold text-white">{category.label}</span>
+      <span className="font-semibold text-white">{t(category.label)}</span>
     </button>
   )
 }

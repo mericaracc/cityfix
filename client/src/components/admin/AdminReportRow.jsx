@@ -1,12 +1,15 @@
+import { useT } from '../../i18n/LanguageProvider'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { categories } from '../../categories'
-import { relativeTime } from '../../relativeTime'
+import { useRelativeTime } from '../../relativeTime'
 import { CategoryIcon } from '../CategoryChip'
 import StatusChip, { statuses } from '../StatusChip'
 import StatusUpdatePanel from './StatusUpdatePanel'
 
 export default function AdminReportRow({ report, editing, updated, saving, onToggle, onSave }) {
+  const t = useT()
+  const relativeTime = useRelativeTime()
   const category = categories[report.category]
   const updateButton = useRef(null)
 
@@ -32,10 +35,10 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
         </div>
         <span className={`flex w-fit items-center gap-1.5 rounded-lg border border-current px-2 py-1 text-[0.9375rem] ${category.color}`}>
           <CategoryIcon category={category} />
-          <span className="font-semibold text-white">{category.label}</span>
+          <span className="font-semibold text-white">{t(category.label)}</span>
         </span>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm lg:flex-col">
-          <span className="font-semibold">+{report.supporters} me too</span>
+          <span className="font-semibold">{t('+{count} me too', { count: report.supporters })}</span>
           <time className="text-muted" dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -49,12 +52,12 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
             aria-controls={editing ? 'update-' + report.code : undefined}
             onClick={onToggle}
           >
-            Update<span className="sr-only"> {report.code}</span>
+            {t('Update')}<span className="sr-only"> {report.code}</span>
           </button>
         </div>
       </div>
       <p role="status" aria-live="polite" className="text-sm font-semibold text-lime">
-        {updated && <span className="mt-3 block">{report.code} moved to {statuses[report.status].label}</span>}
+        {updated && <span className="mt-3 block">{t('{code} moved to {status}', { code: report.code, status: t(statuses[report.status].label) })}</span>}
       </p>
       {editing && (
         <StatusUpdatePanel report={report} saving={saving} onSave={onSave} onCancel={cancel} />

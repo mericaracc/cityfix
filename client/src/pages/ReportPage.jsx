@@ -1,3 +1,4 @@
+import { useT } from '../i18n/LanguageProvider'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createReport } from '../api'
@@ -14,6 +15,7 @@ import ReportDetails, { invalidLength, reportFields } from '../components/Report
 import ReportSuccess from '../components/ReportSuccess'
 
 function ReportForm({ onSuccess }) {
+  const t = useT()
   const [pin, setPin] = useState(null)
   const [locationError, setLocationError] = useState('')
   const [category, setCategory] = useState('')
@@ -62,21 +64,21 @@ function ReportForm({ onSuccess }) {
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto my-6 w-[94%] max-w-6xl space-y-5">
-      <h1 className="page-title">Report a problem</h1>
+      <h1 className="page-title">{t('Report a problem')}</h1>
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <Suspense fallback={<MapLoading className="h-96" />}>
-        <LocationPicker pin={pin} category={category} onChange={chooseLocation}
-          error={locationError || (attempted && !pin && 'Pick a location inside Sarajevo')} />
+          <LocationPicker pin={pin} category={category} onChange={chooseLocation}
+            error={locationError || (attempted && !pin && 'Pick a location inside Sarajevo')} />
         </Suspense>
         <div className="glass min-w-0 space-y-5 p-4 sm:p-5">
           <fieldset className="min-w-0">
-            <legend className="section-title">2. Choose a category</legend>
+            <legend className="section-title">{t('2. Choose a category')}</legend>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {Object.entries(categories).map(([key, item]) => (
                 <CategoryChip key={key} category={item} active={category === key} onClick={() => setCategory(key)} />
               ))}
             </div>
-            {attempted && !category && <p role="alert" className="mt-2 text-sm text-red-300">Choose a category.</p>}
+            {attempted && !category && <p role="alert" className="mt-2 text-sm text-red-300">{t('Choose a category.')}</p>}
           </fieldset>
           {pin && category && (
             <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />
@@ -84,7 +86,7 @@ function ReportForm({ onSuccess }) {
           <ReportDetails details={details} onChange={setDetails} attempted={attempted} />
           <PhotoInput
             name="photo"
-            label="Photo (optional)"
+            label={t('Photo (optional)')}
             file={photo}
             disabled={sending}
             onChange={(file) => {
@@ -92,8 +94,8 @@ function ReportForm({ onSuccess }) {
               setMessage('')
             }}
           />
-          {message && <p className="error-box" role="alert">{message}</p>}
-          <Button disabled={sending}>{sending ? 'Sending…' : 'Submit report'}</Button>
+          {message && <p className="error-box" role="alert">{t(message)}</p>}
+          <Button disabled={sending}>{sending ? t('Sending…') : t('Submit report')}</Button>
         </div>
       </div>
     </form>
@@ -101,21 +103,22 @@ function ReportForm({ onSuccess }) {
 }
 
 export default function ReportPage() {
+  const t = useT()
   const { user, loading, error } = useAuth()
   const [code, setCode] = useState('')
 
-  if (loading) return <p role="status" className="p-8">Checking your session…</p>
-  if (error) return <p role="alert" className="error-box m-8">{error}</p>
+  if (loading) return <p role="status" className="p-8">{t('Checking your session…')}</p>
+  if (error) return <p role="alert" className="error-box m-8">{t(error)}</p>
   if (user?.role !== 'resident') {
     return (
       <section className="page-panel">
-        <h1>Report a problem</h1>
+        <h1>{t('Report a problem')}</h1>
         {user ? (
-          <p>Staff accounts cannot report or support. Sign out to use a resident account.</p>
+          <p>{t('Staff accounts cannot report or support. Sign out to use a resident account.')}</p>
         ) : (
           <>
-            <p>Sign in as a resident to mark a problem on the Sarajevo map and track its progress.</p>
-            <Link className="primary" to="/signin?next=/report">Sign in</Link>
+            <p>{t('Sign in as a resident to mark a problem on the Sarajevo map and track its progress.')}</p>
+            <Link className="primary" to="/signin?next=/report">{t('Sign in')}</Link>
           </>
         )}
       </section>

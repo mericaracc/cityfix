@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Map, NavigationControl } from 'maplibre-gl'
 // The map CSS travels with the map code, so it is only downloaded on pages with a map.
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { useLanguage } from '../i18n/LanguageProvider'
 import { applyNightStyle } from './nightStyle'
 
 export const homeView = { center: [18.412, 43.8565], zoom: 14.3, pitch: 58, bearing: -20 }
@@ -12,7 +13,13 @@ export function moveMap(map, view, fly = false) {
   else map.easeTo(view)
 }
 
-export default function BaseMap({ view, fallback, children }) {
+export default function BaseMap(props) {
+  const { language, t } = useLanguage()
+  // MapLibre reads its control labels only when the map is created.
+  return <LocalizedMap key={language} t={t} {...props} />
+}
+
+function LocalizedMap({ view, fallback, children, t }) {
   const container = useRef(null)
   const initialView = useRef(view)
   const [map, setMap] = useState(null)
@@ -26,6 +33,15 @@ export default function BaseMap({ view, fallback, children }) {
       instance = new Map({
         container: container.current,
         style: 'https://tiles.openfreemap.org/styles/dark',
+        locale: {
+          'Map.Title': t('Map'),
+          'NavigationControl.ZoomIn': t('Zoom in'),
+          'NavigationControl.ZoomOut': t('Zoom out'),
+          'NavigationControl.ResetBearing': t('Drag to rotate map, click to reset north'),
+          'AttributionControl.ToggleAttribution': t('Toggle attribution'),
+          'AttributionControl.MapFeedback': t('Map feedback'),
+          'Popup.Close': t('Close popup'),
+        },
         attributionControl: { compact: false },
         ...initialView.current,
       })
@@ -53,7 +69,7 @@ export default function BaseMap({ view, fallback, children }) {
       setMap(instance)
     })
     return () => instance.remove()
-  }, [])
+  }, [t])
 
   return (
     <div className="relative h-full w-full bg-night">
@@ -61,7 +77,7 @@ export default function BaseMap({ view, fallback, children }) {
       {map && children(map)}
       {failed && (
         <p className="pointer-events-none absolute inset-x-3 bottom-12 rounded-xl bg-night p-3 text-center text-sm" role="alert">
-          Map unavailable — {fallback}
+          {fallback}
         </p>
       )}
     </div>

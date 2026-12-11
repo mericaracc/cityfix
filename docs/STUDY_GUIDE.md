@@ -399,3 +399,28 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 88. **What is the difference between building and starting?**  
    The build script runs Vite to produce `client/dist`. Start runs the Express entry file. At startup the app checks for the built index before it adds the client routes.  
    [package.json](../package.json) · `scripts.build, scripts.start` • [server/src/app.js](../server/src/app.js) · `createApp`
+
+## Notifications, Still broken and Bosnian
+
+89. **When does a resident get a notification?**  
+   When staff change the status of a report they wrote or supported, and when a report they care about is reopened. `notifyStatusChange` runs inside the same store write as the status change, so the change and its notifications are saved together. Placeholder supporters from the seed (`seed-N`) and the person who made the change get nothing.  
+   [server/src/notifications.js](../server/src/notifications.js) · `notifyStatusChange` • [server/src/routes/notifications.js](../server/src/routes/notifications.js) · `notificationRoutes`
+
+90. **How does the bell stay up to date without WebSockets?**  
+   It asks `GET /api/notifications` after sign-in, on every route change and every 60 seconds while the tab is visible. That is simple polling: a little extra traffic, but no extra server technology to explain or run. Opening the panel calls `POST /api/notifications/read`.  
+   [client/src/components/NotificationBell.jsx](../client/src/components/NotificationBell.jsx) · `NotificationBell`
+
+91. **Why can the author reopen a report alone, but others need two votes?**  
+   The author knows the problem best and is the person the fix was for. For everyone else one click could be a mistake or abuse, so two different residents must agree. Votes are user ids in `stillBrokenIds`, so pressing twice counts once. Any status change empties the list.  
+   [server/src/store.js](../server/src/store.js) · `markStillBroken` • [client/src/components/StillBroken.jsx](../client/src/components/StillBroken.jsx) · `StillBroken`
+
+92. **How does the Bosnian translation work?**  
+   `bs.js` is one object: the key is the English sentence, the value is the Bosnian one. `t('Report a problem')` returns the Bosnian text when Bosnian is chosen and the key exists, otherwise the English text. No library is needed, and a missing translation can never break the page. Server error messages go through `t()` too, so they translate when the dictionary has the exact English text.  
+   [client/src/i18n/LanguageProvider.jsx](../client/src/i18n/LanguageProvider.jsx) · `useT` • [client/src/i18n/bs.js](../client/src/i18n/bs.js)
+
+93. **Why are numbers and dates formatted with `hr-BA` in Bosnian mode?**  
+   Chrome ships incomplete Bosnian data for `Intl`: it printed "-6 h" and "6 days". Croatian uses the same words for these ("prije 6 h", "6 dana"), so we format with `hr-BA`. Month names differ between the two languages, so dates are shown as numbers.  
+   [client/src/i18n/LanguageProvider.jsx](../client/src/i18n/LanguageProvider.jsx) · `locale`
+
+94. **Why does translation help accessibility and social responsibility?**  
+   Many Sarajevo residents, especially older people, do not read English. A city service that only speaks English excludes them. The language is also set on `<html lang>`, so screen readers pronounce the text correctly.

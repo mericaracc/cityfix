@@ -1,3 +1,5 @@
+const unavailable = 'CityFix is unavailable. Please try again later.'
+
 async function request(path, body, method = body ? 'POST' : 'GET') {
   // The browser adds the multipart boundary when it sends FormData.
   const json = body && !(body instanceof FormData)
@@ -6,11 +8,11 @@ async function request(path, body, method = body ? 'POST' : 'GET') {
     method,
     headers: json ? { 'Content-Type': 'application/json' } : {},
     body: json ? JSON.stringify(body) : body,
-  })
+  }).catch(() => { throw new Error(unavailable) })
 
   if (response.status === 204) return
   const data = await response.json().catch(() => null)
-  if (!data) throw new Error('CityFix is unavailable. Please try again later.')
+  if (!data) throw new Error(unavailable)
   if (!response.ok) throw new Error(data.error)
   return data
 }
@@ -63,4 +65,11 @@ export function getNearbyReports({ lat, lng }, category) {
 export function setSupport(code, supported) {
   const path = '/reports/' + encodeURIComponent(code) + '/support'
   return request(path, undefined, supported ? 'POST' : 'DELETE')
+}
+
+export const getNotifications = () => request('/notifications')
+export const markNotificationsRead = () => request('/notifications/read', undefined, 'POST')
+
+export function markStillBroken(code) {
+  return request('/reports/' + encodeURIComponent(code) + '/still-broken', undefined, 'POST')
 }

@@ -75,7 +75,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
     }
 
     const code = req.params.code.trim().toUpperCase();
-    const { report, unchanged } = await updateReportStatus(dbFile, code, status, note, afterPhoto);
+    const { report, unchanged } = await updateReportStatus(dbFile, code, req.user, { status, note, afterPhoto });
     if (unchanged) return { status: 400, error: 'Report already has this status' };
     if (!report) return { status: 404, ...reportNotFound };
     return { status: 200, report: publicReport(report, req.user) };

@@ -4,7 +4,7 @@ import { requireResident, requireUser } from '../auth.js';
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
 import { avgDaysToFix, statusCounts } from '../reportStats.js';
-import { addReport, readJson, setSupport } from '../store.js';
+import { addReport, markStillBroken, readJson, setSupport } from '../store.js';
 import { withPhoto } from '../uploads.js';
 import { categories, reportError, reportLocationError } from '../validation.js';
 
@@ -75,6 +75,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
         status: 'open',
         neighborhood: nearestNeighborhood(lat, lng),
         supporterIds: [],
+        stillBrokenIds: [],
         history: [{ status: 'open', at: createdAt, note: 'Report received' }],
       });
       return { status: 201, report: publicReport(report, req.user) };
@@ -124,6 +125,20 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
       const code = req.params.code.trim().toUpperCase();
       const { reports } = await readJson(dbFile);
       const report = reports.find(item => item.code === code);
+      if (!report) return res.status(404).json(reportNotFound);
+      res.json({ report: publicReport(report, req.user) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.post('/:code/still-broken', requireUser, requireResident, async (req, res, next) => {
+    try {
+      const code = req.params.code.trim().toUpperCase();
+      const { report, notFixed } = await markStillBroken(dbFile, code, req.user);
+      if (notFixed) {
+        return res.status(400).json({ error: 'Only fixed reports can be marked as still broken' });
+      }
       if (!report) return res.status(404).json(reportNotFound);
       res.json({ report: publicReport(report, req.user) });
     } catch (error) {

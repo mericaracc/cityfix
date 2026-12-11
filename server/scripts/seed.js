@@ -3,7 +3,7 @@ import { hashPassword } from '../src/auth.js';
 import { defaultDbFile, readJson, replaceDatabase, seedFile } from '../src/store.js';
 
 export async function seedDatabase(dbFile) {
-  const { users, reports } = await readJson(seedFile);
+  const { users, reports, notifications } = await readJson(seedFile);
 
   // Keep the newest report an hour old without changing any repair durations.
   const newest = Math.max(...reports.map(report => Date.parse(report.createdAt)));
@@ -24,7 +24,9 @@ export async function seedDatabase(dbFile) {
     for (const entry of report.history) entry.at = shift(entry.at);
   }
 
-  await replaceDatabase(dbFile, { users, reports });
+  for (const notification of notifications) notification.at = shift(notification.at);
+
+  await replaceDatabase(dbFile, { users, reports, notifications });
 }
 
 // Tests import the same seeder with their own temporary database.
