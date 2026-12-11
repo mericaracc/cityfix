@@ -8,7 +8,15 @@ const sarajevo = [43.8563, 18.4131]
 const startZoom = 13
 
 // Only our own SVG paths go into Leaflet's HTML. Report text stays in React.
-const icons = {}
+// The hollow pin marks a location before a category has been selected.
+export const icons = {
+  location: L.divIcon({
+    className: 'city-pin text-coral',
+    iconSize: [38, 46],
+    iconAnchor: [19, 46],
+    html: '<span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></span>',
+  }),
+}
 for (const [key, category] of Object.entries(categories)) {
   icons[key] = L.divIcon({
     className: 'city-pin ' + category.color,
@@ -51,7 +59,7 @@ function ReportPin({ report, selected }) {
       riseOnHover
     >
       <Popup maxWidth={210}>
-        <div className="mb-3 text-base font-bold">{title}</div>
+        <div className="mb-3 text-base font-semibold [overflow-wrap:anywhere]">{title}</div>
         <StatusChip status={status} />
       </Popup>
     </Marker>
@@ -66,13 +74,6 @@ function MapControls({ category }) {
     map.closePopup()
     map.setView(sarajevo, startZoom, { animate: false })
   }, [map, category])
-
-  useEffect(() => {
-    // Resizing the reports column or wrapping the header can resize only the map.
-    const observer = new ResizeObserver(() => map.invalidateSize())
-    observer.observe(map.getContainer())
-    return () => observer.disconnect()
-  }, [map])
 
   function reset() {
     map.closePopup()
@@ -90,12 +91,25 @@ function MapControls({ category }) {
   )
 }
 
-export default function CityMap({ reports, category, selected }) {
+function ResizeMap() {
+  const map = useMap()
+  useEffect(() => {
+    // Resizing the reports column or wrapping the header can resize only the map.
+    const observer = new ResizeObserver(() => map.invalidateSize())
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+
+  return null
+}
+
+// The dashboard, location picker and report detail share the same dark tiles.
+export function BaseMap({ center = sarajevo, zoom = startZoom, fallback, children }) {
   const [tileError, setTileError] = useState(false)
   return (
     <MapContainer
-      center={sarajevo}
-      zoom={startZoom}
+      center={center}
+      zoom={zoom}
       className="h-full w-full"
       zoomAnimation={!reducedMotion()}
       fadeAnimation={!reducedMotion()}
@@ -109,15 +123,32 @@ export default function CityMap({ reports, category, selected }) {
           tileload: () => setTileError(false),
         }}
       />
-      <MapControls category={category} />
+      <ResizeMap />
       {tileError && (
-        <p className="absolute bottom-12 left-1/4 right-3 z-[500] rounded-xl bg-night p-3 text-base" role="alert">
-          Map tiles unavailable. See Recent reports for locations.
+        <p className="absolute bottom-12 left-1/4 right-3 pointer-events-none z-[500] rounded-xl bg-night p-3 text-sm" role="alert">
+          Map tiles unavailable. {fallback}
         </p>
       )}
+      {children}
+    </MapContainer>
+  )
+}
+
+export function ReportMap({ report }) {
+  return (
+    <BaseMap center={[report.lat, report.lng]} zoom={16} fallback={report.neighborhood}>
+      <ReportPin report={report} />
+    </BaseMap>
+  )
+}
+
+export default function CityMap({ reports, category, selected }) {
+  return (
+    <BaseMap fallback="See Recent reports for locations.">
+      <MapControls category={category} />
       {reports.map((report) => (
         <ReportPin key={report.id} report={report} selected={selected?.id === report.id ? selected : null} />
       ))}
-    </MapContainer>
+    </BaseMap>
   )
 }

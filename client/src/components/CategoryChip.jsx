@@ -1,7 +1,7 @@
 export function CategoryIcon({ category }) {
   return (
     <svg
-      className="h-[1.65em] w-[1.65em] shrink-0"
+      className="h-[1.4em] w-[1.4em] shrink-0"
       aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"

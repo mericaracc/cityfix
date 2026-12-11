@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
 import { categories } from '../categories'
 import CategoryChip from '../components/CategoryChip'
@@ -7,6 +8,7 @@ import ReportCard from '../components/ReportCard'
 import StatsStrip from '../components/StatsStrip'
 
 export default function HomePage() {
+  const { user, loading } = useAuth()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [category, setCategory] = useState(null)
@@ -14,8 +16,22 @@ export default function HomePage() {
   const mapSection = useRef(null)
 
   useEffect(() => {
-    getReports().then(setData).catch((err) => setError(err.message))
-  }, [])
+    if (loading) return
+    let active = true
+    setError('')
+    getReports()
+      .then((result) => { if (active) setData(result) })
+      .catch((err) => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [loading, user?.id])
+
+  // Keep support counts when category filters unmount and restore cards.
+  function updateSupport(code, support) {
+    setData((current) => ({
+      ...current,
+      reports: current.reports.map((report) => report.code === code ? { ...report, ...support } : report),
+    }))
+  }
 
   // Both views use the same filtered list. The stats describe the whole city.
   const reports = data?.reports ?? []
@@ -56,7 +72,7 @@ export default function HomePage() {
         </section>
       </div>
       <section className="reports glass" aria-labelledby="recent">
-        <h2 id="recent" tabIndex={-1} className="px-3 text-3xl font-extrabold tracking-tight text-white xl:text-4xl">
+        <h2 id="recent" tabIndex={-1} className="section-title px-3">
           Recent reports
         </h2>
         {error && <p className="error-box m-3" role="alert">{error}</p>}
@@ -66,7 +82,7 @@ export default function HomePage() {
         </p>
         <ul key={category} className="report-list">
           {visible.map((report) => (
-            <ReportCard key={report.id} report={report} onClick={() => showOnMap(report)} />
+            <ReportCard key={report.id} report={report} onShowMap={() => showOnMap(report)} onSupportChange={updateSupport} />
           ))}
         </ul>
       </section>

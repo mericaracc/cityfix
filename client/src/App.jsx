@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
 import RequireAuth from './auth/RequireAuth'
 import NavBar from './components/NavBar'
+import ReportPage from './pages/ReportPage'
+import TrackPage from './pages/TrackPage'
 import HomePage from './pages/HomePage'
 import SignInPage from './pages/SignInPage'
 import RegisterPage from './pages/RegisterPage'
@@ -17,6 +19,9 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/track" element={<TrackPage />} />
+          <Route path="/track/:code" element={<TrackPage />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/account" element={

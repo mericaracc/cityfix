@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import MeTooButton from './MeTooButton'
 import { categories } from '../categories'
 import { CategoryIcon } from './CategoryChip'
 import StatusChip from './StatusChip'
@@ -10,37 +12,38 @@ function relativeTime(date) {
   return Math.floor(minutes / 1440) + 'd ago'
 }
 
-export default function ReportCard({ report, onClick }) {
+export default function ReportCard({ report, onShowMap, onSupportChange }) {
   const category = categories[report.category]
   return (
-    <li>
-      <button type="button" className="report-card" onClick={onClick}>
-        <span className="sr-only">Show on map</span>
-        <span className={`category-badge ${category.color}`}>
-          <CategoryIcon category={category} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-2">
-          <span className="text-lg font-bold leading-tight tracking-tight text-white xl:text-xl">
+    <li className="report-card">
+      <span className={`category-badge ${category.color}`}>
+        <CategoryIcon category={category} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {/* Stretch the title link across the card, leaving actions above it. */}
+        <h3 className="text-base font-semibold leading-tight text-white">
+          <Link className="after:absolute after:inset-0 hover:underline" to={'/track/' + report.code}>
             {report.title}
-          </span>
-          <span className="flex items-center gap-1.5 font-medium text-slate-300">
-            <svg viewBox="0 0 16 20" className="w-3.5 shrink-0 fill-muted" aria-hidden="true">
-              <path fillRule="evenodd" d="M8 0a8 8 0 0 1 8 8q0 4-8 12Q0 12 0 8a8 8 0 0 1 8-8Zm0 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />
-            </svg>
-            {report.neighborhood}
-          </span>
-          <span className="flex flex-wrap justify-between gap-1 text-sm text-slate-300">
-            <span>{category.label}</span>
-            <time dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
-          </span>
-          <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            <StatusChip status={report.status} />
-            <span className="rounded-lg border border-muted/70 px-2.5 py-1 text-sm font-semibold">
-              +{report.supporters} me too
-            </span>
-          </span>
-        </span>
-      </button>
+          </Link>
+        </h3>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300">
+          <span>{report.neighborhood}</span>
+          <span aria-hidden="true">·</span>
+          <span>{category.label}</span>
+          <time className="ml-auto text-muted" dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip status={report.status} />
+          {onShowMap && (
+            <button type="button" className="relative text-sm font-medium text-cyan hover:underline" onClick={onShowMap}>
+              Show on map<span className="sr-only"> {report.title}</span>
+            </button>
+          )}
+          <div className="relative ml-auto empty:hidden">
+            <MeTooButton report={report} onSupportChange={onSupportChange} />
+          </div>
+        </div>
+      </div>
     </li>
   )
 }

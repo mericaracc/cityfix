@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -37,5 +38,42 @@ export function addUser(file, user) {
     data.users.push(user);
     await save(file, data);
     return true;
+  });
+}
+
+function trackingCode() {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = 'CF-';
+  for (let i = 0; i < 6; i++) code += alphabet[randomInt(alphabet.length)];
+  return code;
+}
+
+export function addReport(file, report) {
+  return enqueue(async () => {
+    const data = await readJson(file);
+    // Check for collisions against the latest saved reports inside the queue.
+    let code = trackingCode();
+    while (data.reports.some(item => item.code === code)) code = trackingCode();
+    const created = { ...report, code };
+    data.reports.unshift(created);
+    await save(file, data);
+    return created;
+  });
+}
+
+export function setSupport(file, code, userId, support) {
+  return enqueue(async () => {
+    const data = await readJson(file);
+    const report = data.reports.find(item => item.code === code);
+    if (!report) return { report: null };
+    if (support && report.authorId === userId) return { forbidden: true };
+
+    // Repeating a request leaves the count unchanged, even for parallel clicks.
+    const ids = report.supporterIds;
+    if (ids.includes(userId) === support) return { report };
+    if (support) ids.push(userId);
+    else ids.splice(ids.indexOf(userId), 1);
+    await save(file, data);
+    return { report };
   });
 }

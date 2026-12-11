@@ -1,5 +1,24 @@
 export const categories = ['roads', 'garbage', 'streetlights', 'accessibility'];
 
+export function reportLocationError(category, lat, lng) {
+  if (!categories.includes(category)) return 'Invalid category';
+  if (!Number.isFinite(lat) || lat < 43.82 || lat > 43.88 ||
+      !Number.isFinite(lng) || lng < 18.30 || lng > 18.45) {
+    return 'Pick a location inside Sarajevo';
+  }
+  return null;
+}
+
+export function reportError(title, description, category, lat, lng) {
+  if (title.length < 5 || title.length > 80) {
+    return 'Title must be between 5 and 80 characters';
+  }
+  if (description.length < 10 || description.length > 1000) {
+    return 'Description must be between 10 and 1000 characters';
+  }
+  return reportLocationError(category, lat, lng);
+}
+
 export function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
@@ -8,7 +27,8 @@ export function registrationError(name, email, password) {
   if (name.length < 2 || name.length > 60) {
     return 'Name must be between 2 and 60 characters';
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  // 254 characters is the longest valid email address.
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Enter a valid email address';
   }
   if (typeof password !== 'string' || password.length < 8 || password.length > 72 ||
@@ -21,6 +41,10 @@ export function registrationError(name, email, password) {
 export function loginError(email, password, portal) {
   if (!email || typeof password !== 'string' || !password) {
     return 'Email and password are required';
+  }
+  // Very long values would only waste memory in the failed-attempt counter.
+  if (email.length > 254 || password.length > 1000) {
+    return 'Email or password is too long';
   }
   if (portal !== 'resident' && portal !== 'admin') {
     return 'Choose the resident or admin portal';

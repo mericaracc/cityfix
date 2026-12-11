@@ -31,18 +31,18 @@ export function createApp({ dbFile = defaultDbFile } = {}) {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes(dbFile, sessions));
-  app.use('/api/reports', reportRoutes(dbFile));
+  app.use('/api/reports', reportRoutes(dbFile, sessions));
   app.use('/api/admin', adminRoutes(dbFile, sessions));
   // Unknown API requests must never receive the SPA's HTML.
   app.use('/api', notFound);
 
-  if (process.env.NODE_ENV === 'production') {
-    const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
-    const index = dist + 'index.html';
-    if (existsSync(index)) {
-      app.use(express.static(dist));
-      app.get('*', (req, res) => res.sendFile(index));
-    }
+  // After `npm run build`, `npm start` serves the whole site from this one server.
+  // Tests switch this off so they never depend on a local build.
+  const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
+  const index = dist + 'index.html';
+  if (process.env.NODE_ENV !== 'test' && existsSync(index)) {
+    app.use(express.static(dist));
+    app.get('*', (req, res) => res.sendFile(index));
   }
 
   app.use(notFound);

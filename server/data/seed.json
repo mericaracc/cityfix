@@ -36,8 +36,29 @@
       "neighborhood": "Marijin Dvor",
       "lat": 43.85605,
       "lng": 18.40869,
-      "supporters": 12,
-      "createdAt": "2026-12-11T15:40:00.000Z"
+      "createdAt": "2026-12-11T15:40:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-11T15:40:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r2",
@@ -49,8 +70,45 @@
       "neighborhood": "Grbavica",
       "lat": 43.85067,
       "lng": 18.39154,
-      "supporters": 23,
-      "createdAt": "2026-12-11T08:12:00.000Z"
+      "createdAt": "2026-12-11T08:12:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-11T08:12:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-11T10:30:00.000Z",
+          "note": "Extra collection scheduled for this afternoon"
+        }
+      ]
     },
     {
       "id": "r3",
@@ -62,8 +120,34 @@
       "neighborhood": "Skenderija",
       "lat": 43.85599,
       "lng": 18.41427,
-      "supporters": 17,
-      "createdAt": "2026-12-10T17:25:00.000Z"
+      "createdAt": "2026-12-10T17:25:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-10T17:25:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r4",
@@ -75,8 +159,48 @@
       "neighborhood": "Baščaršija",
       "lat": 43.85973,
       "lng": 18.43116,
-      "supporters": 31,
-      "createdAt": "2026-12-08T09:52:00.000Z"
+      "createdAt": "2026-12-08T09:52:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-08T09:52:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r5",
@@ -88,8 +212,64 @@
       "neighborhood": "Ciglane",
       "lat": 43.86662,
       "lng": 18.41057,
-      "supporters": 42,
-      "createdAt": "2026-12-06T11:17:00.000Z"
+      "createdAt": "2026-12-06T11:17:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31",
+        "seed-32",
+        "seed-33",
+        "seed-34",
+        "seed-35",
+        "seed-36",
+        "seed-37",
+        "seed-38",
+        "seed-39",
+        "seed-40",
+        "seed-41",
+        "seed-42"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-06T11:17:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-08T09:45:00.000Z",
+          "note": "Crew scheduled for Thursday"
+        }
+      ]
     },
     {
       "id": "r6",
@@ -101,8 +281,41 @@
       "neighborhood": "Novo Sarajevo",
       "lat": 43.8534,
       "lng": 18.37927,
-      "supporters": 19,
-      "createdAt": "2026-12-02T14:04:00.000Z"
+      "createdAt": "2026-12-02T14:04:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-12-02T14:04:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-04T08:20:00.000Z",
+          "note": "Road crew marked the drain and ordered a new frame"
+        }
+      ]
     },
     {
       "id": "r7",
@@ -114,8 +327,31 @@
       "neighborhood": "Hrasno",
       "lat": 43.84865,
       "lng": 18.3842,
-      "supporters": 14,
-      "createdAt": "2026-11-29T07:33:00.000Z"
+      "createdAt": "2026-11-29T07:33:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-29T07:33:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r8",
@@ -127,8 +363,50 @@
       "neighborhood": "Koševo",
       "lat": 43.8718,
       "lng": 18.41195,
-      "supporters": 28,
-      "createdAt": "2026-11-26T19:10:00.000Z"
+      "createdAt": "2026-11-26T19:10:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-26T19:10:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-27T15:30:00.000Z",
+          "note": "Electrician found a faulty connection at the bus stop"
+        }
+      ]
     },
     {
       "id": "r9",
@@ -140,8 +418,53 @@
       "neighborhood": "Centar",
       "lat": 43.85876,
       "lng": 18.42161,
-      "supporters": 36,
-      "createdAt": "2026-11-23T10:44:00.000Z"
+      "createdAt": "2026-11-23T10:44:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31",
+        "seed-32",
+        "seed-33",
+        "seed-34",
+        "seed-35",
+        "seed-36"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-23T10:44:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r10",
@@ -153,8 +476,28 @@
       "neighborhood": "Alipašino Polje",
       "lat": 43.84523,
       "lng": 18.34764,
-      "supporters": 11,
-      "createdAt": "2026-11-19T16:21:00.000Z"
+      "createdAt": "2026-11-19T16:21:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-19T16:21:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r11",
@@ -166,9 +509,62 @@
       "neighborhood": "Grbavica",
       "lat": 43.84725,
       "lng": 18.38585,
-      "supporters": 34,
       "createdAt": "2026-11-15T08:45:00.000Z",
-      "fixedAt": "2026-11-17T08:45:00.000Z"
+      "fixedAt": "2026-11-17T08:45:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31",
+        "seed-32",
+        "seed-33",
+        "seed-34"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-15T08:45:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-16T07:30:00.000Z",
+          "note": "Cleaning crew assigned to the stadium path"
+        },
+        {
+          "status": "fixed",
+          "at": "2026-11-17T08:45:00.000Z",
+          "note": "Crew swept the path and removed the broken glass"
+        }
+      ]
     },
     {
       "id": "r12",
@@ -180,9 +576,50 @@
       "neighborhood": "Skenderija",
       "lat": 43.85507,
       "lng": 18.4129,
-      "supporters": 22,
       "createdAt": "2026-11-10T12:02:00.000Z",
-      "fixedAt": "2026-11-18T12:02:00.000Z"
+      "fixedAt": "2026-11-18T12:02:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-10T12:02:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-12T10:40:00.000Z",
+          "note": "New handrail brackets ordered"
+        },
+        {
+          "status": "fixed",
+          "at": "2026-11-18T12:02:00.000Z",
+          "note": "Crew replaced the brackets and checked the railing"
+        }
+      ]
     },
     {
       "id": "r13",
@@ -194,9 +631,75 @@
       "neighborhood": "Centar",
       "lat": 43.8592,
       "lng": 18.41662,
-      "supporters": 47,
       "createdAt": "2026-11-05T18:50:00.000Z",
-      "fixedAt": "2026-11-09T18:50:00.000Z"
+      "fixedAt": "2026-11-09T18:50:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31",
+        "seed-32",
+        "seed-33",
+        "seed-34",
+        "seed-35",
+        "seed-36",
+        "seed-37",
+        "seed-38",
+        "seed-39",
+        "seed-40",
+        "seed-41",
+        "seed-42",
+        "seed-43",
+        "seed-44",
+        "seed-45",
+        "seed-46",
+        "seed-47"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-11-05T18:50:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-11-06T11:00:00.000Z",
+          "note": "Electricians traced the fault to a damaged cable"
+        },
+        {
+          "status": "fixed",
+          "at": "2026-11-09T18:50:00.000Z",
+          "note": "Cable repaired and all three lamps tested after dark"
+        }
+      ]
     },
     {
       "id": "r14",
@@ -208,8 +711,25 @@
       "neighborhood": "Alipašino Polje",
       "lat": 43.84233,
       "lng": 18.34839,
-      "supporters": 8,
-      "createdAt": "2026-10-30T13:30:00.000Z"
+      "createdAt": "2026-10-30T13:30:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-10-30T13:30:00.000Z",
+          "note": "Report received"
+        }
+      ]
     },
     {
       "id": "r15",
@@ -221,9 +741,79 @@
       "neighborhood": "Hrasno",
       "lat": 43.84849,
       "lng": 18.37847,
-      "supporters": 51,
       "createdAt": "2026-10-24T09:09:00.000Z",
-      "fixedAt": "2026-10-31T09:09:00.000Z"
+      "fixedAt": "2026-10-31T09:09:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16",
+        "seed-17",
+        "seed-18",
+        "seed-19",
+        "seed-20",
+        "seed-21",
+        "seed-22",
+        "seed-23",
+        "seed-24",
+        "seed-25",
+        "seed-26",
+        "seed-27",
+        "seed-28",
+        "seed-29",
+        "seed-30",
+        "seed-31",
+        "seed-32",
+        "seed-33",
+        "seed-34",
+        "seed-35",
+        "seed-36",
+        "seed-37",
+        "seed-38",
+        "seed-39",
+        "seed-40",
+        "seed-41",
+        "seed-42",
+        "seed-43",
+        "seed-44",
+        "seed-45",
+        "seed-46",
+        "seed-47",
+        "seed-48",
+        "seed-49",
+        "seed-50",
+        "seed-51"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-10-24T09:09:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-10-26T13:15:00.000Z",
+          "note": "Road markings scheduled for the next dry morning"
+        },
+        {
+          "status": "fixed",
+          "at": "2026-10-31T09:09:00.000Z",
+          "note": "Crew repainted the crossing and reopened both lanes"
+        }
+      ]
     },
     {
       "id": "r16",
@@ -235,9 +825,44 @@
       "neighborhood": "Baščaršija",
       "lat": 43.85895,
       "lng": 18.43231,
-      "supporters": 16,
       "createdAt": "2026-10-16T17:36:00.000Z",
-      "fixedAt": "2026-10-25T17:36:00.000Z"
+      "fixedAt": "2026-10-25T17:36:00.000Z",
+      "authorId": null,
+      "supporterIds": [
+        "seed-1",
+        "seed-2",
+        "seed-3",
+        "seed-4",
+        "seed-5",
+        "seed-6",
+        "seed-7",
+        "seed-8",
+        "seed-9",
+        "seed-10",
+        "seed-11",
+        "seed-12",
+        "seed-13",
+        "seed-14",
+        "seed-15",
+        "seed-16"
+      ],
+      "history": [
+        {
+          "status": "open",
+          "at": "2026-10-16T17:36:00.000Z",
+          "note": "Report received"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-10-19T09:25:00.000Z",
+          "note": "Replacement lantern shade ordered"
+        },
+        {
+          "status": "fixed",
+          "at": "2026-10-25T17:36:00.000Z",
+          "note": "New shade and bulb fitted and tested"
+        }
+      ]
     }
   ]
 }
