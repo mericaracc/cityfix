@@ -4,9 +4,11 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import { createSessions } from './auth.js';
 import { defaultDbFile } from './store.js';
+import { defaultUploadsDir } from './uploads.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes } from './routes/auth.js';
 import { reportRoutes } from './routes/reports.js';
+import { statusRoutes } from './routes/status.js';
 
 function notFound(req, res) {
   res.status(404).json({ error: 'Not found' });
@@ -22,7 +24,7 @@ function handleError(error, req, res, next) {
   res.status(500).json({ error: 'Internal server error' });
 }
 
-export function createApp({ dbFile = defaultDbFile } = {}) {
+export function createApp({ dbFile = defaultDbFile, uploadsDir = defaultUploadsDir } = {}) {
   const app = express();
   const sessions = createSessions(dbFile);
   app.disable('x-powered-by');
@@ -31,10 +33,20 @@ export function createApp({ dbFile = defaultDbFile } = {}) {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes(dbFile, sessions));
-  app.use('/api/reports', reportRoutes(dbFile, sessions));
-  app.use('/api/admin', adminRoutes(dbFile, sessions));
+  app.use('/api/reports', reportRoutes(dbFile, sessions, uploadsDir));
+  app.use('/api/admin', adminRoutes(dbFile, sessions, uploadsDir));
+  app.use('/api/status', statusRoutes(dbFile, sessions));
   // Unknown API requests must never receive the SPA's HTML.
   app.use('/api', notFound);
+
+  // Every photo gets a new URL, so cached copies never need to change.
+  app.use('/uploads', express.static(uploadsDir, {
+    maxAge: '1y',
+    immutable: true,
+    index: false,
+    redirect: false,
+    setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  }), notFound);
 
   // After `npm run build`, `npm start` serves the whole site from this one server.
   // Tests switch this off so they never depend on a local build.

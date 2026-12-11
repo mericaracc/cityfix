@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PhotoInput, { photoError } from '../PhotoInput'
 import { statuses } from '../StatusChip'
 
 const suggestions = {
@@ -13,6 +14,7 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }) 
   const [status, setStatus] = useState(nextStatus[report.status])
   // Keep a draft for each choice so switching back restores the admin's edits.
   const [notes, setNotes] = useState(suggestions)
+  const [afterPhoto, setAfterPhoto] = useState(null)
   const [error, setError] = useState('')
   const note = notes[status].trim()
   const invalid = note.length < 3 || note.length > 200
@@ -25,8 +27,9 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }) 
       return
     }
     setError('')
+    if (photoError(afterPhoto)) return event.currentTarget.elements.afterPhoto.focus()
     try {
-      await onSave({ status, note })
+      await onSave({ status, note, afterPhoto })
     } catch (err) {
       setError(err.message)
     }
@@ -53,6 +56,7 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }) 
                 checked={key === status}
                 onChange={() => {
                   setStatus(key)
+                  setAfterPhoto(null)
                   setError('')
                 }}
               />
@@ -83,6 +87,18 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }) 
           aria-describedby={error ? 'note-count note-error' : 'note-count'}
         />
       </div>
+      {status === 'fixed' && (
+        <PhotoInput
+          name="afterPhoto"
+          label="After photo"
+          file={afterPhoto}
+          disabled={saving}
+          onChange={(file) => {
+            setAfterPhoto(file)
+            setError('')
+          }}
+        />
+      )}
       {error && <p id="note-error" role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>

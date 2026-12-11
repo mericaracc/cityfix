@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
@@ -16,6 +16,7 @@ const admin = users.find(user => user.role === 'admin');
 const registration = { name: 'Sara Alić', email: 'sara@example.com', password: 'Testing123' };
 const directory = await mkdtemp(join(tmpdir(), 'cityfix-'));
 const dbFile = join(directory, 'test.json');
+const uploadsDir = join(directory, 'uploads');
 let seeded;
 let app;
 
@@ -27,7 +28,8 @@ before(async () => {
 
 beforeEach(async () => {
   await replaceDatabase(dbFile, seeded);
-  app = createApp({ dbFile });
+  await rm(uploadsDir, { recursive: true, force: true });
+  app = createApp({ dbFile, uploadsDir });
 });
 
 after(() => rm(directory, { recursive: true, force: true }));
@@ -71,6 +73,8 @@ test('seed stores salted hashes and unique, recent Sarajevo reports', () => {
   assert.equal(new Set(seeded.reports.map(report => report.code)).size, 16);
   assert.equal(new Set(seeded.reports.map(report => report.neighborhood)).size, 10);
   for (const report of seeded.reports) {
+    assert.equal(report.photo, null);
+    assert.equal(report.afterPhoto, null);
     assert.match(report.code, /^CF-[A-Z0-9]{6}$/);
     assert.ok(report.lat >= 43.82 && report.lat <= 43.88);
     assert.ok(report.lng >= 18.30 && report.lng <= 18.45);
@@ -139,7 +143,7 @@ test('resident login returns only public fields and an eight-hour session cookie
 test('production cookies are secure and unknown API routes still return JSON', async () => {
   process.env.NODE_ENV = 'production';
   try {
-    app = createApp({ dbFile });
+    app = createApp({ dbFile, uploadsDir });
     const res = await login(admin).expect(200);
     assert.match(res.headers['set-cookie'][0], /; Secure/);
     await get('/unknown').expect(404);
@@ -216,7 +220,7 @@ test('reports return the public fields, newest first, with repair statistics', a
   assert.deepEqual(body.stats, { total: 16, fixed: 5, open: 7, inProgress: 4, avgDaysToFix: 6 });
   const fields = [
     'id', 'code', 'title', 'description', 'category', 'status', 'neighborhood',
-    'lat', 'lng', 'supporters', 'createdAt', 'history',
+    'lat', 'lng', 'supporters', 'createdAt', 'history', 'photo', 'afterPhoto',
   ];
   let previous = Infinity;
   for (const report of body.reports) {
@@ -328,18 +332,22 @@ test('creating a report trims text and sets ownership, code, location and histor
     title: '  ' + problem.title, description: problem.description + '  ', category: ' accessibility ',
     authorId: otherResident.id, supporterIds: ['fake'], neighborhood: 'Hrasno',
     code: 'custom', status: 'fixed', history: [],
+    photo: '/uploads/fake.png', afterPhoto: '/uploads/fake.png',
   }).expect(201);
   assert.ok(report.id);
   assert.match(report.code, /^CF-[A-Z0-9]{6}$/);
   assert.ok(Number.isFinite(Date.parse(report.createdAt)));
   assert.deepEqual(report, {
     ...problem, id: report.id, code: report.code, createdAt: report.createdAt,
+    photo: null, afterPhoto: null,
     status: 'open', neighborhood: 'Baščaršija', supporters: 0, supportedByMe: false, isMine: true,
     history: [{ status: 'open', at: report.createdAt, note: 'Report received' }],
   });
   const { reports } = await readJson(dbFile);
   const stored = reports.find(item => item.id === report.id);
   assert.equal(stored.authorId, resident.id);
+  assert.equal(stored.photo, null);
+  assert.equal(stored.afterPhoto, null);
   assert.deepEqual(stored.supporterIds, []);
   assert.equal('supporters' in stored, false);
   await get('/reports/' + report.code).set('Cookie', session).expect(200, { report });
@@ -410,6 +418,8 @@ test('ten creations per rolling hour are shared across sessions but separate for
   const attempts = await Promise.all(Array.from({ length: 10 }, () => createReport(session)));
   assert.equal(attempts.filter(res => res.status === 201).length, 9);
   assert.equal(attempts.filter(res => res.status === 429).length, 1);
+  await reportForm(session).attach('photo', jpeg, 'photo.jpg').expect(429);
+  assert.deepEqual(await readdir(uploadsDir), []);
   const { reports } = await readJson(dbFile);
   assert.equal(reports.length, 26);
   assert.equal(new Set(reports.map(report => report.code)).size, 26);
@@ -429,6 +439,8 @@ test('a failed write leaves the database and the creation quota intact', async t
   await mkdir(temporary);
   try {
     await createReport(session).expect(500, { error: 'Internal server error' });
+    await reportForm(session).attach('photo', jpeg, 'photo.jpg').expect(500);
+    assert.deepEqual(await readdir(uploadsDir), []);
   } finally {
     await rmdir(temporary);
   }
@@ -696,4 +708,181 @@ test('simultaneous requests for the same status append only one history entry', 
   const { reports } = await readJson(dbFile);
   assert.equal(reports[0].status, 'in_progress');
   assert.equal(reports[0].history.length, history.length + 1);
+});
+
+const jpeg = Buffer.from([0xff, 0xd8, 0xff]);
+const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const webp = Buffer.from('RIFF1234WEBP');
+const photoError = { error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
+
+function reportForm(session, changes = {}) {
+  return request(app).post('/api/reports').set('Cookie', session)
+    .field({ ...problem, ...changes }).expect(checkResponse);
+}
+
+function repairForm(session, code, changes = {}) {
+  return request(app).patch('/api/admin/reports/' + code).set('Cookie', session)
+    .field({ status: 'fixed', note: 'Repaired', ...changes })
+    .attach('afterPhoto', webp, 'repair.webp').expect(checkResponse);
+}
+
+test('multipart reports use numeric coordinates and serve a UUID photo named by its bytes', async () => {
+  const session = cookie(await login(resident));
+  // The browser says JPEG, but the actual bytes are PNG.
+  const { body: { report } } = await reportForm(session).attach('photo', png, 'original.jpg').expect(201);
+  assert.equal(report.lat, problem.lat);
+  assert.equal(report.lng, problem.lng);
+  assert.equal(report.afterPhoto, null);
+  assert.match(report.photo, /^\/uploads\/[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.png$/);
+  const name = report.photo.split('/').at(-1);
+  assert.deepEqual(await readdir(uploadsDir), [name]);
+  assert.deepEqual(await readFile(join(uploadsDir, name)), png);
+  const tracking = await get('/reports/' + report.code).expect(200);
+  assert.equal(tracking.body.report.photo, report.photo);
+  const image = await request(app).get(report.photo).expect(200)
+    .expect('Content-Type', 'image/png')
+    .expect('X-Content-Type-Options', 'nosniff')
+    .expect('Cache-Control', /max-age=31536000, immutable/);
+  assert.deepEqual(image.body, png);
+});
+
+test('multipart requests can omit both photos', async () => {
+  const session = cookie(await login(resident));
+  const { body: { report } } = await reportForm(session).expect(201);
+  assert.equal(report.photo, null);
+  const staff = cookie(await login(admin));
+  const fixed = await request(app).patch('/api/admin/reports/' + report.code)
+    .set('Cookie', staff).field({ status: 'fixed', note: 'Repaired' }).expect(200);
+  assert.equal(fixed.body.report.afterPhoto, null);
+  assert.deepEqual(await readdir(uploadsDir), []);
+});
+
+test('incorrect or incomplete image signatures leave no files or reports', async () => {
+  const session = cookie(await login(resident));
+  for (const bytes of [Buffer.from('GIF89a'), jpeg.subarray(0, 2), png.subarray(0, 7),
+    Buffer.from('RIFF1234WAVE'), Buffer.from('FAKE1234WEBP')]) {
+    await reportForm(session).attach('photo', bytes, 'photo.jpg').expect(400, photoError);
+  }
+  assert.deepEqual(await readdir(uploadsDir), []);
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+});
+
+test('Multer rejects unexpected fields and extra photos without keeping the first file', async () => {
+  const session = cookie(await login(resident));
+  await reportForm(session).attach('afterPhoto', jpeg, 'test.jpg').expect(400, photoError);
+  await reportForm(session).attach('photo', jpeg, 'one.jpg')
+    .attach('photo', png, 'two.png').expect(400, photoError);
+  assert.deepEqual(await readdir(uploadsDir), []);
+});
+
+test('3 MB JPEG is accepted, one byte more is rejected and cleaned up', async () => {
+  const session = cookie(await login(resident));
+  const bytes = Buffer.alloc(3 * 1024 * 1024 + 1);
+  jpeg.copy(bytes);
+  await reportForm(session).attach('photo', bytes, 'large.jpg').expect(400, photoError);
+  assert.deepEqual(await readdir(uploadsDir), []);
+  const res = await reportForm(session).attach('photo', bytes.subarray(0, -1), 'limit.jpg').expect(201);
+  assert.match(res.body.report.photo, /\.jpg$/);
+});
+
+test('invalid report fields and forbidden uploads leave no files', async () => {
+  const session = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  await reportForm(session, { title: 'Bad' }).attach('photo', jpeg, 'test.jpg')
+    .expect(400, { error: 'Title must be between 5 and 80 characters' });
+  await reportForm(staff).attach('photo', png, 'test.png').expect(403);
+  await repairForm(session, seeded.reports[0].code).expect(403);
+  assert.deepEqual(await readdir(uploadsDir), []);
+});
+
+test('after photos require a valid change to fixed and are removed on any rejection', async () => {
+  const session = cookie(await login(admin));
+  const { code } = seeded.reports[0];
+  await repairForm(session, code, { status: 'in_progress' }).expect(400, {
+    error: 'An after photo can only be added when marking fixed',
+  });
+  await repairForm(session, code, { note: ' ' }).expect(400);
+  await repairForm(session, 'CF-000000').expect(404);
+  const fixed = seeded.reports.find(report => report.status === 'fixed');
+  await repairForm(session, fixed.code).expect(400, { error: 'Report already has this status' });
+  assert.deepEqual(await readdir(uploadsDir), []);
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+});
+
+test('marking fixed saves the after photo and reopening preserves both photos', async () => {
+  const session = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(session).attach('photo', jpeg, 'before.jpg').expect(201);
+  const fixed = await repairForm(staff, report.code).expect(200);
+  const { afterPhoto } = fixed.body.report;
+  assert.match(afterPhoto, /^\/uploads\/[a-f0-9-]{36}\.webp$/);
+  assert.equal(fixed.body.report.photo, report.photo);
+  assert.equal((await readJson(dbFile)).reports[0].afterPhoto, afterPhoto);
+  await request(app).get(afterPhoto).expect(200).expect('Content-Type', 'image/webp');
+  await patchReport(staff, report.code, { status: 'open', note: 'Reopened' }).expect(200);
+  const tracking = await get('/reports/' + report.code).expect(200);
+  assert.equal(tracking.body.report.photo, report.photo);
+  assert.equal(tracking.body.report.afterPhoto, afterPhoto);
+});
+
+test('public city status counts seeded reports and ranks unfinished problems by support', async () => {
+  const { body } = await get('/status').expect(200);
+  assert.deepEqual(body.totals, { reports: 16, open: 7, inProgress: 4, fixed: 5 });
+  assert.equal(body.fixedLast30Days, 2);
+  assert.equal(body.avgDaysToFix, 6);
+  assert.deepEqual(body.byCategory, [
+    { category: 'roads', open: 2, inProgress: 1, fixed: 1 },
+    { category: 'garbage', open: 2, inProgress: 1, fixed: 1 },
+    { category: 'streetlights', open: 1, inProgress: 1, fixed: 2 },
+    { category: 'accessibility', open: 2, inProgress: 1, fixed: 1 },
+  ]);
+  assert.deepEqual(body.byNeighborhood, [
+    { name: 'Baščaršija', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 9 },
+    { name: 'Marijin Dvor', open: 1, inProgress: 0, fixed: 0, avgDaysToFix: null },
+    { name: 'Grbavica', open: 0, inProgress: 1, fixed: 1, avgDaysToFix: 2 },
+    { name: 'Centar', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 4 },
+    { name: 'Novo Sarajevo', open: 0, inProgress: 1, fixed: 0, avgDaysToFix: null },
+    { name: 'Skenderija', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 8 },
+    { name: 'Koševo', open: 0, inProgress: 1, fixed: 0, avgDaysToFix: null },
+    { name: 'Ciglane', open: 0, inProgress: 1, fixed: 0, avgDaysToFix: null },
+    { name: 'Hrasno', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 7 },
+    { name: 'Alipašino Polje', open: 2, inProgress: 0, fixed: 0, avgDaysToFix: null },
+  ]);
+  assert.deepEqual(body.topOpen.map(report => report.supporters), [42, 36, 31, 28, 23]);
+  const tracking = await get('/reports/CF-K3SZ62').expect(200);
+  assert.deepEqual(body.topOpen[0], tracking.body.report);
+});
+
+test('city status reflects a new fix, including the average, recent count and top five', async t => {
+  const popular = seeded.reports.find(report => report.code === 'CF-K3SZ62');
+  // Eight days brings the total to 38 days across six repairs.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(popular.createdAt) + 8 * 86400000 });
+  const session = cookie(await login(admin));
+  await patchReport(session, popular.code, { status: 'fixed', note: 'Repaired' }).expect(200);
+  const { body } = await get('/status').set('Cookie', session).expect(200);
+  assert.deepEqual(body.totals, { reports: 16, open: 7, inProgress: 3, fixed: 6 });
+  assert.equal(body.fixedLast30Days, 3);
+  assert.equal(body.avgDaysToFix, 6.3);
+  assert.deepEqual(body.byNeighborhood.find(row => row.name === 'Ciglane'), {
+    name: 'Ciglane', open: 0, inProgress: 0, fixed: 1, avgDaysToFix: 8,
+  });
+  assert.deepEqual(body.byCategory.find(row => row.category === 'accessibility'), {
+    category: 'accessibility', open: 2, inProgress: 0, fixed: 2,
+  });
+  assert.deepEqual(body.topOpen.map(report => report.supporters), [36, 31, 28, 23, 19]);
+  assert.equal(body.topOpen[0].supportedByMe, false);
+});
+
+test('city status returns null averages without repairs and includes empty neighborhoods', async () => {
+  await replaceDatabase(dbFile, { ...seeded, reports: [seeded.reports[0]] });
+  const { body } = await get('/status').expect(200);
+  assert.equal(body.avgDaysToFix, null);
+  assert.equal(body.fixedLast30Days, 0);
+  assert.equal(body.byNeighborhood.length, 10);
+  assert.ok(body.byNeighborhood.every(row => row.avgDaysToFix === null));
+  assert.deepEqual(body.byNeighborhood[0], {
+    name: 'Baščaršija', open: 0, inProgress: 0, fixed: 0, avgDaysToFix: null,
+  });
+  assert.equal(body.byCategory.length, 4);
+  assert.equal(body.topOpen.length, 1);
 });

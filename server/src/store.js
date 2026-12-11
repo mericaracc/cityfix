@@ -61,7 +61,7 @@ export function addReport(file, report) {
   });
 }
 
-export function updateReportStatus(file, code, status, note) {
+export function updateReportStatus(file, code, status, note, afterPhoto) {
   return enqueue(async () => {
     const data = await readJson(file);
     const report = data.reports.find(item => item.code === code);
@@ -72,8 +72,13 @@ export function updateReportStatus(file, code, status, note) {
     const at = new Date().toISOString();
     report.status = status;
     report.history.push({ status, at, note });
-    if (status === 'fixed') report.fixedAt = at;
-    else delete report.fixedAt;
+    if (status === 'fixed') {
+      report.fixedAt = at;
+      if (afterPhoto) report.afterPhoto = afterPhoto;
+    } else {
+      // Reopening resets the repair time but keeps the photo.
+      delete report.fixedAt;
+    }
     await save(file, data);
     return { report };
   });

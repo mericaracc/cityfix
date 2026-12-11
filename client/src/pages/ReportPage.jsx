@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import CategoryChip from '../components/CategoryChip'
 import LocationPicker from '../components/LocationPicker'
 import NearbyReports from '../components/NearbyReports'
+import PhotoInput, { photoError } from '../components/PhotoInput'
 import ReportDetails, { invalidLength, reportFields } from '../components/ReportDetails'
 import ReportSuccess from '../components/ReportSuccess'
 
@@ -15,6 +16,7 @@ function ReportForm({ onSuccess }) {
   const [locationError, setLocationError] = useState('')
   const [category, setCategory] = useState('')
   const [details, setDetails] = useState({ title: '', description: '' })
+  const [photo, setPhoto] = useState(null)
   const [attempted, setAttempted] = useState(false)
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
@@ -36,11 +38,13 @@ function ReportForm({ onSuccess }) {
     if (!category) return form.querySelector('.category-chip').focus()
     const invalid = reportFields.find((field) => invalidLength(details[field.name], field))
     if (invalid) return form.elements.namedItem(invalid.name).focus()
+    if (photoError(photo)) return form.elements.photo.focus()
 
     const report = {
       title: details.title.trim(),
       description: details.description.trim(),
       category,
+      photo,
       ...pin,
     }
 
@@ -74,6 +78,16 @@ function ReportForm({ onSuccess }) {
             <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />
           )}
           <ReportDetails details={details} onChange={setDetails} attempted={attempted} />
+          <PhotoInput
+            name="photo"
+            label="Photo (optional)"
+            file={photo}
+            disabled={sending}
+            onChange={(file) => {
+              setPhoto(file)
+              setMessage('')
+            }}
+          />
           {message && <p className="error-box" role="alert">{message}</p>}
           <Button disabled={sending}>{sending ? 'Sending…' : 'Submit report'}</Button>
         </div>
