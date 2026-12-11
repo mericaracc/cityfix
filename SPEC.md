@@ -188,7 +188,7 @@ section titles 1.25rem; card title 1rem semibold; meta text 0.875rem; chips
 Keep contrast and focus rules; 200% zoom must still work.
 
 ## Out of scope (later phases)
-Photos, city status page, display settings, CSV export.
+Display settings, CSV export.
 
 ## Phase 3 — Admin status updates
 ### Rules
@@ -226,3 +226,40 @@ Bad `status`/`category` filter values → 400.
   polite status message "CF-XXXXXX moved to In progress" is announced, and focus
   returns to that row's Update button.
 - Same Night-map look and phase-2 type scale.
+
+## Phase 4 — Photos and the City status page
+### Photos (before / after)
+- New dependency: `multer` (server) for multipart uploads. Files go to
+  `server/uploads/<random uuid>.<ext>` (git-ignored, `.gitkeep` committed) and are
+  served at `/uploads/...` with `X-Content-Type-Options: nosniff` and a long cache.
+- Accepted: one JPEG, PNG or WebP, max 3 MB. The server checks the file's first
+  bytes (magic numbers), not only the browser-sent type; anything else → 400
+  `"Photo must be a JPEG, PNG or WebP image up to 3 MB"`. A rejected or failed
+  request deletes the uploaded file. Original file names are never used.
+- `POST /api/reports` accepts either JSON (as before) or `multipart/form-data` with
+  the same fields plus optional `photo`. Report gains `photo` (URL path or `null`).
+- `PATCH /api/admin/reports/:code` accepts JSON (as before) or multipart with the
+  same fields plus optional `afterPhoto`, allowed only when the new status is
+  `fixed` (else 400 `"An after photo can only be added when marking fixed"`).
+  Report gains `afterPhoto` (URL path or `null`); moving away from `fixed` keeps
+  the after photo but the UI shows it only when status is `fixed`.
+- Client: report form gets an optional "Photo (optional)" file input with preview,
+  remove button, size/type check before sending (same message), and an alt-text
+  hint is not needed because the photo is decorative evidence next to the text
+  description (`alt` = "Photo of: <title>"). Admin update panel shows an optional
+  "After photo" input only when Fixed is selected. Track page shows the photo; if
+  fixed with an after photo, a side-by-side "Before / After" pair (stacked on mobile).
+  Report cards show a small photo icon when a photo exists.
+
+### City status page `/status` (public transparency)
+- `GET /api/status` → 200 `{ totals:{reports, open, inProgress, fixed}, fixedLast30Days,
+  avgDaysToFix, byNeighborhood:[{name, open, inProgress, fixed, avgDaysToFix}],
+  byCategory:[{category, open, inProgress, fixed}], topOpen:[5 most supported open
+  or in-progress reports, public shape] }`. `avgDaysToFix` is `null` when nothing
+  is fixed yet. Neighborhoods are listed in SPEC order, all 10 even if empty.
+- Page: title "How Sarajevo is doing", four stat tiles, "Fixed in the last 30 days",
+  a per-category stacked bar (plain divs with widths in %, each segment labelled
+  with its number; a visually hidden table gives the same data), a neighborhood
+  table (sortable is NOT needed), and "Most supported open problems" cards linking
+  to `/track/:code`. NavBar "City status" becomes a real link.
+- No chart library. Colors follow the status chips; numbers always printed.
