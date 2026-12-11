@@ -16,3 +16,4 @@
   in client, persisted per-hour report quota, idempotent submit. Gemini free tier = 20 requests/day.
 - 2026-12-12 phase 3: admin status updates (queue with tabs/filter, inline update panel, public notes in history). 55 tests.
 - 2026-12-12 phase 4: before/after photos (multer, magic-byte check, uploads git-ignored) + public City status page. 66 tests.
+- 2026-12-12 docs: README, docs/STUDY_GUIDE.md (88 Q&A, file refs verified), docs/DEMO_SCRIPT.md.
