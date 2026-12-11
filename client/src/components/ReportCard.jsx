@@ -23,6 +23,14 @@ export default function ReportCard({ report, onShowMap, onSupportChange }) {
           <span>{report.neighborhood}</span>
           <span aria-hidden="true">·</span>
           <span>{category.label}</span>
+          {(report.photo || (report.status === 'fixed' && report.afterPhoto)) && (
+            <svg role="img" aria-label="Has photo" width="16" height="16" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <circle cx="8" cy="10" r="2" />
+              <path d="m4 19 5-5 3 3 5-6 5 6" />
+            </svg>
+          )}
           <time className="ml-auto text-muted" dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
         </div>
         <div className="flex flex-wrap items-center gap-2">

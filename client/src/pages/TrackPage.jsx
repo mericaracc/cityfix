@@ -60,6 +60,22 @@ function Timeline({ history }) {
   )
 }
 
+function ReportPhoto({ src, title, caption }) {
+  return (
+    <figure>
+      {caption && <figcaption className="mb-1.5 text-sm font-semibold">{caption}</figcaption>}
+      <img
+        src={src}
+        alt={'Photo of: ' + title}
+        loading="lazy"
+        width="640"
+        height="480"
+        className="aspect-[4/3] w-full rounded-xl border border-edge bg-night object-contain"
+      />
+    </figure>
+  )
+}
+
 function ReportDetail({ code }) {
   const [report, setReport] = useState(null)
   const [error, setError] = useState('')
@@ -79,6 +95,8 @@ function ReportDetail({ code }) {
   if (!report) return <p className="p-8" role="status">Looking up report…</p>
 
   const category = categories[report.category]
+  // A reopened report can still have an after photo on the server.
+  const afterPhoto = report.status === 'fixed' && report.afterPhoto
   return (
     <article className="mx-auto my-8 grid w-[92%] max-w-5xl items-start gap-5 [overflow-wrap:anywhere] md:grid-cols-[3fr_2fr]">
       <div className="glass min-w-0 space-y-4 p-5">
@@ -91,6 +109,12 @@ function ReportDetail({ code }) {
           <span className={`font-semibold ${category.color}`}>{category.label}</span> · {report.neighborhood}
         </p>
         <p className="whitespace-pre-wrap">{report.description}</p>
+        {(report.photo || afterPhoto) && (
+          <div className={report.photo && afterPhoto ? 'grid gap-3 sm:grid-cols-2' : ''}>
+            {report.photo && <ReportPhoto src={report.photo} title={report.title} caption={afterPhoto && 'Before'} />}
+            {afterPhoto && <ReportPhoto src={afterPhoto} title={report.title} caption="After" />}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
           <MeTooButton report={report} />
         </div>

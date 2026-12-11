@@ -3,38 +3,22 @@ import { Router } from 'express';
 import { requireResident, requireUser } from '../auth.js';
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
+import { avgDaysToFix, statusCounts } from '../reportStats.js';
 import { addReport, readJson, setSupport } from '../store.js';
+import { withPhoto } from '../uploads.js';
 import { categories, reportError, reportLocationError } from '../validation.js';
 
 const hourMs = 60 * 60 * 1000;
-const dayMs = 24 * hourMs;
 
 function newestFirst(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-}
-
-function reportStats(reports) {
-  const fixed = reports.filter(report => report.status === 'fixed');
-  const timed = fixed.filter(report => report.fixedAt);
-  let totalDays = 0;
-  for (const report of timed) {
-    totalDays += (Date.parse(report.fixedAt) - Date.parse(report.createdAt)) / dayMs;
-  }
-
-  return {
-    total: reports.length,
-    fixed: fixed.length,
-    open: reports.filter(report => report.status === 'open').length,
-    inProgress: reports.filter(report => report.status === 'in_progress').length,
-    avgDaysToFix: timed.length ? Number((totalDays / timed.length).toFixed(1)) : 0,
-  };
 }
 
 function trimmed(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function reportRoutes(dbFile, sessions) {
+export function reportRoutes(dbFile, sessions, uploadsDir) {
   const router = Router();
   const creations = new Map();
   router.use(sessions.loadUser);
@@ -50,20 +34,23 @@ export function reportRoutes(dbFile, sessions) {
       reports.sort(newestFirst);
       res.json({
         reports: reports.map(report => publicReport(report, req.user)),
-        stats: reportStats(reports),
+        stats: { total: reports.length, ...statusCounts(reports), avgDaysToFix: avgDaysToFix(reports) ?? 0 },
       });
     } catch (error) {
       next(error);
     }
   });
 
-  router.post('/', requireUser, requireResident, async (req, res, next) => {
+  async function createReport(req, photo) {
     const title = trimmed(req.body.title);
     const description = trimmed(req.body.description);
     const category = trimmed(req.body.category);
-    const { lat, lng } = req.body;
+    // FormData sends numbers as text. JSON must still supply actual numbers.
+    const form = req.is('multipart/form-data');
+    const lat = form ? Number(trimmed(req.body.lat)) : req.body.lat;
+    const lng = form ? Number(trimmed(req.body.lng)) : req.body.lng;
     const error = reportError(title, description, category, lat, lng);
-    if (error) return res.status(400).json({ error });
+    if (error) return { status: 400, error };
 
     const authorId = req.user.id;
     const now = Date.now();
@@ -74,7 +61,7 @@ export function reportRoutes(dbFile, sessions) {
       else if (entry.authorId === authorId) count++;
     }
     if (count >= 10) {
-      return res.status(429).json({ error: 'You can create up to 10 reports per hour' });
+      return { status: 429, error: 'You can create up to 10 reports per hour' };
     }
     // Reserve a slot before awaiting the write so simultaneous requests count too.
     const id = randomUUID();
@@ -84,18 +71,21 @@ export function reportRoutes(dbFile, sessions) {
       const createdAt = new Date(now).toISOString();
       const report = await addReport(dbFile, {
         id, title, description, category, lat, lng, authorId, createdAt,
+        photo, afterPhoto: null,
         status: 'open',
         neighborhood: nearestNeighborhood(lat, lng),
         supporterIds: [],
         history: [{ status: 'open', at: createdAt, note: 'Report received' }],
       });
-      res.status(201).json({ report: publicReport(report, req.user) });
+      return { status: 201, report: publicReport(report, req.user) };
     } catch (error) {
       // A failed write should not cost the resident a report.
       creations.delete(id);
-      next(error);
+      throw error;
     }
-  });
+  }
+
+  router.post('/', requireUser, requireResident, withPhoto(uploadsDir, 'photo', createReport));
 
   // Keep these named routes before /:code so Express doesn't treat them as codes.
   router.get('/nearby', async (req, res, next) => {

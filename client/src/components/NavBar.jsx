@@ -41,9 +41,7 @@ export default function NavBar() {
           <NavLink to="/" className="nav-item">Map</NavLink>
           <NavLink to="/report" className="nav-item">Report</NavLink>
           <NavLink to="/track" className="nav-item">Track</NavLink>
-          <button className="py-2 text-light/80 sm:px-2" title="Coming soon" disabled>
-            City status<span className="sr-only"> coming soon</span>
-          </button>
+          <NavLink to="/status" className="nav-item">City status</NavLink>
         </nav>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-3 font-semibold sm:gap-4">
           {loading ? <span role="status" className="text-muted">Loading…</span> : user ? (

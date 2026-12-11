@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAdmin, requireUser } from '../auth.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
 import { readJson, updateReportStatus } from '../store.js';
+import { withPhoto } from '../uploads.js';
 import { categories } from '../validation.js';
 
 const statusOrder = ['open', 'in_progress', 'fixed'];
@@ -13,7 +14,7 @@ function queueOrder(a, b) {
   return Date.parse(a.createdAt) - Date.parse(b.createdAt);
 }
 
-export function adminRoutes(dbFile, sessions) {
+export function adminRoutes(dbFile, sessions, uploadsDir) {
   const router = Router();
   const adminOnly = [sessions.loadUser, requireUser, requireAdmin];
 
@@ -60,26 +61,27 @@ export function adminRoutes(dbFile, sessions) {
     }
   });
 
-  router.patch('/reports/:code', adminOnly, async (req, res, next) => {
+  async function changeStatus(req, afterPhoto) {
     const { status } = req.body;
     const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
     if (!statusOrder.includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
+      return { status: 400, error: 'Invalid status' };
+    }
+    if (afterPhoto && status !== 'fixed') {
+      return { status: 400, error: 'An after photo can only be added when marking fixed' };
     }
     if (note.length < 3 || note.length > 200) {
-      return res.status(400).json({ error: 'Add a short note for the citizen (3–200 characters)' });
+      return { status: 400, error: 'Add a short note for the citizen (3–200 characters)' };
     }
 
-    try {
-      const code = req.params.code.trim().toUpperCase();
-      const { report, unchanged } = await updateReportStatus(dbFile, code, status, note);
-      if (unchanged) return res.status(400).json({ error: 'Report already has this status' });
-      if (!report) return res.status(404).json(reportNotFound);
-      res.json({ report: publicReport(report, req.user) });
-    } catch (error) {
-      next(error);
-    }
-  });
+    const code = req.params.code.trim().toUpperCase();
+    const { report, unchanged } = await updateReportStatus(dbFile, code, status, note, afterPhoto);
+    if (unchanged) return { status: 400, error: 'Report already has this status' };
+    if (!report) return { status: 404, ...reportNotFound };
+    return { status: 200, report: publicReport(report, req.user) };
+  }
+
+  router.patch('/reports/:code', adminOnly, withPhoto(uploadsDir, 'afterPhoto', changeStatus));
 
   return router;
 }

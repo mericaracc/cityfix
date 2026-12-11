@@ -9,6 +9,7 @@ export function publicReport(report, user) {
   const result = {
     id, code, title, description, category, status, neighborhood, lat, lng,
     createdAt, history, supporters: supporterIds.length,
+    photo: report.photo ?? null, afterPhoto: report.afterPhoto ?? null,
   };
   if (user) {
     result.supportedByMe = supporterIds.includes(user.id);
