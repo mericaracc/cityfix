@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getReport } from '../api'
 import { categories } from '../categories'
 import Button from '../components/Button'
 import Field from '../components/Field'
-import { ReportMap } from '../components/CityMap'
+import MapLoading from '../map/MapLoading'
+
+// ReportMap is a named export, so lazy() gets it wrapped as the module's default.
+const ReportMap = lazy(() => import('../components/CityMap').then((m) => ({ default: m.ReportMap })))
 import MeTooButton from '../components/MeTooButton'
 import StatusChip from '../components/StatusChip'
 
@@ -119,7 +122,9 @@ function ReportDetail({ code }) {
           <MeTooButton report={report} />
         </div>
         <section aria-label={'Report location in ' + report.neighborhood} className="isolate h-64 overflow-hidden rounded-xl border border-edge">
-          <ReportMap report={report} />
+          <Suspense fallback={<MapLoading />}>
+            <ReportMap report={report} />
+          </Suspense>
         </section>
       </div>
       <div className="min-w-0 space-y-5">

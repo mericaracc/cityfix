@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
 import { categories } from '../categories'
 import CategoryChip from '../components/CategoryChip'
-import CityMap from '../components/CityMap'
+import MapLoading from '../map/MapLoading'
+
+// Load the map in its own file: the list and header appear before the map code arrives.
+const CityMap = lazy(() => import('../components/CityMap'))
 import ReportCard from '../components/ReportCard'
 import StatsStrip from '../components/StatsStrip'
 
@@ -68,7 +71,9 @@ export default function HomePage() {
         </div>
         <a href="#recent" className="skip-link">Skip map to recent reports</a>
         <section className="map-region" aria-label="Sarajevo report map" ref={mapSection}>
-          <CityMap reports={visible} category={category} selected={selected} />
+          <Suspense fallback={<MapLoading />}>
+            <CityMap reports={visible} category={category} selected={selected} />
+          </Suspense>
         </section>
       </div>
       <section className="reports glass" aria-labelledby="recent">

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Map, NavigationControl } from 'maplibre-gl'
+// The map CSS travels with the map code, so it is only downloaded on pages with a map.
+import 'maplibre-gl/dist/maplibre-gl.css'
 import { applyNightStyle } from './nightStyle'
 
 export const homeView = { center: [18.412, 43.8565], zoom: 14.3, pitch: 58, bearing: -20 }

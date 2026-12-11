@@ -324,6 +324,10 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    A wrapping header or a different column width can resize the map without a window resize. MapLibre observes its container and adjusts the canvas. React keeps the same map until the component unmounts, then calls `remove()`.  
    [client/src/map/BaseMap.jsx](../client/src/map/BaseMap.jsx) · `BaseMap`
 
+   **Why is the map loaded as a separate file?**  
+   MapLibre is about 1 MB. With `React.lazy` and `Suspense`, Vite puts the map code in its own file, which the browser downloads only when a page shows a map. The main file dropped from about 1.3 MB to about 208 kB, so the header, the reports list and pages like City status appear sooner. While the map file loads, `MapLoading` shows "Loading map…". The map's CSS is imported in `BaseMap.jsx`, so it goes into the same separate file.  
+   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `lazy` • [client/src/map/MapLoading.jsx](../client/src/map/MapLoading.jsx) · `MapLoading` • [client/vite.config.js](../client/vite.config.js) · `chunkSizeWarningLimit`
+
 ## Styling and Tailwind
 
 73. **How do category buttons and map pins stay consistent?**  
