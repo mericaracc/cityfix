@@ -193,3 +193,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Headings get focus from code (tabIndex -1) so screen readers announce the new
+   page. They are not controls, so they do not need a visible focus ring. */
+[tabindex="-1"]:focus {
+  outline: none;
+}

@@ -1,11 +1,23 @@
 import { Router } from 'express';
 import { requireAdmin, requireUser } from '../auth.js';
-import { readJson } from '../store.js';
+import { publicReport, reportNotFound } from '../publicReport.js';
+import { readJson, updateReportStatus } from '../store.js';
+import { categories } from '../validation.js';
+
+const statusOrder = ['open', 'in_progress', 'fixed'];
+
+function queueOrder(a, b) {
+  if (a.status !== b.status) return statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status);
+  if (a.supporters !== b.supporters) return b.supporters - a.supporters;
+  // For equal support, the report waiting longest comes first.
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt);
+}
 
 export function adminRoutes(dbFile, sessions) {
   const router = Router();
+  const adminOnly = [sessions.loadUser, requireUser, requireAdmin];
 
-  router.get('/summary', sessions.loadUser, requireUser, requireAdmin, async (req, res, next) => {
+  router.get('/summary', adminOnly, async (req, res, next) => {
     try {
       const { reports, users } = await readJson(dbFile);
       const byStatus = { open: 0, in_progress: 0, fixed: 0 };
@@ -21,6 +33,49 @@ export function adminRoutes(dbFile, sessions) {
           admins: users.filter(user => user.role === 'admin').length,
         },
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.get('/reports', adminOnly, async (req, res, next) => {
+    const { status, category } = req.query;
+    if (status !== undefined && !statusOrder.includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+    if (category !== undefined && !categories.includes(category)) {
+      return res.status(400).json({ error: 'Invalid category' });
+    }
+
+    try {
+      const data = await readJson(dbFile);
+      const reports = data.reports
+        .filter(report => !status || report.status === status)
+        .filter(report => !category || report.category === category)
+        .map(report => publicReport(report, req.user))
+        .sort(queueOrder);
+      res.json({ reports });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.patch('/reports/:code', adminOnly, async (req, res, next) => {
+    const { status } = req.body;
+    const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
+    if (!statusOrder.includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+    if (note.length < 3 || note.length > 200) {
+      return res.status(400).json({ error: 'Add a short note for the citizen (3–200 characters)' });
+    }
+
+    try {
+      const code = req.params.code.trim().toUpperCase();
+      const { report, unchanged } = await updateReportStatus(dbFile, code, status, note);
+      if (unchanged) return res.status(400).json({ error: 'Report already has this status' });
+      if (!report) return res.status(404).json(reportNotFound);
+      res.json({ report: publicReport(report, req.user) });
     } catch (error) {
       next(error);
     }

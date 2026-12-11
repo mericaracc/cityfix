@@ -20,6 +20,17 @@ export const getMe = () => request('/auth/me')
 export const getSummary = () => request('/admin/summary')
 export const getHealth = () => request('/health')
 
+export function getAdminReports({ status, category } = {}) {
+  const query = new URLSearchParams()
+  if (status) query.set('status', status)
+  if (category) query.set('category', category)
+  return request('/admin/reports' + (query.size ? '?' + query : ''))
+}
+
+export function updateReportStatus(code, { status, note }) {
+  return request('/admin/reports/' + encodeURIComponent(code), { status, note }, 'PATCH')
+}
+
 export function getReports(category) {
   const query = category ? '?category=' + encodeURIComponent(category) : ''
   return request('/reports' + query)
