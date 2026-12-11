@@ -294,3 +294,70 @@ Reference prototype: `~/cityfix-design/map-proto/index.html` (outside the repo).
 - `prefers-reduced-motion`: no pulse, `jumpTo` instead of `flyTo`/`easeTo`.
 - If the map fails to load (offline), show the existing "Map unavailable — use the
   list" message; the rest of the page keeps working.
+
+## Phase 5 — Notification bell, "Still broken", Bosnian language
+
+### Notifications (server)
+- New top-level array in db.json: `notifications: [{ id, userId, code, title, status, note, at, read }]`
+  (`title` = report title at that moment, so the bell needs no second lookup).
+- Created inside the same store write as the change that causes them:
+  - Admin status change (PATCH /admin/reports/:code) → one notification for the report's
+    author and for every supporter whose id belongs to a real user (seed placeholders
+    `seed-N` are skipped). `status`/`note` = the new history entry.
+  - Reopen by residents (see "Still broken") → the same people **plus every admin**.
+  - Nobody is notified about their own action.
+- Keep at most 50 notifications per user (drop the oldest).
+| Method | Path | Auth | Result |
+|---|---|---|---|
+| GET | /notifications | signed in (resident or admin) | 200 `{ notifications, unread }`: own only, newest first, max 20; `unread` counts all own unread |
+| POST | /notifications/read | signed in | 200 `{ unread: 0 }`: marks all own as read |
+Public notification shape: `{ id, code, title, status, note, at, read }` (no `userId`).
+
+### "Still broken" (server)
+- Report gains `stillBrokenIds: string[]` (user ids, starts empty; missing in old data = empty).
+- Public shape adds `stillBroken` (count) and, when signed in, `stillBrokenByMe`.
+| Method | Path | Auth | Body / result |
+|---|---|---|---|
+| POST | /reports/:code/still-broken | resident | 200 `{ report }`; idempotent per user |
+- 400 `"Only fixed reports can be marked as still broken"` when status is not `fixed`.
+  Admins 403 ("Staff accounts cannot report or support"). 404 unknown code.
+- The report is **reopened** when its author marks it, or when 2 different residents have.
+  Reopen = status `open`, remove `fixedAt`, append history
+  `{ status: "open", at, note: "Reopened — residents say it is still broken" }`,
+  notify (see above). `stillBrokenIds` is cleared on every status change (admin or reopen).
+- Seed: Amra (amra@example.com) is the author of 3 reports, one of them `fixed`, and
+  has 2 unread notifications about them, so the demo works right after `npm run seed`.
+
+### Notification bell (client)
+- In NavBar for any signed-in user: a bell button with an unread badge
+  (aria-label "Notifications, 2 unread"). Opens a panel (keyboard reachable, Esc closes,
+  focus returns to the bell) listing title, status chip, note, relative time; each item
+  links to `/track/<code>`. Opening the panel calls POST /notifications/read.
+- Refresh: on sign-in, on every route change, and every 60 s while the tab is visible.
+  Empty state: "No notifications yet".
+
+### "Still broken" (client)
+- Track page, only when the report is `fixed` and the visitor is a signed-in resident:
+  a "Still broken?" box with a button "It's still broken" and the count
+  ("2 residents say it is still broken"). After pressing: pressed state, text
+  "Thanks — we told the city". If the response shows status `open`, the page shows the
+  reopened status and the new history entry. Signed-out visitors see a sign-in link.
+
+### Bosnian language (client)
+- Languages: English (`en`) and Bosnian (`bs`, Latin script). Switch in the NavBar
+  ("EN | BS" toggle buttons with aria-pressed, labels "English" / "Bosanski").
+  Choice saved in localStorage; first visit uses `bs` when navigator.language starts
+  with bs, hr or sr, else `en`. `<html lang>` follows the choice.
+- Simplest possible mechanism, no library: `client/src/i18n/` with `bs.js` (an object
+  whose keys are the **English sentences** and values the Bosnian ones), a
+  `LanguageProvider` + `useT()` hook returning `t(text, values)`. `t` returns the
+  Bosnian text when the language is `bs` and the key exists, otherwise the English
+  key itself; `{name}` placeholders are filled from `values`.
+- Everything the app writes is translated: nav, pages, forms, validation messages,
+  buttons, aria-labels, category and status names, relative time, empty states,
+  map messages. **Server error messages and the server's fixed history notes**
+  ("Report received", "Reopened — residents say it is still broken", the admin
+  default notes) are passed through `t()` too, so they translate as long as the
+  dictionary has the exact English text. User-written content (titles,
+  descriptions, admin notes) and neighborhood names are never translated.
+- Dates via `Intl` with the chosen locale (`bs-BA` / `en-GB`).
