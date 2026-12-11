@@ -61,6 +61,24 @@ export function addReport(file, report) {
   });
 }
 
+export function updateReportStatus(file, code, status, note) {
+  return enqueue(async () => {
+    const data = await readJson(file);
+    const report = data.reports.find(item => item.code === code);
+    if (!report) return { report: null };
+    // Check inside the queue so two admins cannot append the same change twice.
+    if (report.status === status) return { unchanged: true };
+
+    const at = new Date().toISOString();
+    report.status = status;
+    report.history.push({ status, at, note });
+    if (status === 'fixed') report.fixedAt = at;
+    else delete report.fixedAt;
+    await save(file, data);
+    return { report };
+  });
+}
+
 export function setSupport(file, code, userId, support) {
   return enqueue(async () => {
     const data = await readJson(file);

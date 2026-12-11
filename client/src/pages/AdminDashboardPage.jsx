@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getSummary } from '../api'
 import { categories } from '../categories'
 import { statuses } from '../components/StatusChip'
+import ReportQueue from '../components/admin/ReportQueue'
 
 function SummaryCard({ title, counts, labels }) {
   return (
@@ -22,15 +23,27 @@ function SummaryCard({ title, counts, labels }) {
 export default function AdminDashboardPage() {
   const [summary, setSummary] = useState(null)
   const [error, setError] = useState('')
+  const [lastUpdate, setLastUpdate] = useState(null)
 
   useEffect(() => {
-    getSummary().then(setSummary).catch((err) => setError(err.message))
-  }, [])
+    // A slow response from before a save must not overwrite newer totals.
+    let active = true
+    setError('')
+    getSummary()
+      .then((data) => { if (active) setSummary(data) })
+      .catch((err) => {
+        if (active) {
+          setSummary(null)
+          setError(err.message)
+        }
+      })
+    return () => { active = false }
+  }, [lastUpdate])
 
   const users = { residents: { label: 'Residents' }, admins: { label: 'Admins' } }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-10">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-5">
       <h1 className="page-title mb-5">Admin dashboard</h1>
       {error && <p className="error-box" role="alert">{error}</p>}
       {!summary && !error && <p role="status">Loading summary…</p>}
@@ -41,6 +54,7 @@ export default function AdminDashboardPage() {
           <SummaryCard title="Users" counts={summary.users} labels={users} />
         </div>
       )}
+      <ReportQueue onUpdated={setLastUpdate} />
     </div>
   )
 }

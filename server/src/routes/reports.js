@@ -2,30 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { requireResident, requireUser } from '../auth.js';
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.js';
+import { publicReport, reportNotFound } from '../publicReport.js';
 import { addReport, readJson, setSupport } from '../store.js';
 import { categories, reportError, reportLocationError } from '../validation.js';
 
 const hourMs = 60 * 60 * 1000;
 const dayMs = 24 * hourMs;
-const notFound = { error: 'No report with this tracking code' };
-
-// List public fields explicitly so new private fields stay private by default.
-function publicReport(report, user) {
-  const {
-    id, code, title, description, category, status, neighborhood, lat, lng,
-    createdAt, history, supporterIds, authorId,
-  } = report;
-  const result = {
-    id, code, title, description, category, status, neighborhood, lat, lng,
-    createdAt, history, supporters: supporterIds.length,
-  };
-  if (user) {
-    result.supportedByMe = supporterIds.includes(user.id);
-    // Tell people which reports are their own without revealing who wrote the others.
-    result.isMine = authorId === user.id;
-  }
-  return result;
-}
 
 function newestFirst(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt);
@@ -152,7 +134,7 @@ export function reportRoutes(dbFile, sessions) {
       const code = req.params.code.trim().toUpperCase();
       const { reports } = await readJson(dbFile);
       const report = reports.find(item => item.code === code);
-      if (!report) return res.status(404).json(notFound);
+      if (!report) return res.status(404).json(reportNotFound);
       res.json({ report: publicReport(report, req.user) });
     } catch (error) {
       next(error);
@@ -167,7 +149,7 @@ export function reportRoutes(dbFile, sessions) {
       if (forbidden) {
         return res.status(403).json({ error: 'You cannot support your own report' });
       }
-      if (!report) return res.status(404).json(notFound);
+      if (!report) return res.status(404).json(reportNotFound);
       const { supporters, supportedByMe } = publicReport(report, req.user);
       res.json({ supporters, supportedByMe });
     } catch (error) {

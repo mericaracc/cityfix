@@ -14,3 +14,4 @@
   46 server tests. Dev check on :5181 because an old Vite process (Dec 6) holds :5180.
   Codex review findings NOT fixed yet (judged too heavy for now): cross-tab account switch, 401 → sign-out
   in client, persisted per-hour report quota, idempotent submit. Gemini free tier = 20 requests/day.
+- 2026-12-12 phase 3: admin status updates (queue with tabs/filter, inline update panel, public notes in history). 55 tests.
