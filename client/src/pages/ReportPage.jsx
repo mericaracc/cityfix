@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { createReport } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { categories } from '../categories'
 import Button from '../components/Button'
 import CategoryChip from '../components/CategoryChip'
-import LocationPicker from '../components/LocationPicker'
+import MapLoading from '../map/MapLoading'
+
+const LocationPicker = lazy(() => import('../components/LocationPicker'))
 import NearbyReports from '../components/NearbyReports'
 import PhotoInput, { photoError } from '../components/PhotoInput'
 import ReportDetails, { invalidLength, reportFields } from '../components/ReportDetails'
@@ -62,8 +64,10 @@ function ReportForm({ onSuccess }) {
     <form noValidate onSubmit={submit} className="mx-auto my-6 w-[94%] max-w-6xl space-y-5">
       <h1 className="page-title">Report a problem</h1>
       <div className="grid items-start gap-5 lg:grid-cols-2">
+        <Suspense fallback={<MapLoading className="h-96" />}>
         <LocationPicker pin={pin} category={category} onChange={chooseLocation}
           error={locationError || (attempted && !pin && 'Pick a location inside Sarajevo')} />
+        </Suspense>
         <div className="glass min-w-0 space-y-5 p-4 sm:p-5">
           <fieldset className="min-w-0">
             <legend className="section-title">2. Choose a category</legend>
