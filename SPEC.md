@@ -448,3 +448,50 @@ way down the screen.
 - If the OS asks for more contrast (`prefers-contrast: more`) and the user never chose,
   start in High.
 - All new texts translated in bs.js.
+
+## Phase 11 — Stop meaningless text and unreviewed photos
+
+### Meaningful text (server is the rule, client mirrors it for instant messages)
+- One function `meaningfulTextError(text, { minWords })` in `server/src/validation.js`,
+  copied (same logic, short comment "keep in sync with the server") into the client next
+  to `invalidLength` in `ReportDetails.jsx`. Runs after the length checks.
+  A text is rejected when **any** of these is true:
+  1. fewer than `minWords` words of at least 2 letters (letters = Unicode `\p{L}`, so č, ć, š, ž, đ count);
+  2. letters are less than half of the non-space characters (`1231231231`, `!!!???`);
+  3. one character repeated 6 or more times in a row (`aaaaaa`, `......`).
+- Title: `minWords: 1` → error "Use words in the title, not only numbers or symbols".
+- Description: `minWords: 3` → error "Describe the problem in words (at least 3 words)".
+- Both errors in bs.js. Seed data and existing tests already pass these rules.
+- Tests: `1231231231`, `asd`, `aaaaaaaaaaaa`, `12345 abc 678 999` rejected; `Rupa na cesti kod škole` and
+  the seed texts accepted (title and description, both languages).
+
+### Photos need admin approval before the public sees them
+- A resident's photo is saved with `photoStatus: 'pending'`. Admin "after" photos need no review.
+  Reports without `photoStatus` (older data) count as approved.
+- `publicReport(report, user)`:
+  - `photo` is the URL only if approved, **or** the viewer is the author, **or** the viewer is an admin; otherwise `null`.
+  - adds `photoStatus` (`'pending'` | `'approved'` | `null` when no photo) only for the author and admins.
+  - So the "Has photo" icon in lists and the photo on the tracking page appear for the public only after approval.
+- New route `PATCH /api/admin/reports/:code/photo` with `{ "action": "approve" | "remove" }` (admin only, queued write via `withReport`):
+  - approve → `photoStatus: 'approved'`.
+  - remove → delete the file from uploads (after the DB write succeeds), `photo: null`, `photoStatus` removed,
+    and the author gets a notification "Your photo was removed because it did not show the problem."
+    (notification `{ code, title, note, at, read:false }` — reuse the bell; `status` = the report's current status).
+  - 404 unknown code, 400 bad action, 400 "This report has no photo waiting for review" when not pending.
+- `GET /api/admin/summary` adds `photosToReview` (count of pending photos).
+- Uploaded files keep random UUID names, so a pending photo URL cannot be guessed.
+
+### Client
+- Admin dashboard: a new section **"Photos to review (n)"** above the queue (hidden when 0):
+  each item shows the photo (max 12 rem high, `alt` = report title), title, code (link to `/track/:code`),
+  neighborhood, and two buttons **Approve** and **Remove**. Remove asks inside the item
+  ("Remove this photo? The resident will be told." with Confirm / Cancel — no browser dialog).
+  After either action: the item disappears, a polite status message "Photo approved" / "Photo removed",
+  focus moves to the next item's Approve button or to the section heading. Summary count updates.
+- Tracking page, author view with `photoStatus: 'pending'`: under the photo a note
+  "Waiting for review — only you and the city staff can see this photo."
+- Report success screen when a photo was sent: one line "Your photo will be public after a staff member checks it."
+- Report form, next to the photo input help text: "Photos are checked by staff before they are public."
+- All new texts translated in bs.js. STUDY_GUIDE: add Q&A about both rules (why server-side, why moderation
+  instead of automatic image recognition: no reliable rule can judge a photo; AI services cost money,
+  send photos to a third party and were not part of the course).
