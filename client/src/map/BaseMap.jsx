@@ -13,6 +13,15 @@ export function moveMap(map, view, fly = false) {
   else map.easeTo(view)
 }
 
+function mapCredit(t) {
+  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`
+  return t('{tiles} {copyright} Data from {osm}', {
+    tiles: link('https://openfreemap.org', 'OpenFreeMap'),
+    copyright: link('https://www.openmaptiles.org/', '&copy; OpenMapTiles'),
+    osm: link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'),
+  })
+}
+
 export default function BaseMap(props) {
   const { language, t } = useLanguage()
   // MapLibre reads its control labels only when the map is created.
@@ -33,6 +42,12 @@ function LocalizedMap({ view, fallback, children, t }) {
       instance = new Map({
         container: container.current,
         style: 'https://tiles.openfreemap.org/styles/dark',
+        // The tile server writes its credit line in English. Keep the same links
+        // (the credit is required) but translate the words around them.
+        transformStyle: (previous, style) => {
+          style.sources.openmaptiles.attribution = mapCredit(t)
+          return style
+        },
         locale: {
           'Map.Title': t('Map'),
           'NavigationControl.ZoomIn': t('Zoom in'),
