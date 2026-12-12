@@ -51,16 +51,14 @@ test('city status reflects a new fix, including the average, recent count and to
   assert.equal(body.topOpen[0].supportedByMe, false);
 });
 
-test('city status returns null averages without repairs and includes empty neighborhoods', async () => {
+test('city status returns null averages without repairs and lists only neighborhoods with reports', async () => {
   await replaceDatabase(dbFile, { ...seeded, reports: [seeded.reports[0]] });
   const { body } = await get('/status').expect(200);
   assert.equal(body.avgDaysToFix, null);
   assert.equal(body.fixedLast30Days, 0);
-  assert.equal(body.byNeighborhood.length, 10);
-  assert.ok(body.byNeighborhood.every(row => row.avgDaysToFix === null));
-  assert.deepEqual(body.byNeighborhood[0], {
-    name: 'Baščaršija', open: 0, inProgress: 0, fixed: 0, avgDaysToFix: null,
-  });
+  assert.deepEqual(body.byNeighborhood, [
+    { name: 'Marijin Dvor', open: 1, inProgress: 0, fixed: 0, avgDaysToFix: null },
+  ]);
   assert.equal(body.byCategory.length, 4);
   assert.equal(body.topOpen.length, 1);
 });

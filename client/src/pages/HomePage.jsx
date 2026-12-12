@@ -9,6 +9,7 @@ import CategoryChip from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
 import StatsStrip from '../components/StatsStrip'
 import MapSlot from '../map/MapSlot'
+import { neighborhoods } from '../neighborhoods'
 
 // Load the map in its own file: the list and header appear before the map code arrives.
 const CityMap = lazy(() => import('../components/CityMap'))
@@ -46,6 +47,17 @@ export default function HomePage() {
     return !query || [report.title, report.description, report.neighborhood]
       .some((field) => searchText(field).includes(query))
   }), [data, category, query])
+
+  // A typed place name moves the map there even when it has no reports yet.
+  // Exact names win ("stup"), then the start of a name or of one of its words ("ilid", "polje").
+  const place = useMemo(() => {
+    if (query.length < 3) return null
+    const names = Object.keys(neighborhoods)
+    const name = names.find((item) => searchText(item) === query) ??
+      names.find((item) => searchText(item).startsWith(query) ||
+        searchText(item).split(' ').some((word) => word.startsWith(query)))
+    return name ? { name, ...neighborhoods[name] } : null
+  }, [query])
 
   // Keep the map's reports stable when selecting a card.
   const visible = useMemo(() => {
@@ -96,7 +108,7 @@ export default function HomePage() {
         <section className="map-region" aria-label={t('Sarajevo report map')} ref={mapSection}>
           <MapSlot message={t('Map unavailable — use the list.')}>
             <CityMap reports={visible} category={category} selected={selected}
-              focused={Boolean(search.trim() || status)} />
+              focused={Boolean(search.trim() || status)} place={place} />
           </MapSlot>
         </section>
       </div>
@@ -157,7 +169,7 @@ export default function HomePage() {
         </p>
         {data && !visible.length && (
           <div className="flex flex-wrap items-center gap-3 px-3">
-            <p>{t('No reports match.')}</p>
+            <p>{place ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
             <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
           </div>
         )}

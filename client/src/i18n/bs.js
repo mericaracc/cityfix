@@ -97,6 +97,7 @@ export default {
   'Close popup': 'Zatvori prozor',
   '{tiles} {copyright} Data from {osm}': '{tiles} {copyright} Podaci: {osm}',
   'Invalid photo action': 'Nepoznata radnja za fotografiju',
+  'No reports in {place} yet.': 'U naselju {place} još nema prijava.',
   'Toggle attribution': 'Prikaži ili sakrij izvore podataka',
 
   // Report form

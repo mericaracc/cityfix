@@ -67,10 +67,10 @@ test('seed preserves demo counts and shifts the entire timeline with each report
   }
 });
 
-test('all ten neighborhoods have a distinct center and nearby pins resolve to it', () => {
-  const names = new Set(seeded.reports.map(report => report.neighborhood));
-  assert.equal(neighborhoods.length, 10);
-  assert.deepEqual(new Set(neighborhoods.map(center => center.name)), names);
+test('every neighborhood has a distinct center and nearby pins resolve to it', () => {
+  const names = new Set(neighborhoods.map(center => center.name));
+  assert.equal(names.size, neighborhoods.length);
+  for (const report of seeded.reports) assert.ok(names.has(report.neighborhood), report.neighborhood);
   for (const { name, lat, lng } of neighborhoods) {
     assert.equal(nearestNeighborhood(lat + 0.0001, lng - 0.0001), name);
   }
