@@ -131,7 +131,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 
 Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recent reports** reaches the text list. On the report form, **Neighborhood** places a pin without a mouse. Controls have visible focus, text labels and error announcements. Status labels accompany colors, and toggle buttons expose their pressed state. City status includes a screen-reader table for the category bars. Layouts adapt to smaller windows and zoom, and reduced-motion settings limit animation. Try the keyboard and 200% zoom exercise in the [demo script](docs/DEMO_SCRIPT.md).
 
-Measured results: Lighthouse accessibility **100/100** on every public page and **0 axe-core violations** (WCAG 2.2 AA) on 8 pages in English and Bosnian, including signed-in and admin screens. Method, fixes and how to repeat it: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+Measured results: Lighthouse accessibility **100/100** on every public page and **0 axe-core violations** (WCAG 2.2 AA) on 8 pages and 22 newer screens (slider, heatmap, photo review…) in English and Bosnian, including signed-in and admin screens. Re-measured after the last UI changes. Method, fixes and how to repeat it: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 ## Known limitations
 

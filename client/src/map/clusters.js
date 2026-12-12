@@ -14,7 +14,9 @@ function reportsToGeoJSON(reports) {
 export function addReportLayers(map) {
   map.addSource('reports', {
     type: 'geojson', data: reportsToGeoJSON([]),
-    cluster: true, clusterRadius: 42, clusterMaxZoom: 14,
+    // The home view opens at zoom 14.3. Clustering up to 15 merges pins that would
+    // overlap there, so every pin stays a separate touch target (WCAG 2.5.8).
+    cluster: true, clusterRadius: 42, clusterMaxZoom: 15,
   })
   // Density needs each report at its own location, even at city-wide zoom.
   map.addSource('report-density', { type: 'geojson', data: reportsToGeoJSON([]), cluster: false })

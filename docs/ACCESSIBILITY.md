@@ -1,16 +1,19 @@
 # Accessibility audit — CityFix
 
 Measured on 12 December 2026 on the development build (`npm run dev`), Chrome, desktop 1400 px.
+Re-measured the same day after phase 13 (photo review, progress steps, before/after slider,
+heatmap, search and filters, place search), with the same tool versions. Results below are the re-measurement.
 Standard: WCAG 2.2 level AA.
 
 ## Results
 
 | Check | Tool | Pages | Result |
 |---|---|---|---|
-| Lighthouse accessibility score | Lighthouse 13.8 | Home, Track form, Track result, City status, Sign in, Register, Admin sign in | **100 / 100** on every page, 0 failed audits |
+| Lighthouse accessibility score | Lighthouse 13.8 | Home (mobile and desktop), Track form, Track result, City status, Sign in, Register, Admin sign in | **100 / 100** on every page, 0 failed audits |
 | Automated WCAG 2.0/2.1/2.2 A + AA and best-practice rules | axe-core (the engine inside Lighthouse) | 8 pages × English and Bosnian, signed in as a resident | **0 violations** |
 | Same rules, states a page load does not show | axe-core | Notification panel open, report form after an empty submit, admin queue, admin status panel open | **0 violations** |
-| Visible keyboard focus | Script: focus every focusable element, check outline or ring | 7 pages, 204 elements | **204 / 204** have a visible focus indicator |
+| Same rules, phase 13 screens | axe-core 4 | Home with heatmap, home search with no results, home and track page at 390 px, before/after slider, Your impact card, pending photo seen by its author, admin photo review and its remove step — English and Bosnian | **0 violations** on 22 screens |
+| Visible keyboard focus | Script: focus every focusable element, check outline or ring | 7 pages, 204 elements (first audit); Home, Track result, City status, Sign in again after phase 13, 151 elements | **204 / 204** and **151 / 151** have a visible focus indicator |
 | Reflow at 320 px (= 400 % zoom, WCAG 1.4.10) | Page in a 320 px frame | 7 pages | No horizontal page scrolling. The City status table scrolls inside its own box (allowed for data tables) |
 | Keyboard: notification panel | Manual | Navbar | Opens from the bell, Esc closes it, focus returns to the bell |
 | Form errors | Manual + accessibility tree | Report form | Focus moves to the first problem; every error is linked to its field with `aria-describedby` and announced with `role="alert"` |
@@ -23,6 +26,12 @@ Standard: WCAG 2.2 level AA.
 2. **Category error** on the report form was shown but not linked to the category
    buttons, so a screen reader did not read it with them. The fieldset now points to the
    error with `aria-describedby`.
+
+3. **Map view buttons covered a pin** (found in the re-measurement). On a phone-sized
+   screen the "Pins | Heatmap" switch sat on top of the map and hid most of one pin, so
+   the pin was too small to tap (WCAG 2.5.8 Target Size, Lighthouse 97 on mobile). The
+   switch now sits in a bar above the map, and pins cluster up to zoom 15 so two pins
+   never overlap at the opening view. Lighthouse is back to 100 on mobile and desktop.
 
 ## What automated tools cannot prove
 
