@@ -29,7 +29,7 @@ function MapViewControl({ heatmap, setHeatmap }) {
   )
 }
 
-function HomeReports({ map, reports, category, selected, focused }) {
+function HomeReports({ map, reports, category, selected, focused, place }) {
   const t = useT()
   const [heatmap, setHeatmap] = useState(false)
   const [popup] = useState(createPopup)
@@ -63,24 +63,28 @@ function HomeReports({ map, reports, category, selected, focused }) {
   }, [map, popup, category])
 
   // A search or status filter can leave every match outside the opening view,
-  // so the map looks empty. Fit the matches instead; go home when filters clear.
+  // so the map looks empty. Go to a typed place, else fit the matches; go home when filters clear.
   // The id list (not the reports) is the dependency: new support counts must not move the camera.
   const ids = reports.map((report) => report.id).join()
   useEffect(() => {
-    const matches = currentReports.current
-    if (!focused) {
-      moveMap(map, { ...homeView, duration: 650 })
-      return
-    }
-    if (!matches.length) return
-    const bounds = new LngLatBounds()
-    for (const report of matches) bounds.extend([report.lng, report.lat])
-    popup.remove()
-    map.fitBounds(bounds, {
-      padding: 80, maxZoom: 15.5, pitch: homeView.pitch, bearing: homeView.bearing,
-      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
-    })
-  }, [map, popup, focused, ids])
+    // Wait until typing pauses, so the camera does not jump to a new spot after every letter.
+    const timer = setTimeout(() => {
+      const matches = currentReports.current
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
+      const angle = { pitch: homeView.pitch, bearing: homeView.bearing, duration: motion }
+      popup.remove()
+      if (!focused) {
+        map.easeTo({ ...homeView, duration: motion })
+      } else if (place) {
+        map.easeTo({ center: [place.lng, place.lat], zoom: 15, ...angle })
+      } else if (matches.length) {
+        const bounds = new LngLatBounds()
+        for (const report of matches) bounds.extend([report.lng, report.lat])
+        map.fitBounds(bounds, { padding: 80, maxZoom: 15.5, ...angle })
+      }
+    }, focused ? 500 : 0)
+    return () => clearTimeout(timer)
+  }, [map, popup, focused, ids, place])
 
   useEffect(() => {
     // Only a new selection should move the camera, even when support counts change.

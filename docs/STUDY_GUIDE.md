@@ -520,5 +520,5 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/map/clusters.js](../client/src/map/clusters.js) · `addReportLayers, syncReports, showHeatmap`
 
 115. **How does the search find "ćevabdžinica" when someone types "cevabdzinica"?**  
-   Both texts are lowercased and normalised with `normalize('NFD')`, which splits a letter like ć into c plus an accent mark; the marks are then removed (đ, which has no separate mark, becomes dj). The same filtered list feeds the list and the map, and the map zooms to the matches so they are never off-screen.  
-   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `searchText` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `HomeReports`
+   Both texts are lowercased and normalised with `normalize('NFD')`, which splits a letter like ć into c plus an accent mark; the marks are then removed (đ, which has no separate mark, becomes dj). The same filtered list feeds the list and the map. If the text is a place name (35 Sarajevo neighbourhoods with OpenStreetMap positions), the map goes there even without reports; otherwise it zooms to the matches. It waits half a second after the last key so it does not jump while someone types.  
+   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `searchText, place` • [client/src/neighborhoods.js](../client/src/neighborhoods.js) · `neighborhoods` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `HomeReports`

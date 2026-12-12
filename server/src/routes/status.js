@@ -17,11 +17,12 @@ export function statusRoutes(dbFile, sessions) {
         return report.status === 'fixed' && fixedAt >= now - 30 * dayMs && fixedAt <= now;
       }).length;
 
-      // Start with the city lists so even empty groups appear in the same order.
-      const byNeighborhood = neighborhoods.map(({ name }) => {
-        const local = reports.filter(report => report.neighborhood === name);
-        return { name, ...statusCounts(local), avgDaysToFix: avgDaysToFix(local) };
-      });
+      // Keep the city list order. Only neighborhoods with reports are listed:
+      // the search list has 35 places, and rows of zeros would hide the real ones.
+      const byNeighborhood = neighborhoods
+        .map(({ name }) => ({ name, local: reports.filter(report => report.neighborhood === name) }))
+        .filter(({ local }) => local.length > 0)
+        .map(({ name, local }) => ({ name, ...statusCounts(local), avgDaysToFix: avgDaysToFix(local) }));
       const byCategory = categories.map(category => {
         const group = reports.filter(report => report.category === category);
         return { category, ...statusCounts(group) };
