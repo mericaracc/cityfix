@@ -466,3 +466,17 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 103. **How do tabs stay in sync without polling for session changes?**  
    After sign-in or sign-out, the tab sends just `'changed'` over `BroadcastChannel('cityfix-auth')`. Other tabs call `getMe()` with the shared session cookie to find out who is signed in. Each tab also checks when `visibilitychange` tells it that it’s visible again. This works even without `BroadcastChannel` and catches changes such as a server restart while the tab was hidden.  
    [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `changeUser, refresh, onVisibilityChange` • [client/src/api.js](../client/src/api.js) · `getMe`
+
+## Mobile header and display settings
+
+104. **Why did we compact the mobile header, and how can we measure the difference?**  
+   At 390 px wide, the old header took four rows and about 180 px of height, pushing the map halfway down the screen. Below 640 px, the controls share the first row and the four navigation links use the second. “Report” already opens the report form, so we can hide the big duplicate button. “Sign out” moves to the account or admin page. To repeat the measurement, set the browser viewport to 390 px, count the rows and read `document.querySelector('header').getBoundingClientRect().height` in the console. Check English and Bosnian, signed in and signed out.  
+   [client/src/components/NavBar.jsx](../client/src/components/NavBar.jsx) · `NavBar` • [client/src/components/SignOutButton.jsx](../client/src/components/SignOutButton.jsx) · `SignOutButton`
+
+105. **How does changing one font size make the whole interface larger?**  
+   One `rem` equals the font size of the root `<html>` element. The Aa panel switches between `text-scale-1`, `text-scale-2` and `text-scale-3`, which set that size to 100%, 112.5% and 125% of the browser default. With a 16 px default, a `1rem` title becomes 16, 18 or 20 px. Tailwind also uses `rem` for spacing, so buttons gain room as their text grows.  
+   [client/src/components/DisplaySettings.jsx](../client/src/components/DisplaySettings.jsx) · `DisplaySettings` • [client/src/index.css](../client/src/index.css) · `text-scale-1, text-scale-2, text-scale-3`
+
+106. **How does high contrast work, and why apply it before the first paint?**  
+   Tailwind reads the colors for muted text, borders and panels from CSS variables on `:root`. The `high-contrast` class on `<html>` changes those values, makes glass panels solid with light borders and thickens the focus ring. Map labels keep their own colors. A short script in `index.html` reads `cityfix-display` from local storage before the browser draws the page. With no saved contrast choice, it checks `prefers-contrast: more`. Applying both settings this early avoids a flash of the wrong colors and a jump in text size while React loads.  
+   [client/tailwind.config.js](../client/tailwind.config.js) · `colors` • [client/src/index.css](../client/src/index.css) · `html.high-contrast` • [client/index.html](../client/index.html)

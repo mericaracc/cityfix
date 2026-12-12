@@ -4,6 +4,7 @@ import { getSummary } from '../api'
 import { categories } from '../categories'
 import { statuses } from '../components/StatusChip'
 import ReportQueue from '../components/admin/ReportQueue'
+import SignOutButton from '../components/SignOutButton'
 
 function SummaryCard({ title, counts, labels }) {
   const t = useT()
@@ -47,7 +48,10 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-5">
-      <h1 className="page-title mb-5">{t('Admin dashboard')}</h1>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">{t('Admin dashboard')}</h1>
+        <SignOutButton mobile />
+      </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
       {!summary && !error && <p role="status">{t('Loading summary…')}</p>}
       {summary && (
