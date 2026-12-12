@@ -9,7 +9,10 @@ export function reportLocationError(category, lat, lng) {
   return null;
 }
 
-export function reportError(title, description, category, lat, lng) {
+export function reportError(title, description, category, lat, lng, requestId) {
+  if (requestId !== undefined && (typeof requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(requestId))) {
+    return 'Invalid request';
+  }
   if (title.length < 5 || title.length > 80) {
     return 'Title must be between 5 and 80 characters';
   }

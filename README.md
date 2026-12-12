@@ -97,7 +97,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | POST | `/api/auth/logout` | Public | 204, clears the cookie and ends the session if present |
 | GET | `/api/auth/me` | Public | 200 `{user}` or `{user:null}` |
 | GET | `/api/reports` | Public | Optional `?category=roads` → 200 `{reports, stats}`, newest first. The API filter also applies to stats. |
-| POST | `/api/reports` | Resident | `title, description, category, lat, lng` and optional file `photo` → 201 `{report}` with code |
+| POST | `/api/reports` | Resident | `title, description, category, lat, lng`, optional `photo` file and optional `requestId` (8–64 ASCII letters, digits or hyphens) → 201 `{report}` with code. Same resident retrying with the same `requestId` → 200 `{report, duplicate:true}` |
 | GET | `/api/reports/nearby` | Public | Requires `lat`, `lng` and `category` query parameters → 200 `{reports}` within 150 m, same category, open or in progress |
 | GET | `/api/reports/mine` | Resident | 200 `{reports}` by this resident, newest first |
 | GET | `/api/reports/:code` | Public | 200 `{report}` including history, case-insensitive lookup |
@@ -135,10 +135,7 @@ Measured results: Lighthouse accessibility **100/100** on every public page and 
 ## Known limitations
 
 - A single JSON file is read and rewritten for changes. The write queue coordinates one Node process only. Use a single server for the demo.
-- A restart ends all in-memory sessions and resets login counters and the hourly report quota.
-- Tabs in the same browser profile share the cookie. Switching accounts in one tab can leave another showing the previous user while requests use the new account. Use separate profiles or sign out and back in one tab.
-- A 401 response does not automatically sign the client out. Reload to check the session again.
-- Retrying a report submission after a lost response can create a duplicate. Check **My reports** first.
+- A restart ends all in-memory sessions and resets login counters.
 - Removing EXIF also removes the camera's orientation tag. Browsers show the stored pixels as they are, so some phone photos may appear sideways or upside down.
 - The map needs WebGL and network access to OpenFreeMap. The Inter web font also loads online. With the local server running, the report list and neighborhood selector still work if the map is unavailable.
 

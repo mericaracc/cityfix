@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { notifyStatusChange } from './notifications.js';
@@ -49,16 +49,38 @@ function trackingCode() {
   return code;
 }
 
-export function addReport(file, report) {
+export function addReport(file, fields) {
   return enqueue(async () => {
     const data = await readJson(file);
+    const own = data.reports.filter(item => item.authorId === fields.authorId);
+    // A retry can recover its tracking code even when the quota is full.
+    if (fields.requestId !== undefined) {
+      const existing = own.find(item => item.requestId === fields.requestId);
+      if (existing) return { report: existing, duplicate: true };
+    }
+
+    // Count and insert in one queued write so only one request can take the last slot.
+    const now = Date.now();
+    const cutoff = now - 60 * 60 * 1000;
+    if (own.filter(item => Date.parse(item.createdAt) > cutoff).length >= 10) {
+      return { limited: true };
+    }
+
     // Check for collisions against the latest saved reports inside the queue.
     let code = trackingCode();
     while (data.reports.some(item => item.code === code)) code = trackingCode();
-    const created = { ...report, code };
-    data.reports.unshift(created);
+    const createdAt = new Date(now).toISOString();
+    const report = {
+      ...fields, id: randomUUID(), code, createdAt,
+      status: 'open',
+      afterPhoto: null,
+      supporterIds: [],
+      stillBrokenIds: [],
+      history: [{ status: 'open', at: createdAt, note: 'Report received' }],
+    };
+    data.reports.unshift(report);
     await save(file, data);
-    return created;
+    return { report };
   });
 }
 

@@ -52,7 +52,8 @@ export function withPhoto(uploadsDir, field, saveReport) {
       result = await saveReport(req, photo);
       return result;
     } finally {
-      if (!result?.report && uploadPath) await rm(uploadPath, { force: true });
+      // A duplicate returns the original report, which already has its own photo.
+      if (uploadPath && (!result?.report || result.duplicate)) await rm(uploadPath, { force: true });
     }
   }
 
