@@ -5,12 +5,20 @@ import BaseMap, { homeView, moveMap } from '../map/BaseMap'
 import { addReportLayers, showHeatmap, syncMarkers, syncReports } from '../map/clusters'
 import { addReportPin, createPopup, openReport } from '../map/pins'
 
+// Sits in a bar above the map, not on it: a button on the map can cover a pin,
+// and two touch targets on top of each other break WCAG 2.5.8 on small screens.
 function MapViewControl({ heatmap, setHeatmap }) {
   const t = useT()
-  const button = 'min-h-10 flex-auto rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night'
+  const button = 'min-h-9 rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night'
 
   return (
-    <div className="glass absolute right-[10px] top-[10px] max-w-[calc(100%-5rem)] p-1 [overflow-wrap:anywhere]">
+    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-b border-edge bg-panel px-2 py-1.5">
+      {heatmap && (
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <div aria-hidden="true" className="h-1.5 w-16 rounded-full bg-gradient-to-r from-cyan via-lime to-coral" />
+          {t('Fewer → More reports')}
+        </div>
+      )}
       <div role="group" aria-label={t('Map view')} className="flex gap-1">
         <button type="button" className={button} aria-pressed={!heatmap} onClick={() => setHeatmap(false)}>
           {t('Pins')}
@@ -19,19 +27,12 @@ function MapViewControl({ heatmap, setHeatmap }) {
           {t('Heatmap')}
         </button>
       </div>
-      {heatmap && (
-        <div className="px-2 pb-1 pt-2 text-center text-xs font-semibold">
-          <div className="mb-1 h-1.5 rounded-full bg-gradient-to-r from-cyan via-lime to-coral" />
-          {t('Fewer → More reports')}
-        </div>
-      )}
     </div>
   )
 }
 
-function HomeReports({ map, reports, category, selected, focused, place }) {
+function HomeReports({ map, reports, category, selected, focused, place, heatmap }) {
   const t = useT()
-  const [heatmap, setHeatmap] = useState(false)
   const [popup] = useState(createPopup)
   const currentReports = useRef(reports)
 
@@ -76,7 +77,7 @@ function HomeReports({ map, reports, category, selected, focused, place }) {
       if (!focused) {
         map.easeTo({ ...homeView, duration: motion })
       } else if (place) {
-        map.easeTo({ center: [place.lng, place.lat], zoom: 15, ...angle })
+        map.easeTo({ center: [place.lng, place.lat], zoom: 15.5, ...angle })
       } else if (matches.length) {
         const bounds = new LngLatBounds()
         for (const report of matches) bounds.extend([report.lng, report.lat])
@@ -109,7 +110,6 @@ function HomeReports({ map, reports, category, selected, focused, place }) {
 
   return (
     <>
-      <MapViewControl heatmap={heatmap} setHeatmap={setHeatmap} />
       <button type="button" className="map-reset" onClick={reset} aria-label={t('Recenter on Sarajevo')} title={t('Recenter on Sarajevo')}>
         <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
@@ -123,10 +123,16 @@ function HomeReports({ map, reports, category, selected, focused, place }) {
 
 export default function CityMap(props) {
   const t = useT()
+  const [heatmap, setHeatmap] = useState(false)
   return (
-    <BaseMap view={homeView} fallback={t('Map unavailable — use the list.')}>
-      {(map) => <HomeReports map={map} {...props} />}
-    </BaseMap>
+    <div className="flex h-full flex-col">
+      <MapViewControl heatmap={heatmap} setHeatmap={setHeatmap} />
+      <div className="relative min-h-0 flex-1">
+        <BaseMap view={homeView} fallback={t('Map unavailable — use the list.')}>
+          {(map) => <HomeReports map={map} heatmap={heatmap} {...props} />}
+        </BaseMap>
+      </div>
+    </div>
   )
 }
 
