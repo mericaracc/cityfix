@@ -21,11 +21,16 @@ function LanguageSwitch() {
   const style = 'rounded-lg px-2 py-2 font-semibold text-muted hover:text-white aria-pressed:text-coral aria-pressed:underline underline-offset-4'
   return (
     <div className="flex items-center" role="group" aria-label={t('Language')}>
-      <button type="button" lang="en" aria-label="English" className={style}
-        aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button>
+      {/* The spoken name starts with the visible "EN", so voice control users can say it. */}
+      <button type="button" lang="en" className={style}
+        aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
+        EN<span className="sr-only"> (English)</span>
+      </button>
       <span className="text-muted" aria-hidden="true">|</span>
-      <button type="button" lang="bs" aria-label="Bosanski" className={style}
-        aria-pressed={language === 'bs'} onClick={() => setLanguage('bs')}>BS</button>
+      <button type="button" lang="bs" className={style}
+        aria-pressed={language === 'bs'} onClick={() => setLanguage('bs')}>
+        BS<span className="sr-only"> (Bosanski)</span>
+      </button>
     </div>
   )
 }

@@ -728,9 +728,15 @@ test('simultaneous requests for the same status append only one history entry', 
   assert.equal(reports[0].history.length, history.length + 1);
 });
 
-const jpeg = Buffer.from([0xff, 0xd8, 0xff]);
-const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const webp = Buffer.from('RIFF1234WEBP');
+// Tiny black squares. Each serves as the expected file after cleanup.
+const jpeg = Buffer.from(
+  '/9j/4AAQSkZJRgABAgAAAQABAAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJ' +
+  'CQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAACAEBAAAAAAAAAAAAAAAAAAAAABABAAAAAAAA' +
+  'AAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAgACAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AJ/AB//Z', 'base64');
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAACXBIWXMAAAABAAAAAQBPJcTW' +
+  'AAAAD0lEQVR4nGNkwAFYhpYEAAyAAB70sjDxAAAAAElFTkSuQmCC', 'base64');
+const webp = Buffer.from('UklGRhoAAABXRUJQVlA4TA4AAAAvB8ABAAcQEf0PRET/Aw==', 'base64');
 const photoError = { error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
 
 function reportForm(session, changes = {}) {
@@ -739,15 +745,30 @@ function reportForm(session, changes = {}) {
 }
 
 function repairForm(session, code, changes = {}) {
+  const withExif = Buffer.concat([webp, Buffer.from('EXIF\x0e\0\0\0Exif\0\0GPS Sara')]);
+  withExif.writeUInt32LE(withExif.length - 8, 4);
   return request(app).patch('/api/admin/reports/' + code).set('Cookie', session)
     .field({ status: 'fixed', note: 'Repaired', ...changes })
-    .attach('afterPhoto', webp, 'repair.webp').expect(checkResponse);
+    .attach('afterPhoto', withExif, 'repair.webp').expect(checkResponse);
 }
+
+test('a public JPEG contains no EXIF location or owner from the upload', async () => {
+  const session = cookie(await login(resident));
+  const app1 = Buffer.from('\xff\xe1\x00\x10Exif\0\0GPS Sara', 'latin1');
+  const original = Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)]);
+  const { body: { report } } = await reportForm(session).attach('photo', original, 'phone.jpg').expect(201);
+  const image = await request(app).get(report.photo).expect(200).expect('Content-Type', 'image/jpeg');
+  assert.doesNotMatch(image.body.toString('latin1'), /Exif|GPS|Sara/);
+  assert.deepEqual(image.body, jpeg);
+});
 
 test('multipart reports use numeric coordinates and serve a UUID photo named by its bytes', async () => {
   const session = cookie(await login(resident));
+  // Insert a text chunk with its checksum just before IEND.
+  const text = Buffer.from('\0\0\0\x0etEXtOwner\0GPS Sara\x05\xe8\x38\x72', 'latin1');
+  const original = Buffer.concat([png.subarray(0, -12), text, png.subarray(-12)]);
   // The browser says JPEG, but the actual bytes are PNG.
-  const { body: { report } } = await reportForm(session).attach('photo', png, 'original.jpg').expect(201);
+  const { body: { report } } = await reportForm(session).attach('photo', original, 'original.jpg').expect(201);
   assert.equal(report.lat, problem.lat);
   assert.equal(report.lng, problem.lng);
   assert.equal(report.afterPhoto, null);
@@ -775,10 +796,11 @@ test('multipart requests can omit both photos', async () => {
   assert.deepEqual(await readdir(uploadsDir), []);
 });
 
-test('incorrect or incomplete image signatures leave no files or reports', async () => {
+test('incorrect signatures and truncated images leave no files or reports', async () => {
   const session = cookie(await login(resident));
   for (const bytes of [Buffer.from('GIF89a'), jpeg.subarray(0, 2), png.subarray(0, 7),
-    Buffer.from('RIFF1234WAVE'), Buffer.from('FAKE1234WEBP')]) {
+    Buffer.from('RIFF1234WAVE'), Buffer.from('FAKE1234WEBP'),
+    jpeg.subarray(0, -2), png.subarray(0, -1), webp.subarray(0, -1)]) {
     await reportForm(session).attach('photo', bytes, 'photo.jpg').expect(400, photoError);
   }
   assert.deepEqual(await readdir(uploadsDir), []);
@@ -795,11 +817,13 @@ test('Multer rejects unexpected fields and extra photos without keeping the firs
 
 test('3 MB JPEG is accepted, one byte more is rejected and cleaned up', async () => {
   const session = cookie(await login(resident));
-  const bytes = Buffer.alloc(3 * 1024 * 1024 + 1);
-  jpeg.copy(bytes);
-  await reportForm(session).attach('photo', bytes, 'large.jpg').expect(400, photoError);
+  // JPEG allows extra FF fill bytes before a marker.
+  const padding = Buffer.alloc(3 * 1024 * 1024 - jpeg.length, 0xff);
+  const limit = Buffer.concat([jpeg.subarray(0, 2), padding, jpeg.subarray(2)]);
+  const oversized = Buffer.concat([limit.subarray(0, 2), Buffer.from([0xff]), limit.subarray(2)]);
+  await reportForm(session).attach('photo', oversized, 'large.jpg').expect(400, photoError);
   assert.deepEqual(await readdir(uploadsDir), []);
-  const res = await reportForm(session).attach('photo', bytes.subarray(0, -1), 'limit.jpg').expect(201);
+  const res = await reportForm(session).attach('photo', limit, 'limit.jpg').expect(201);
   assert.match(res.body.report.photo, /\.jpg$/);
 });
 
@@ -836,7 +860,8 @@ test('marking fixed saves the after photo and reopening preserves both photos', 
   assert.match(afterPhoto, /^\/uploads\/[a-f0-9-]{36}\.webp$/);
   assert.equal(fixed.body.report.photo, report.photo);
   assert.equal((await readJson(dbFile)).reports[0].afterPhoto, afterPhoto);
-  await request(app).get(afterPhoto).expect(200).expect('Content-Type', 'image/webp');
+  const image = await request(app).get(afterPhoto).expect(200).expect('Content-Type', 'image/webp');
+  assert.deepEqual(image.body, webp);
   await patchReport(staff, report.code, { status: 'open', note: 'Reopened' }).expect(200);
   const tracking = await get('/reports/' + report.code).expect(200);
   assert.equal(tracking.body.report.photo, report.photo);

@@ -1,21 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { open, rename, rm } from 'node:fs/promises';
+import { mkdirSync } from 'node:fs';
+import { rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
+import { stripMetadata } from './stripMetadata.js';
 
 export const defaultUploadsDir = fileURLToPath(new URL('../uploads/', import.meta.url));
 const invalidPhoto = { status: 400, error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
 
 // Only the first 12 bytes are needed. Browser names and MIME types can be wrong.
-async function imageExtension(path) {
-  const file = await open(path, 'r');
-  const header = Buffer.alloc(12);
-  try {
-    await file.read(header);
-  } finally {
-    await file.close();
-  }
+function imageExtension(header) {
   if (header.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))) return '.jpg';
   if (header.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return '.png';
   if (header.toString('latin1', 0, 4) === 'RIFF' && header.toString('latin1', 8, 12) === 'WEBP') {
@@ -27,40 +22,37 @@ async function imageExtension(path) {
 // Both routes return a status and a report or error. Clean up before sending
 // the response so even a failed database write cannot leave an unused photo.
 export function withPhoto(uploadsDir, field, saveReport) {
-  const storage = multer.diskStorage({
-    destination: uploadsDir,
-    filename(req, file, done) {
-      // Express ignores dotfiles. Keep the upload hidden until we check it.
-      const name = '.' + randomUUID();
-      req.uploadPath = join(uploadsDir, name);
-      done(null, name);
-    },
-  });
+  mkdirSync(uploadsDir, { recursive: true });
+  // Keep the bounded original in memory. Only cleaned bytes reach disk.
+  const storage = multer.memoryStorage();
   const receive = multer({ storage, limits: { fileSize: 3 * 1024 * 1024, files: 1 } }).single(field);
 
   async function save(req, uploadError) {
     let result;
+    let uploadPath;
     try {
-      if (uploadError) {
-        if (uploadError.syscall) throw uploadError; // Disk errors are server errors.
-        return invalidPhoto;
-      }
+      if (uploadError) return invalidPhoto;
       // Multer skips JSON requests. A multipart form can also omit the photo.
       let photo = null;
       if (req.file) {
-        const extension = await imageExtension(req.file.path);
+        const extension = imageExtension(req.file.buffer);
         if (!extension) return invalidPhoto;
-        const name = req.file.filename.slice(1) + extension;
+        const clean = stripMetadata(req.file.buffer, extension);
+        if (!clean) return invalidPhoto;
+
+        // Express ignores dotfiles. Publish the photo only once the write finishes.
+        const name = randomUUID() + extension;
+        uploadPath = join(uploadsDir, '.' + name);
+        await writeFile(uploadPath, clean);
         const path = join(uploadsDir, name);
-        await rename(req.file.path, path);
-        req.uploadPath = path;
+        await rename(uploadPath, path);
+        uploadPath = path;
         photo = '/uploads/' + name;
       }
       result = await saveReport(req, photo);
       return result;
     } finally {
-      // Multer may already have removed a partial file on a size error.
-      if (!result?.report && req.uploadPath) await rm(req.uploadPath, { force: true });
+      if (!result?.report && uploadPath) await rm(uploadPath, { force: true });
     }
   }
 
