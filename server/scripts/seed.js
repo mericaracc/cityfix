@@ -30,6 +30,10 @@ export async function seedDatabase(dbFile, uploadsDir = defaultUploadsDir, sourc
   const shift = date => new Date(Date.parse(date) + offset).toISOString();
 
   for (const user of users) {
+    // The staff password in seed.json is public (README). A real installation sets its own.
+    if (user.role === 'admin' && process.env.CITYFIX_ADMIN_PASSWORD) {
+      user.password = process.env.CITYFIX_ADMIN_PASSWORD;
+    }
     const { passwordHash, salt } = await hashPassword(user.password);
     delete user.password;
     user.passwordHash = passwordHash;
@@ -56,6 +60,7 @@ export async function seedDatabase(dbFile, uploadsDir = defaultUploadsDir, sourc
 
 // Tests import the same seeder with their own temporary database.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await import('dotenv/config');
   await seedDatabase(defaultDbFile);
   console.log('Seeded CityFix with 3 users and 16 reports.');
 }

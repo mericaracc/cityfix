@@ -87,22 +87,26 @@ test('fixing and reopening update tracking history, repair dates and average rep
   const fixed = await patchReport(session, code.toLowerCase(), {
     status: 'fixed', note: '  Repaired  ', at: 'ignored', staff: admin.name,
   }).expect(200);
-  const history = [...original.history, { status: 'fixed', at, note: 'Repaired' }];
+  // Staff see who made each change; the public tracking page does not.
+  const by = { name: admin.name, role: 'admin' };
+  const history = [...original.history, { status: 'fixed', at, note: 'Repaired', by }];
   assert.equal(fixed.body.report.code, code);
   assert.equal(fixed.body.report.status, 'fixed');
   assert.deepEqual(fixed.body.report.history, history);
   assert.equal((await readJson(dbFile)).reports[0].fixedAt, at);
   const tracking = await get('/reports/' + code).expect(200);
   assert.equal(tracking.body.report.status, 'fixed');
-  assert.deepEqual(tracking.body.report.history, history);
+  assert.deepEqual(tracking.body.report.history, history.map(({ status, at, note }) => ({ status, at, note })));
   assert.equal((await get('/reports').expect(200)).body.stats.avgDaysToFix, 7);
 
   t.mock.timers.tick(1000);
   const note = 'Reopened for another look';
   const reopened = await patchReport(session, code, { status: 'open', note }).expect(200);
-  history.push({ status: 'open', at: new Date().toISOString(), note });
+  history.push({ status: 'open', at: new Date().toISOString(), note, by });
   assert.deepEqual(reopened.body.report.history, history);
-  assert.deepEqual((await readJson(dbFile)).reports[0], { ...original, history });
+  // The database keeps the staff id too, so a name change cannot hide who did it.
+  const stored = history.map(entry => entry.by ? { ...entry, by: { id: admin.id, ...by } } : entry);
+  assert.deepEqual((await readJson(dbFile)).reports[0], { ...original, history: stored });
   assert.equal((await get('/reports').expect(200)).body.stats.avgDaysToFix, 6);
 });
 

@@ -45,6 +45,8 @@ export function restartApp() {
 
 before(async () => {
   process.env.NODE_ENV = 'test';
+  // Tests sign in with the demo staff password from seed.json.
+  delete process.env.CITYFIX_ADMIN_PASSWORD;
   await seedDatabase(dbFile, uploadsDir);
   seeded = await readJson(dbFile);
 });

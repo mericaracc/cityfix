@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { notifyPhotoRemoval, notifyStatusChange } from './notifications.js';
+import { isNewAccount } from './auth.js';
 
 export const defaultDbFile = fileURLToPath(new URL('../data/db.json', import.meta.url));
 export const seedFile = fileURLToPath(new URL('../data/seed.json', import.meta.url));
@@ -88,7 +89,8 @@ export function addReport(file, fields) {
 function applyStatusChange(data, report, actor, { status, note, afterPhoto }) {
   const at = new Date().toISOString();
   report.status = status;
-  report.history.push({ status, at, note });
+  // Who made the change; only staff see it (publicReport).
+  report.history.push({ status, at, note, by: { id: actor.id, name: actor.name, role: actor.role } });
   report.stillBrokenIds = [];
   if (status === 'fixed') {
     report.fixedAt = at;
@@ -146,6 +148,8 @@ export function markStillBroken(file, code, actor) {
     // Older reports have no votes yet.
     report.stillBrokenIds ??= [];
     if (report.stillBrokenIds.includes(actor.id)) return { report };
+    // The author may always say their own problem is back; others need a settled account.
+    if (actor.id !== report.authorId && isNewAccount(actor)) return { tooNew: true };
     report.stillBrokenIds.push(actor.id);
     if (actor.id === report.authorId || report.stillBrokenIds.length >= 2) {
       applyStatusChange(data, report, actor, {
