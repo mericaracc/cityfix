@@ -766,8 +766,9 @@
           }
         }
       ],
-      "photo": null,
-      "afterPhoto": null
+      "photo": "/uploads/seed-handrail-before.jpg",
+      "photoStatus": "approved",
+      "afterPhoto": "/uploads/seed-handrail-after.jpg"
     },
     {
       "id": "r13",

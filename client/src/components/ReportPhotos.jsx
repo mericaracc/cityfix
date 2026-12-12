@@ -1,23 +1,42 @@
+import { useState } from 'react'
 import { useT } from '../i18n/LanguageProvider'
 
-function ReportPhoto({ src, title, caption, pending }) {
+function PhotoComparison({ photo, afterPhoto }) {
   const t = useT()
+  const [position, setPosition] = useState(50)
+  const divider = { left: `${position}%` }
+  // The after photo occupies the part to the right of the handle.
+  const afterPercent = 100 - position
+
   return (
     <figure>
-      {caption && <figcaption className="mb-1.5 text-sm font-semibold">{caption}</figcaption>}
-      <img
-        src={src}
-        alt={t('Photo of: {title}', { title })}
-        loading="lazy"
-        width="640"
-        height="480"
-        className="aspect-[4/3] w-full rounded-xl border border-edge bg-night object-contain"
-      />
-      {pending && (
-        <p className="mt-1.5 text-sm text-muted">
-          {t('Waiting for review — only you and the city staff can see this photo.')}
-        </p>
-      )}
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-edge bg-night">
+        <img src={photo} alt={t('Before')} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={afterPhoto} alt={t('After')} className="absolute inset-0 h-full w-full object-cover"
+          style={{ clipPath: `inset(0 0 0 ${position}%)` }} />
+        <input
+          type="range" min="0" max="100" value={position}
+          onChange={event => setPosition(event.target.valueAsNumber)}
+          aria-label={t('Compare before and after photos')}
+          aria-valuetext={t('{n} % after', { n: afterPercent })}
+          className="peer absolute inset-0 z-10 h-full w-full cursor-ew-resize touch-pan-y opacity-0"
+        />
+        <span aria-hidden="true" style={divider}
+          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_4px_#000]" />
+        <span aria-hidden="true" style={divider}
+          className="absolute top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full
+            border-2 border-white bg-night text-xl font-bold text-white peer-focus-visible:outline peer-focus-visible:outline-4 peer-focus-visible:outline-coral">
+          ↔
+        </span>
+        <div aria-hidden="true" className="absolute inset-x-2 top-2 flex justify-between text-sm font-semibold text-white">
+          <span className="rounded-lg bg-night px-2 py-1">{t('Before')}</span>
+          <span className="rounded-lg bg-night px-2 py-1">{t('After')}</span>
+        </div>
+      </div>
+      <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 text-sm">
+        <a className="text-link py-2" href={photo} target="_blank" rel="noopener noreferrer">{t('Open before photo')}</a>
+        <a className="text-link py-2" href={afterPhoto} target="_blank" rel="noopener noreferrer">{t('Open after photo')}</a>
+      </figcaption>
     </figure>
   )
 }
@@ -30,12 +49,27 @@ export default function ReportPhotos({ report }) {
   if (!photo && !afterPhoto) return null
 
   return (
-    <div className={photo && afterPhoto ? 'grid gap-3 sm:grid-cols-2' : ''}>
-      {photo && (
-        <ReportPhoto src={photo} title={title} caption={afterPhoto && t('Before')}
-          pending={report.isMine && report.photoStatus === 'pending'} />
+    <div>
+      {photo && afterPhoto ? (
+        <PhotoComparison photo={photo} afterPhoto={afterPhoto} />
+      ) : (
+        <figure>
+          {afterPhoto && <figcaption className="mb-1.5 text-sm font-semibold">{t('After')}</figcaption>}
+          <img
+            src={photo || afterPhoto}
+            alt={t('Photo of: {title}', { title })}
+            loading="lazy"
+            width="640"
+            height="480"
+            className="aspect-[4/3] w-full rounded-xl border border-edge bg-night object-contain"
+          />
+        </figure>
       )}
-      {afterPhoto && <ReportPhoto src={afterPhoto} title={title} caption={t('After')} />}
+      {photo && report.isMine && report.photoStatus === 'pending' && (
+        <p className="mt-1.5 text-sm text-muted">
+          {t('Waiting for review — only you and the city staff can see this photo.')}
+        </p>
+      )}
     </div>
   )
 }

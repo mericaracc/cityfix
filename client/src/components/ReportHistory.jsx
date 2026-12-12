@@ -1,5 +1,6 @@
 import { useLanguage } from '../i18n/LanguageProvider'
 import { historyNote } from '../i18n/history'
+import ReportProgress from './ReportProgress'
 import StatusChip from './StatusChip'
 
 export default function ReportHistory({ history }) {
@@ -7,6 +8,8 @@ export default function ReportHistory({ history }) {
   return (
     <section className="glass space-y-5 p-5">
       <h2 className="section-title">{t('Status history')}</h2>
+      <ReportProgress history={history} />
+      <h3 className="border-t border-edge pt-4 font-bold">{t('All updates')}</h3>
       <ol className="ml-1">
         {history.map(({ status, at, note }, index) => (
           <li key={index} className="relative border-l border-muted/50 pb-6 pl-5 last:border-transparent last:pb-0">

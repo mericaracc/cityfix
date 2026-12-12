@@ -45,7 +45,7 @@ export function restartApp() {
 
 before(async () => {
   process.env.NODE_ENV = 'test';
-  await seedDatabase(dbFile);
+  await seedDatabase(dbFile, uploadsDir);
   seeded = await readJson(dbFile);
 });
 

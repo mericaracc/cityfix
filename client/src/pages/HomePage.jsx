@@ -1,9 +1,10 @@
-import { useT } from '../i18n/LanguageProvider'
-import { lazy, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/LanguageProvider'
+import { lazy, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
 import useFetch from '../useFetch'
 import { categories } from '../categories'
+import { statuses } from '../statuses'
 import CategoryChip from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
 import StatsStrip from '../components/StatsStrip'
@@ -11,14 +12,24 @@ import MapSlot from '../map/MapSlot'
 
 // Load the map in its own file: the list and header appear before the map code arrives.
 const CityMap = lazy(() => import('../components/CityMap'))
+const statusFilters = { '': { label: 'All', text: 'text-light' }, ...statuses }
+
+function searchText(text) {
+  // Unlike č or ć, đ does not split into a letter and a mark.
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'dj')
+}
 
 export default function HomePage() {
-  const t = useT()
+  const { t, locale } = useLanguage()
   const { loading: checkingSession } = useAuth()
   const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports, [checkingSession])
   const [category, setCategory] = useState(null)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const [sort, setSort] = useState('newest')
   const [selected, setSelected] = useState(null)
   const mapSection = useRef(null)
+  const searchInput = useRef(null)
 
   // Keep support counts when category filters unmount and restore cards.
   function updateSupport(code, support) {
@@ -28,13 +39,33 @@ export default function HomePage() {
     }))
   }
 
-  // Both views use the same filtered list. The stats describe the whole city.
-  const reports = data?.reports ?? []
-  const visible = category ? reports.filter((report) => report.category === category) : reports
+  // Count each status before applying the status filter.
+  const query = searchText(search.trim())
+  const matches = useMemo(() => (data?.reports ?? []).filter((report) => {
+    if (category && report.category !== category) return false
+    return !query || [report.title, report.description, report.neighborhood]
+      .some((field) => searchText(field).includes(query))
+  }), [data, category, query])
+
+  // Keep the map's reports stable when selecting a card.
+  const visible = useMemo(() => {
+    const list = matches.filter((report) => !status || report.status === status)
+    // The API sends newest first, which also breaks ties on support.
+    if (sort === 'support') list.sort((a, b) => b.supporters - a.supporters)
+    return list
+  }, [matches, status, sort])
 
   function filterBy(key) {
     setCategory(category === key ? null : key)
     setSelected(null)
+  }
+
+  function clearFilters() {
+    setCategory(null)
+    setSearch('')
+    setStatus('')
+    setSelected(null)
+    searchInput.current.focus()
   }
 
   function showOnMap(report) {
@@ -61,25 +92,76 @@ export default function HomePage() {
           </div>
           {data && <StatsStrip stats={data.stats} />}
         </div>
-        <a href="#recent" className="skip-link">{t('Skip map to recent reports')}</a>
+        <a href="#report-search" className="skip-link">{t('Skip map to recent reports')}</a>
         <section className="map-region" aria-label={t('Sarajevo report map')} ref={mapSection}>
           <MapSlot message={t('Map unavailable — use the list.')}>
-            <CityMap reports={visible} category={category} selected={selected} />
+            <CityMap reports={visible} category={category} selected={selected}
+              focused={Boolean(search.trim() || status)} />
           </MapSlot>
         </section>
       </div>
       <section className="reports glass" aria-labelledby="recent">
+        <div className="space-y-3 px-3">
+          <label className="block space-y-1">
+            <span className="text-sm font-semibold">{t('Search reports')}</span>
+            <input
+              id="report-search"
+              ref={searchInput}
+              type="search"
+              className="form-input placeholder:text-muted"
+              placeholder={t('Street, neighbourhood or problem')}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value)
+                setSelected(null)
+              }}
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Filter by status')}>
+            {Object.entries(statusFilters).map(([key, item]) => {
+              const count = key ? matches.filter((report) => report.status === key).length : matches.length
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={'category-chip text-sm sm:px-1 ' + item.text}
+                  aria-pressed={status === key}
+                  onClick={() => {
+                    setStatus(key)
+                    setSelected(null)
+                  }}
+                >
+                  <span className="font-semibold text-white">{t(item.label)}</span>
+                  {data && <span className="tabular-nums text-white">({count.toLocaleString(locale)})</span>}
+                </button>
+              )
+            })}
+          </div>
+          <label className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold">{t('Sort by')}</span>
+            <select className="form-input flex-1 basis-44" value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="newest">{t('Newest first')}</option>
+              <option value="support">{t('Most supported')}</option>
+            </select>
+          </label>
+        </div>
         <h2 id="recent" tabIndex={-1} className="section-title px-3">
           {t('Recent reports')}
         </h2>
         {error && <p className="error-box m-3" role="alert">{t(error)}</p>}
         {loading && <p className="p-3" role="status">{t('Loading reports…')}</p>}
-        <p className={visible.length ? 'sr-only' : 'px-3'} role="status">
-          {data && !visible.length && t('No reports to show.')}
-          {visible.length === 1 && t('1 report shown')}
-          {visible.length > 1 && t('{count} reports shown', { count: visible.length })}
+        <p className="sr-only" role="status" aria-live="polite">
+          {data && (visible.length === 1
+            ? t('1 report shown')
+            : t('{count} reports shown', { count: visible.length.toLocaleString(locale) }))}
         </p>
-        <ul key={category} className="report-list">
+        {data && !visible.length && (
+          <div className="flex flex-wrap items-center gap-3 px-3">
+            <p>{t('No reports match.')}</p>
+            <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
+          </div>
+        )}
+        <ul key={[category, status, sort, query].join(':')} className="report-list">
           {visible.map((report) => (
             <ReportCard key={report.id} report={report} onShowMap={() => showOnMap(report)} onSupportChange={updateSupport} />
           ))}

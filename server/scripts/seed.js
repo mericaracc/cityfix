@@ -1,9 +1,28 @@
+import { copyFile, mkdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../src/auth.js';
 import { defaultDbFile, readJson, replaceDatabase, seedFile } from '../src/store.js';
+import { defaultUploadsDir } from '../src/uploads.js';
 
-export async function seedDatabase(dbFile) {
+const seedPhotosDir = fileURLToPath(new URL('../data/seed-photos/', import.meta.url));
+
+async function copySeedPhoto(url, sourceDir, uploadsDir) {
+  const name = basename(url);
+  const source = join(sourceDir, name.replace(/^seed-/, ''));
+  try {
+    await copyFile(source, join(uploadsDir, name));
+    return url;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    console.warn(`Missing demo photo ${source}. Seeding without it.`);
+    return null;
+  }
+}
+
+export async function seedDatabase(dbFile, uploadsDir = defaultUploadsDir, sourceDir = seedPhotosDir) {
   const { users, reports, notifications } = await readJson(seedFile);
+  await mkdir(uploadsDir, { recursive: true });
 
   // Keep the newest report an hour old without changing any repair durations.
   const newest = Math.max(...reports.map(report => Date.parse(report.createdAt)));
@@ -19,6 +38,12 @@ export async function seedDatabase(dbFile) {
   }
 
   for (const report of reports) {
+    if (report.photo) {
+      report.photo = await copySeedPhoto(report.photo, sourceDir, uploadsDir);
+      if (!report.photo) delete report.photoStatus;
+    }
+    if (report.afterPhoto) report.afterPhoto = await copySeedPhoto(report.afterPhoto, sourceDir, uploadsDir);
+
     report.createdAt = shift(report.createdAt);
     if (report.fixedAt) report.fixedAt = shift(report.fixedAt);
     for (const entry of report.history) entry.at = shift(entry.at);

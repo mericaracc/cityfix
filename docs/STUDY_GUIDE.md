@@ -504,3 +504,21 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 111. **Why is the sample data in two languages but new reports are not?**  
    The sample reports and updates have English and Bosnian versions so the demo works in both languages. Residents and staff write in their own language. CityFix keeps their reports and notes as written because automatic translation would need an external service.  
    [server/data/seed.json](../server/data/seed.json) • [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport` • [server/src/notifications.js](../server/src/notifications.js) · `publicNotification`
+
+## Demo interface (phase 13)
+
+112. **How does the tracking page know which progress step is current?**  
+   It reads the last history entry: its status (open, in progress or fixed) is the current step, and every step before it counts as reached. Each reached step shows the date of its latest history entry. If the last status is open but the history contains an earlier "fixed", the report was reopened, so a "Reopened on …" line keeps the timeline honest.  
+   [client/src/components/ReportProgress.jsx](../client/src/components/ReportProgress.jsx) · `ReportProgress` • [client/src/components/ReportHistory.jsx](../client/src/components/ReportHistory.jsx) · `ReportHistory`
+
+113. **Why is the before/after slider a normal range input?**  
+   A real `<input type="range">` already works with the mouse, touch and arrow keys, and screen readers announce it. It lies invisibly over the two photos; its value sets `clip-path` on the after photo. A custom drag handle would need all of that rebuilt by hand.  
+   [client/src/components/ReportPhotos.jsx](../client/src/components/ReportPhotos.jsx) · `ReportPhotos`
+
+114. **Why does the heatmap use a second map source?**  
+   The pin source is clustered: nearby reports are merged into one bubble. A heatmap needs every single report to measure density, so it gets its own non-clustered source with the same filtered reports. Reports with more support weigh a little more.  
+   [client/src/map/clusters.js](../client/src/map/clusters.js) · `addReportLayers, syncReports, showHeatmap`
+
+115. **How does the search find "ćevabdžinica" when someone types "cevabdzinica"?**  
+   Both texts are lowercased and normalised with `normalize('NFD')`, which splits a letter like ć into c plus an accent mark; the marks are then removed (đ, which has no separate mark, becomes dj). The same filtered list feeds the list and the map, and the map zooms to the matches so they are never off-screen.  
+   [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `searchText` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `HomeReports`
