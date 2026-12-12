@@ -12,7 +12,7 @@ export function notificationRoutes(dbFile, sessions) {
       const { notifications = [] } = await readJson(dbFile);
       const own = notifications.filter(item => item.userId === req.user.id);
       res.json({
-        notifications: own.sort(newestFirst).slice(0, 20).map(publicNotification),
+        notifications: own.sort(newestFirst).slice(0, 20).map(item => publicNotification(item, req.language)),
         unread: own.filter(item => !item.read).length,
       });
     } catch (error) {

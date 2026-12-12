@@ -1,12 +1,24 @@
 const unavailable = 'CityFix is unavailable. Please try again later.'
 
+function requestLanguage() {
+  try {
+    const saved = localStorage.getItem('cityfix.language')
+    if (saved === 'bs' || saved === 'en') return saved
+  } catch {
+    // The language switch still works when storage is blocked.
+  }
+  return document.documentElement.lang === 'bs' ? 'bs' : 'en'
+}
+
 async function request(path, body, method = body ? 'POST' : 'GET') {
   // The browser adds the multipart boundary when it sends FormData.
   const json = body && !(body instanceof FormData)
+  const headers = { 'Accept-Language': requestLanguage() }
+  if (json) headers['Content-Type'] = 'application/json'
   const response = await fetch('/api' + path, {
     credentials: 'include',
     method,
-    headers: json ? { 'Content-Type': 'application/json' } : {},
+    headers,
     body: json ? JSON.stringify(body) : body,
   }).catch(() => { throw new Error(unavailable) })
 

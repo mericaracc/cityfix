@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from 'react'
 import bs from './bs'
 
 const LanguageContext = createContext(null)
@@ -21,7 +21,8 @@ export function LanguageProvider({ children }) {
   // formats Bosnian with hr-BA. Month names differ, so dates stay numeric.
   const locale = language === 'bs' ? 'hr-BA' : 'en-GB'
 
-  useEffect(() => {
+  // Save the language before the remounted pages fetch their data in useEffect.
+  useLayoutEffect(() => {
     document.documentElement.lang = language
     try {
       localStorage.setItem(storageKey, language)

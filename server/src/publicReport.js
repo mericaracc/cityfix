@@ -1,17 +1,23 @@
 export const reportNotFound = { error: 'No report with this tracking code' };
 
 // List public fields explicitly so new private fields stay private by default.
-export function publicReport(report, user) {
+export function publicReport(report, user, language) {
   const {
     id, code, title, description, category, status, neighborhood, lat, lng,
     createdAt, history, supporterIds, authorId, stillBrokenIds = [], photo = null,
   } = report;
+  const translation = report.translations?.[language];
   // Photos saved before review was introduced are already public.
   const photoStatus = photo ? report.photoStatus ?? 'approved' : null;
   const canSeePending = user && (user.id === authorId || user.role === 'admin');
   const result = {
-    id, code, title, description, category, status, neighborhood, lat, lng,
-    createdAt, history, supporters: supporterIds.length, stillBroken: stillBrokenIds.length,
+    id, code, category, status, neighborhood, lat, lng, createdAt,
+    title: translation?.title ?? title,
+    description: translation?.description ?? description,
+    history: history.map(({ status, at, note, translations }) => ({
+      status, at, note: translations?.[language]?.note ?? note,
+    })),
+    supporters: supporterIds.length, stillBroken: stillBrokenIds.length,
     photo: photoStatus === 'approved' || canSeePending ? photo : null,
     afterPhoto: report.afterPhoto ?? null,
   };

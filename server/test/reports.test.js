@@ -5,7 +5,7 @@ import { neighborhoods, nearestNeighborhood } from '../src/neighborhoods.js';
 import { readJson, replaceDatabase } from '../src/store.js';
 import { meaningfulTextError, reportError } from '../src/validation.js';
 import {
-  admin, cookie, createReport, dbFile, get, jpeg, login, otherResident, problem,
+  admin, cookie, createReport, dbFile, englishHistory, get, jpeg, login, otherResident, problem,
   reportForm, resident, restartApp, seeded, supportReport, uploadsDir,
 } from './helpers.js';
 
@@ -348,9 +348,44 @@ test('tracking is case-insensitive and returns full history without sign-in', as
   const fixed = seeded.reports.find(report => report.status === 'fixed');
   const { body: { report } } = await get('/reports/' + fixed.code.toLowerCase()).expect(200);
   assert.equal(report.code, fixed.code);
-  assert.deepEqual(report.history, fixed.history);
+  assert.deepEqual(report.history, englishHistory(fixed));
   assert.equal(report.supporters, fixed.supporterIds.length);
   assert.equal('supportedByMe' in report, false);
+});
+
+test('every sample report and human history note has Bosnian text', () => {
+  for (const report of seeded.reports) {
+    const { title, description } = report.translations.bs;
+    assert.ok(title.trim() && title !== report.title);
+    assert.ok(description.trim() && description !== report.description);
+    for (const entry of report.history.slice(1)) {
+      const { note } = entry.translations.bs;
+      assert.ok(note.trim() && note !== entry.note);
+    }
+  }
+});
+
+test('tracking selects Bosnian seed text on request and defaults to English', async () => {
+  const sample = seeded.reports.find(report => report.code === 'CF-9BG4XT');
+  const path = '/reports/' + sample.code;
+  const { body: { report } } = await get(path).set('Accept-Language', 'bs').expect(200);
+  assert.equal(report.title, 'Prepuni kontejneri iza tržnog centra na Grbavici');
+  assert.equal(report.description, sample.translations.bs.description);
+  assert.notEqual(report.description, sample.description);
+  assert.equal(report.history[0].note, 'Report received');
+  assert.equal(report.history[1].note, 'Dodatni odvoz smeća zakazan je za danas poslijepodne');
+
+  const english = await get(path).set('Accept-Language', 'en').expect(200);
+  assert.equal(english.body.report.title, sample.title);
+  assert.equal(english.body.report.description, sample.description);
+  assert.deepEqual(english.body.report.history, englishHistory(sample));
+  await get(path).expect(200, english.body);
+});
+
+test('switching language preserves a resident’s own words', async () => {
+  const session = cookie(await login(resident));
+  const { body } = await createReport(session).expect(201);
+  await get('/reports/' + body.report.code, session).set('Accept-Language', 'bs').expect(200, body);
 });
 
 test('tracking and changing support for an unknown code return the same 404', async () => {

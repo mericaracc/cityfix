@@ -58,7 +58,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
       const reports = data.reports
         .filter(report => !status || report.status === status)
         .filter(report => !category || report.category === category)
-        .map(report => publicReport(report, req.user))
+        .map(report => publicReport(report, req.user, req.language))
         .sort(queueOrder);
       res.json({ reports });
     } catch (error) {
@@ -85,7 +85,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
     if (!report) return { status: 404, ...reportNotFound };
     // The database now points at the new photo, so the old file is no longer used.
     if (replacedPhoto) await rm(join(uploadsDir, basename(replacedPhoto)), { force: true });
-    return { status: 200, report: publicReport(report, req.user) };
+    return { status: 200, report: publicReport(report, req.user, req.language) };
   }
 
   router.patch('/reports/:code', adminOnly, withPhoto(uploadsDir, 'afterPhoto', changeStatus));
@@ -102,7 +102,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
       if (!report) return res.status(404).json(reportNotFound);
       // Keep the file until the report and notification are safely saved.
       if (removedPhoto) await rm(join(uploadsDir, basename(removedPhoto)), { force: true });
-      res.json({ report: publicReport(report, req.user) });
+      res.json({ report: publicReport(report, req.user, req.language) });
     } catch (error) {
       next(error);
     }

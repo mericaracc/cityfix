@@ -498,3 +498,9 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 110. **Why do staff review photos instead of using automatic image recognition?**  
    A valid JPEG could show a perfectly good road. No simple rule can reliably tell whether the image shows the pothole described in the report. Staff can compare the photo with the report before publishing it. An external AI service would cost money and send residents’ photos to a third party. Image recognition was also outside the course.  
    [client/src/components/admin/PhotoReview.jsx](../client/src/components/admin/PhotoReview.jsx) · `PhotoReview` • [client/src/components/ReportPhotos.jsx](../client/src/components/ReportPhotos.jsx) · `ReportPhotos`
+
+## Sample data in both languages
+
+111. **Why is the sample data in two languages but new reports are not?**  
+   The sample reports and updates have English and Bosnian versions so the demo works in both languages. Residents and staff write in their own language. CityFix keeps their reports and notes as written because automatic translation would need an external service.  
+   [server/data/seed.json](../server/data/seed.json) • [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport` • [server/src/notifications.js](../server/src/notifications.js) · `publicNotification`

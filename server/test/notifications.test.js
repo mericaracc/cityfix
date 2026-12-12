@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { notifyPhotoRemoval, publicNotification } from '../src/notifications.js';
 import { readJson, replaceDatabase } from '../src/store.js';
 import {
-  admin, cookie, dbFile, get, login, markRead, otherResident, patchReport, postAuth,
+  admin, cookie, dbFile, englishHistory, get, login, markRead, otherResident, patchReport, postAuth,
   registration, resident, seeded, stillBroken, supportReport,
 } from './helpers.js';
 
@@ -14,11 +15,36 @@ test('Amra owns three seeded reports, one fixed, with two unread history updates
   assert.equal(new Set(seeded.notifications.map(item => item.code)).size, 2);
   for (const item of seeded.notifications) {
     const report = mine.find(report => report.code === item.code);
+    const entry = report.history.at(-1);
     assert.deepEqual(item, {
       id: item.id, userId: resident.id, code: report.code, title: report.title,
-      ...report.history.at(-1), read: false,
+      status: entry.status, at: entry.at, note: entry.note, read: false,
+      translations: { bs: { title: report.translations.bs.title, note: entry.translations.bs.note } },
     });
   }
+});
+
+test('Bosnian notifications translate seed updates and keep new admin notes as written', async () => {
+  const staff = cookie(await login(admin));
+  const author = cookie(await login(resident));
+  const sample = seeded.reports.find(report => report.code === 'CF-9BG4XT');
+  const note = 'Bins emptied at noon';
+  await patchReport(staff, sample.code, { status: 'fixed', note }).expect(200);
+  const { body } = await get('/notifications', author).set('Accept-Language', 'bs').expect(200);
+  const [update, original] = body.notifications;
+  assert.equal(update.title, sample.translations.bs.title);
+  assert.equal(update.note, note);
+  assert.equal(original.title, sample.translations.bs.title);
+  assert.equal(original.note, sample.history.at(-1).translations.bs.note);
+});
+
+test('photo removal copies only the translated seed title', () => {
+  const sample = seeded.reports.find(report => report.authorId === resident.id);
+  const data = {};
+  notifyPhotoRemoval(data, sample);
+  const [notice] = data.notifications;
+  assert.deepEqual(notice.translations, { bs: { title: sample.translations.bs.title } });
+  assert.equal(publicNotification(notice, 'bs').title, sample.translations.bs.title);
 });
 
 test('both notification endpoints require sign-in', async () => {
@@ -116,14 +142,14 @@ test('the author reopens immediately and only supporters and admins are notified
   assert.equal(report.stillBrokenByMe, false);
   const entry = report.history.at(-1);
   assert.ok(Number.isFinite(Date.parse(entry.at)));
-  assert.deepEqual(report.history, [...fixed.history, {
+  assert.deepEqual(report.history, [...englishHistory(fixed), {
     status: 'open', at: entry.at, note: 'Reopened — residents say it is still broken',
   }]);
   const data = await readJson(dbFile);
   const stored = data.reports.find(item => item.code === code);
   assert.equal('fixedAt' in stored, false);
   assert.deepEqual(stored.stillBrokenIds, []);
-  assert.deepEqual(stored.history, report.history);
+  assert.deepEqual(stored.history, [...fixed.history, entry]);
   assert.deepEqual(data.notifications.filter(item => item.userId === resident.id), seeded.notifications);
   const recipients = data.notifications.filter(item => item.status === 'open').map(item => item.userId);
   assert.deepEqual(recipients.sort(), [admin.id, secondAdmin.id, otherResident.id].sort());
@@ -147,7 +173,7 @@ test('two distinct non-authors reopen a report, even with simultaneous repeat vo
     assert.equal(report.stillBroken, 1);
     assert.equal(report.stillBrokenByMe, true);
     assert.equal(report.status, 'fixed');
-    assert.deepEqual(report.history, fixed.history);
+    assert.deepEqual(report.history, englishHistory(fixed));
   }
   assert.deepEqual((await readJson(dbFile)).notifications, seeded.notifications);
   const tracking = await get('/reports/' + code).expect(200);
