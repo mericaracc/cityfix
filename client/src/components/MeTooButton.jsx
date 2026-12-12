@@ -5,7 +5,7 @@ import { setSupport } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from './Toast'
 
-const style = 'inline-flex items-center gap-2 rounded-lg border border-muted/70 px-2.5 py-1 text-sm font-semibold enabled:hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night enabled:aria-pressed:hover:bg-cyan/85'
+const style = 'inline-flex items-center gap-2 rounded-lg border border-muted/70 px-2.5 py-1 text-sm font-semibold enabled:hover:bg-strong/10 aria-pressed:bg-cyan aria-pressed:text-on-accent enabled:aria-pressed:hover:bg-cyan-hover'
 
 export default function MeTooButton({ report, onSupportChange }) {
   const t = useT()
@@ -19,7 +19,7 @@ export default function MeTooButton({ report, onSupportChange }) {
   if (loading || user?.role === 'admin') return null
   if (!user) {
     return (
-      <Link to={'/signin?next=' + encodeURIComponent(pathname)} className={style + ' hover:bg-white/10'}>
+      <Link to={'/signin?next=' + encodeURIComponent(pathname)} className={style + ' hover:bg-strong/10'}>
         {t('Me too')} <span>+{report.supporters}</span>
         <span className="sr-only">{t('Sign in to support {title}', { title: report.title })}</span>
       </Link>

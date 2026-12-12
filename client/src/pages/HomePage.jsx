@@ -90,7 +90,7 @@ export default function HomePage() {
     <div className="dashboard">
       <div className="flex min-w-0 flex-col">
         <div className="intro">
-          <h1 className="font-extrabold leading-[1.08] tracking-[-0.035em] text-white">
+          <h1 className="font-extrabold leading-[1.08] tracking-[-0.035em] text-strong">
             {t('Report it.')} <span className="block text-coral">{t('Track it. Fix it together.')}</span>
           </h1>
           <div className="filters" role="group" aria-label={t('Filter reports by category. Select again to show all.')}>
@@ -144,8 +144,8 @@ export default function HomePage() {
                     setSelected(null)
                   }}
                 >
-                  <span className="font-semibold text-white">{t(item.label)}</span>
-                  {data && <span className="tabular-nums text-white">({count.toLocaleString(locale)})</span>}
+                  <span className="font-semibold text-strong">{t(item.label)}</span>
+                  {data && <span className="tabular-nums text-strong">({count.toLocaleString(locale)})</span>}
                 </button>
               )
             })}

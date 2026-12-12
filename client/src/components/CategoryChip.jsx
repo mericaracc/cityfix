@@ -26,7 +26,7 @@ export default function CategoryChip({ category, active, onClick }) {
       className={`category-chip ${category.color}`}
     >
       <CategoryIcon category={category} />
-      <span className="font-semibold text-white">{t(category.label)}</span>
+      <span className="font-semibold text-strong">{t(category.label)}</span>
     </button>
   )
 }

@@ -63,7 +63,7 @@ export default function ReportQueue({ onUpdated }) {
             <button
               key={key}
               type="button"
-              className="secondary gap-2 aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-night"
+              className="secondary gap-2 aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-on-accent"
               aria-pressed={status === key}
               disabled={saving}
               onClick={() => {

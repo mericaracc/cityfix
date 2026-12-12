@@ -21,10 +21,10 @@ export default function ImpactCard({ reports }) {
   const fixed = reports.filter((report) => report.status === 'fixed')
   const supporters = reports.reduce((sum, report) => sum + report.supporters, 0)
   const stats = [
-    { label: 'Reports sent', value: reports.length, color: 'text-white' },
+    { label: 'Reports sent', value: reports.length, color: 'text-strong' },
     { label: statuses.fixed.label, value: fixed.length, color: statuses.fixed.text },
     { label: 'Neighbours who agreed', value: supporters, color: 'text-cyan' },
-    { label: 'Average days to fix', value: averageDaysToFix(fixed), color: 'text-white' },
+    { label: 'Average days to fix', value: averageDaysToFix(fixed), color: 'text-strong' },
   ]
 
   return (
@@ -42,7 +42,7 @@ export default function ImpactCard({ reports }) {
           </div>
         ))}
       </dl>
-      <p className="border-t border-edge pt-3 text-sm text-slate-300">
+      <p className="border-t border-edge pt-3 text-sm text-secondary">
         {t('When the city answers, people report again — thank you for helping {city}.', { city: t('Sarajevo') })}
       </p>
     </section>

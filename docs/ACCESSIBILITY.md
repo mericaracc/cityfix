@@ -18,6 +18,18 @@ Standard: WCAG 2.2 level AA.
 | Keyboard: notification panel | Manual | Navbar | Opens from the bell, Esc closes it, focus returns to the bell |
 | Form errors | Manual + accessibility tree | Report form | Focus moves to the first problem; every error is linked to its field with `aria-describedby` and announced with `role="alert"` |
 
+## Phase 15: light theme, report steps, toasts
+
+Measured on 12 December 2026 after phase 15 (step-by-step report form, skeleton loading, toasts,
+light theme). axe-core on 26 screen/theme combinations — home, tracking, City status, report form
+after an empty Next, My reports, a toast on screen, admin queue and its update panel — in light
+theme (standard and high contrast) and dark theme (standard and high contrast): **0 violations**.
+Lighthouse accessibility on the 7 public pages in the default dark theme: **100 / 100**.
+Light-theme colour pairs (Lighthouse cannot switch the theme, so these were calculated and then
+checked by axe in the browser): body text 16.6:1, muted text 7.1:1, accents 5.0–7.1:1 on white,
+error text 6.0:1, borders ≥ 3.3:1, focus rings ≥ 3.2:1. The map stays dark in both themes on
+purpose: its neon pins are designed for a dark map, and every report is also in the text list.
+
 ## Problems found and fixed during the audit
 
 1. **Language buttons** said "EN" / "BS" on screen but were named "English" / "Bosanski"

@@ -305,4 +305,9 @@ export default {
   'Edit title': 'Uredi naslov',
   'Edit description': 'Uredi opis',
   'Edit photo': 'Uredi fotografiju',
+
+  // Phase 15c — Lane D
+  'Theme': 'Tema',
+  'Dark': 'Tamna',
+  'Light': 'Svijetla',
 }

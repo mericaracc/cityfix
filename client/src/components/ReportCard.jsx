@@ -17,12 +17,12 @@ export default function ReportCard({ report, onShowMap, onSupportChange }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {/* Stretch the title link across the card, leaving actions above it. */}
-        <h3 className="text-base font-semibold leading-tight text-white">
+        <h3 className="text-base font-semibold leading-tight text-strong">
           <Link className="after:absolute after:inset-0 hover:underline" to={'/track/' + report.code}>
             {report.title}
           </Link>
         </h3>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-secondary">
           <span>{report.neighborhood}</span>
           <span aria-hidden="true">·</span>
           <span>{t(category.label)}</span>

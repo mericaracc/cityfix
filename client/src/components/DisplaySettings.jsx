@@ -5,6 +5,7 @@ import usePanel from './usePanel'
 // Keep saved values independent of the translated labels.
 const sizes = [[1, 'Normal'], [2, 'Large'], [3, 'Extra large']]
 const contrasts = [['standard', 'Standard'], ['high', 'High']]
+const themes = [['dark', 'Dark'], ['light', 'Light']]
 
 function Choices({ label, options, selected, onSelect }) {
   const t = useT()
@@ -14,7 +15,7 @@ function Choices({ label, options, selected, onSelect }) {
       <div className="flex flex-wrap gap-1">
         {options.map(([value, text]) => (
           <button key={value} type="button" aria-pressed={selected === value} onClick={() => onSelect(value)}
-            className="secondary flex-auto px-2 text-sm aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-night">
+            className="secondary flex-auto px-2 text-sm aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-on-accent">
             {t(text)}
           </button>
         ))}
@@ -32,15 +33,19 @@ export default function DisplaySettings() {
     return {
       scale: [1, 2, 3].find(n => classes.contains('text-scale-' + n)) ?? 1,
       contrast: classes.contains('high-contrast') ? 'high' : 'standard',
+      theme: classes.contains('light') ? 'light' : 'dark',
     }
   })
 
-  // One place applies and saves both choices, so two quick clicks can never save stale values.
+  // Apply and save all choices together so quick clicks cannot save stale values.
   useEffect(() => {
     const classes = document.documentElement.classList
     classes.remove('text-scale-1', 'text-scale-2', 'text-scale-3')
     classes.add('text-scale-' + settings.scale)
     classes.toggle('high-contrast', settings.contrast === 'high')
+    classes.toggle('light', settings.theme === 'light')
+    const themeColor = document.querySelector('meta[name="theme-color"]')
+    if (themeColor) themeColor.content = settings.theme === 'light' ? '#F5F7FB' : '#0B1220'
     try {
       localStorage.setItem('cityfix-display', JSON.stringify(settings))
     } catch {
@@ -58,6 +63,7 @@ export default function DisplaySettings() {
         <section id="display-settings" aria-label={t('Display settings')} className="glass header-panel space-y-4">
           <Choices label="Text size" options={sizes} selected={settings.scale} onSelect={scale => setSettings(old => ({ ...old, scale }))} />
           <Choices label="Contrast" options={contrasts} selected={settings.contrast} onSelect={contrast => setSettings(old => ({ ...old, contrast }))} />
+          <Choices label="Theme" options={themes} selected={settings.theme} onSelect={theme => setSettings(old => ({ ...old, theme }))} />
         </section>
       )}
     </div>

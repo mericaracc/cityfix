@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.js'],
+  },
   // MapLibre loads its drawing worker from a file next to its own module. Vite's
   // dependency pre-bundling moves the module and breaks that path in dev mode.
   optimizeDeps: { exclude: ['maplibre-gl'] },

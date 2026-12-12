@@ -50,7 +50,7 @@ export default function LocationPicker({ pin, category, onChange, error }) {
 
   return (
     <section className="glass min-w-0 space-y-3 p-4 sm:p-5" aria-labelledby="step-heading">
-      <p className="text-sm text-slate-300">{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
+      <p className="text-sm text-secondary">{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
       <div className="isolate h-72 overflow-hidden rounded-xl border border-edge lg:h-96">
         <MapSlot message={t('Map unavailable — choose a neighborhood below.')}>
           <PickerMap pin={pin} category={category} placePin={placePin} />

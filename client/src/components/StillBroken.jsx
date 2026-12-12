@@ -40,15 +40,15 @@ export default function StillBroken({ report, onUpdate }) {
 
   return (
     <section className="space-y-2 rounded-xl border border-edge bg-night/60 p-4 text-sm">
-      <h2 className="text-base font-semibold text-white">{t('Still broken?')}</h2>
+      <h2 className="text-base font-semibold text-strong">{t('Still broken?')}</h2>
       {user ? (
         <>
-          <p className="text-slate-300">
+          <p className="text-secondary">
             {count === 1 ? t('1 resident says it is still broken') : t('{count} residents say it is still broken', { count })}
           </p>
           <button type="button" onClick={submit} aria-pressed={stillBrokenByMe}
             disabled={sending || stillBrokenByMe}
-            className="secondary aria-pressed:border-cyan aria-pressed:bg-cyan/10 aria-pressed:text-cyan">
+            className="secondary aria-pressed:border-cyan aria-pressed:bg-cyan/10 aria-pressed:text-cyan-ink">
             {sending ? t('Sending…') : t("It's still broken")}
           </button>
           <p role="status" className="font-semibold text-lime empty:hidden">

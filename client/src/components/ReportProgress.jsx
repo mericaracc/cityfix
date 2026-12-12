@@ -29,7 +29,7 @@ export default function ReportProgress({ history }) {
               <span aria-hidden="true" className={`relative mx-auto mb-2 grid h-8 w-8 place-items-center rounded-full font-bold
                 ${reached ? background : 'border-2 border-muted bg-panel'}
                 ${index === current ? 'ring-2 ring-current ring-offset-2 ring-offset-panel' : ''}`}>
-                {reached && <span className="text-night">✓</span>}
+                {reached && <span className="text-on-accent">✓</span>}
               </span>
               <span className="block font-semibold">{t(status === 'open' ? 'Received' : label)}</span>
               {entry && <time className="block text-xs text-muted" dateTime={entry.at}>{date(entry.at)}</time>}

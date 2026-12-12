@@ -29,7 +29,7 @@ export default function ReportSuccess({ code, hasPhoto, onReset }) {
       {hasPhoto && <p>{t('Your photo will be public after a staff member checks it.')}</p>}
       <p>{t('Save your tracking code to check for updates.')}</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-night/70 p-4">
-        <strong className="select-all font-mono text-2xl text-white sm:text-[1.75rem]">{code}</strong>
+        <strong className="select-all font-mono text-2xl text-strong sm:text-[1.75rem]">{code}</strong>
         <button type="button" className="secondary" onClick={copyCode}>
           <span role="status">{copied ? t('Copied') : t('Copy')}</span>
         </button>

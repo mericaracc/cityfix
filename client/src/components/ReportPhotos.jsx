@@ -22,13 +22,13 @@ function PhotoComparison({ photo, afterPhoto }) {
           className="peer absolute inset-0 z-10 h-full w-full cursor-ew-resize touch-pan-y opacity-0"
         />
         <span aria-hidden="true" style={divider}
-          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_4px_#000]" />
+          className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-strong shadow-[0_0_4px_#000]" />
         <span aria-hidden="true" style={divider}
           className="absolute top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full
-            border-2 border-white bg-night text-xl font-bold text-white peer-focus-visible:outline peer-focus-visible:outline-4 peer-focus-visible:outline-coral">
+            border-2 border-strong bg-night text-xl font-bold text-strong peer-focus-visible:outline peer-focus-visible:outline-4 peer-focus-visible:outline-coral">
           ↔
         </span>
-        <div aria-hidden="true" className="absolute inset-x-2 top-2 flex justify-between text-sm font-semibold text-white">
+        <div aria-hidden="true" className="absolute inset-x-2 top-2 flex justify-between text-sm font-semibold text-strong">
           <span className="rounded-lg bg-night px-2 py-1">{t('Before')}</span>
           <span className="rounded-lg bg-night px-2 py-1">{t('After')}</span>
         </div>
