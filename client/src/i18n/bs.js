@@ -248,4 +248,34 @@ export default {
   'You can create up to 10 reports per hour': 'Možeš poslati najviše 10 prijava u jednom satu',
   'You cannot support your own report': 'Ne možeš podržati vlastitu prijavu',
   'Only fixed reports can be marked as still broken': 'Samo za riješene prijave možeš označiti da problem i dalje postoji',
+
+  // Phase 13 — Lane A
+  'Received': 'Zaprimljeno',
+  'Reopened on {date}': 'Prijava je ponovo otvorena {date}',
+  'All updates': 'Sve promjene',
+  'Compare before and after photos': 'Uporedi fotografije prije i poslije popravke',
+  '{n} % after': '{n} % fotografije poslije popravke',
+  'Open before photo': 'Otvori fotografiju prije popravke',
+  'Open after photo': 'Otvori fotografiju poslije popravke',
+
+  // Phase 13 — Lane C
+  'Map view': 'Prikaz karte',
+  'Pins': 'Oznake',
+  'Heatmap': 'Toplotna karta',
+  'Fewer → More reports': 'Manje → Više prijava',
+
+  // Phase 13 — Lane B
+  'Your impact': 'Tvoj doprinos',
+  'Reports sent': 'Poslano prijava',
+  'Neighbours who agreed': 'Komšije koje su podržale tvoje prijave',
+  'Average days to fix': 'Prosječan broj dana do rješenja',
+  'When the city answers, people report again — thank you for helping {city}.': 'Kad grad odgovori, ljudi ponovo prijavljuju probleme — hvala ti što činiš {city} boljim mjestom za život.',
+  'Search reports': 'Pretraži prijave',
+  'Street, neighbourhood or problem': 'Ulica, naselje ili problem',
+  'Sort by': 'Poredaj po',
+  'Newest first': 'Prvo najnovije',
+  'Most supported': 'Najviše podrške',
+  'No reports match.': 'Nema odgovarajućih prijava.',
+  'Clear filters': 'Ukloni filtere',
+  'Sarajevo': 'Sarajevo',
 }

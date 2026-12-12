@@ -4,8 +4,8 @@ import { addReportPin } from './pins'
 function reportsToGeoJSON(reports) {
   return {
     type: 'FeatureCollection',
-    features: reports.map(({ id, lng, lat }) => ({
-      type: 'Feature', properties: { id },
+    features: reports.map(({ id, lng, lat, supporters = 0 }) => ({
+      type: 'Feature', properties: { id, weight: Math.min(5, 1 + supporters / 10) },
       geometry: { type: 'Point', coordinates: [lng, lat] },
     })),
   }
@@ -16,6 +16,22 @@ export function addReportLayers(map) {
     type: 'geojson', data: reportsToGeoJSON([]),
     cluster: true, clusterRadius: 42, clusterMaxZoom: 14,
   })
+  // Density needs each report at its own location, even at city-wide zoom.
+  map.addSource('report-density', { type: 'geojson', data: reportsToGeoJSON([]), cluster: false })
+  map.addLayer({
+    id: 'report-heatmap', source: 'report-density', type: 'heatmap',
+    layout: { visibility: 'none' },
+    paint: {
+      'heatmap-weight': ['get', 'weight'],
+      'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 18, 14, 46, 18, 90],
+      'heatmap-color': [
+        'interpolate', ['linear'], ['heatmap-density'],
+        0, 'rgba(34, 211, 238, 0)', 0.25, '#22D3EE', 0.6, '#A3E635', 1, '#FF5A5F',
+      ],
+      'heatmap-opacity': 0.85,
+    },
+  })
+
   const bubbles = { source: 'reports', filter: ['has', 'point_count'] }
   map.addLayer({
     ...bubbles, id: 'cluster-glow', type: 'circle',
@@ -44,9 +60,17 @@ export function addReportLayers(map) {
   map.on('mouseleave', 'cluster', () => { map.getCanvas().style.cursor = '' })
 }
 
-export function syncReports(map, popup, reports, t) {
-  map.getSource('reports').setData(reportsToGeoJSON(reports))
-  return syncMarkers(map, popup, reports, t)
+export function syncReports(map, reports) {
+  const data = reportsToGeoJSON(reports)
+  map.getSource('reports').setData(data)
+  map.getSource('report-density').setData(data)
+}
+
+export function showHeatmap(map, visible) {
+  for (const layer of ['cluster-glow', 'cluster', 'cluster-count']) {
+    map.setLayoutProperty(layer, 'visibility', visible ? 'none' : 'visible')
+  }
+  map.setLayoutProperty('report-heatmap', 'visibility', visible ? 'visible' : 'none')
 }
 
 function visibleReports(map, byId) {
@@ -65,7 +89,7 @@ function visibleReports(map, byId) {
   return visible
 }
 
-function syncMarkers(map, popup, reports, t) {
+export function syncMarkers(map, popup, reports, t) {
   const byId = new Map(reports.map((report) => [report.id, report]))
   const markers = new Map()
 

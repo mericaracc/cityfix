@@ -3,6 +3,7 @@ import useFetch from '../useFetch'
 import { Link } from 'react-router-dom'
 import { getMyReports } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import ImpactCard from '../components/ImpactCard'
 import ReportCard from '../components/ReportCard'
 import SignOutButton from '../components/SignOutButton'
 
@@ -16,6 +17,7 @@ export default function AccountPage() {
     <section className="mx-auto my-8 w-[92%] max-w-2xl space-y-5 [overflow-wrap:anywhere]">
       <h1 className="page-title">{t('Hi, {name}', { name: user.name })}</h1>
       <SignOutButton mobile />
+      {reports?.length > 0 && <ImpactCard reports={reports} />}
       <h2 className="section-title">{t('My reports')}</h2>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
       {loading && <p role="status">{t('Loading your reports…')}</p>}

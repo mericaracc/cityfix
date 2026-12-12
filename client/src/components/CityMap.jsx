@@ -1,11 +1,37 @@
 import { useT } from '../i18n/LanguageProvider'
 import { useEffect, useRef, useState } from 'react'
+import { LngLatBounds } from 'maplibre-gl'
 import BaseMap, { homeView, moveMap } from '../map/BaseMap'
-import { addReportLayers, syncReports } from '../map/clusters'
+import { addReportLayers, showHeatmap, syncMarkers, syncReports } from '../map/clusters'
 import { addReportPin, createPopup, openReport } from '../map/pins'
 
-function HomeReports({ map, reports, category, selected }) {
+function MapViewControl({ heatmap, setHeatmap }) {
   const t = useT()
+  const button = 'min-h-10 flex-auto rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night'
+
+  return (
+    <div className="glass absolute right-[10px] top-[10px] max-w-[calc(100%-5rem)] p-1 [overflow-wrap:anywhere]">
+      <div role="group" aria-label={t('Map view')} className="flex gap-1">
+        <button type="button" className={button} aria-pressed={!heatmap} onClick={() => setHeatmap(false)}>
+          {t('Pins')}
+        </button>
+        <button type="button" className={button} aria-pressed={heatmap} onClick={() => setHeatmap(true)}>
+          {t('Heatmap')}
+        </button>
+      </div>
+      {heatmap && (
+        <div className="px-2 pb-1 pt-2 text-center text-xs font-semibold">
+          <div className="mb-1 h-1.5 rounded-full bg-gradient-to-r from-cyan via-lime to-coral" />
+          {t('Fewer → More reports')}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function HomeReports({ map, reports, category, selected, focused }) {
+  const t = useT()
+  const [heatmap, setHeatmap] = useState(false)
   const [popup] = useState(createPopup)
   const currentReports = useRef(reports)
 
@@ -15,8 +41,19 @@ function HomeReports({ map, reports, category, selected }) {
 
   useEffect(() => {
     currentReports.current = reports
-    return syncReports(map, popup, reports, t)
-  }, [map, popup, reports, t])
+    syncReports(map, reports)
+  }, [map, reports])
+
+  useEffect(() => {
+    showHeatmap(map, heatmap)
+  }, [map, heatmap])
+
+  useEffect(() => {
+    // A filter or view change can hide the pin behind an open popup.
+    popup.remove()
+    // Unmount the HTML buttons too, so hidden pins cannot receive focus.
+    if (!heatmap) return syncMarkers(map, popup, reports, t)
+  }, [map, popup, reports, t, heatmap])
 
   // Leave the previous close-up when a category filter changes.
   useEffect(() => {
@@ -24,6 +61,26 @@ function HomeReports({ map, reports, category, selected }) {
     popup.remove()
     map.jumpTo(homeView)
   }, [map, popup, category])
+
+  // A search or status filter can leave every match outside the opening view,
+  // so the map looks empty. Fit the matches instead; go home when filters clear.
+  // The id list (not the reports) is the dependency: new support counts must not move the camera.
+  const ids = reports.map((report) => report.id).join()
+  useEffect(() => {
+    const matches = currentReports.current
+    if (!focused) {
+      moveMap(map, { ...homeView, duration: 650 })
+      return
+    }
+    if (!matches.length) return
+    const bounds = new LngLatBounds()
+    for (const report of matches) bounds.extend([report.lng, report.lat])
+    popup.remove()
+    map.fitBounds(bounds, {
+      padding: 80, maxZoom: 15.5, pitch: homeView.pitch, bearing: homeView.bearing,
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
+    })
+  }, [map, popup, focused, ids])
 
   useEffect(() => {
     // Only a new selection should move the camera, even when support counts change.
@@ -47,13 +104,16 @@ function HomeReports({ map, reports, category, selected }) {
   }
 
   return (
-    <button type="button" className="map-reset" onClick={reset} aria-label={t('Recenter on Sarajevo')} title={t('Recenter on Sarajevo')}>
-      <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <circle cx="12" cy="12" r="8" />
-        <circle cx="12" cy="12" r="2" />
-        <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
-      </svg>
-    </button>
+    <>
+      <MapViewControl heatmap={heatmap} setHeatmap={setHeatmap} />
+      <button type="button" className="map-reset" onClick={reset} aria-label={t('Recenter on Sarajevo')} title={t('Recenter on Sarajevo')}>
+        <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
+        </svg>
+      </button>
+    </>
   )
 }
 
