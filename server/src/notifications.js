@@ -23,6 +23,17 @@ export function notifyStatusChange(data, report, actor) {
     }
   }
 
+  addNotifications(data, added);
+}
+
+export function notifyPhotoRemoval(data, { authorId, code, title, status }) {
+  const note = 'Your photo was removed because it did not show the problem.';
+  addNotifications(data, [{
+    id: randomUUID(), userId: authorId, code, title, status, note, at: new Date().toISOString(), read: false,
+  }]);
+}
+
+function addNotifications(data, added) {
   const notifications = added.concat(data.notifications ?? []);
   const counts = new Map();
   data.notifications = notifications.sort(newestFirst).filter(({ userId }) => {

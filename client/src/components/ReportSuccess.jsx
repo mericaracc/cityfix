@@ -2,7 +2,7 @@ import { useT } from '../i18n/LanguageProvider'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-export default function ReportSuccess({ code, onReset }) {
+export default function ReportSuccess({ code, hasPhoto, onReset }) {
   const t = useT()
   const heading = useRef(null)
   const [copied, setCopied] = useState(false)
@@ -26,6 +26,7 @@ export default function ReportSuccess({ code, onReset }) {
   return (
     <section className="page-panel">
       <h1 ref={heading} tabIndex={-1}>{t('Report received')}</h1>
+      {hasPhoto && <p>{t('Your photo will be public after a staff member checks it.')}</p>}
       <p>{t('Save your tracking code to check for updates.')}</p>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-night/70 p-4">
         <strong className="select-all font-mono text-2xl text-white sm:text-[1.75rem]">{code}</strong>

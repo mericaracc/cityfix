@@ -3,8 +3,8 @@ import { useState } from 'react'
 
 // Counters, error messages and the submit check share the same limits.
 export const reportFields = [
-  { name: 'title', label: 'Title', min: 5, max: 80 },
-  { name: 'description', label: 'Description', min: 10, max: 1000, multiline: true },
+  { name: 'title', label: 'Title', min: 5, max: 80, minWords: 1 },
+  { name: 'description', label: 'Description', min: 10, max: 1000, minWords: 3, multiline: true },
 ]
 
 export function invalidLength(value, { min, max }) {
@@ -12,12 +12,31 @@ export function invalidLength(value, { min, max }) {
   return length < min || length > max
 }
 
+// Keep in sync with the server.
+export function meaningfulTextError(text, { minWords }) {
+  const words = text.match(/\p{L}{2,}/gu) ?? []
+  const letters = text.match(/\p{L}/gu) ?? []
+  const nonSpace = text.match(/\S/gu) ?? []
+  if (words.length < minWords || letters.length * 2 < nonSpace.length || /(.)\1{5,}/su.test(text)) {
+    return minWords === 1
+      ? 'Use words in the title, not only numbers or symbols'
+      : 'Describe the problem in words (at least 3 words)'
+  }
+  return ''
+}
+
+export function reportFieldError(value, field) {
+  if (invalidLength(value, field)) return '{label} must be {min}–{max} characters.'
+  return meaningfulTextError(value.trim(), field)
+}
+
 function TextField({ field, attempted, value, onChange }) {
   const t = useT()
   const { name, label, min, max, multiline } = field
   const [touched, setTouched] = useState(false)
   const length = value.trim().length
-  const invalid = (attempted || touched || length > max) && invalidLength(value, field)
+  const error = (attempted || touched || length > max) && reportFieldError(value, field)
+  const invalid = Boolean(error)
   const Control = multiline ? 'textarea' : 'input'
 
   return (
@@ -41,7 +60,7 @@ function TextField({ field, attempted, value, onChange }) {
       <p id={name + '-help'} role={invalid ? 'alert' : undefined}
         className={`mt-1 text-sm ${invalid ? 'text-red-300' : 'text-muted'}`}>
         {invalid
-          ? t('{label} must be {min}–{max} characters.', { label: t(label), min, max })
+          ? t(error, { label: t(label), min, max })
           : t('At least {min} characters.', { min })}
       </p>
     </div>

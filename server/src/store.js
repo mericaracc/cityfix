@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { notifyStatusChange } from './notifications.js';
+import { notifyPhotoRemoval, notifyStatusChange } from './notifications.js';
 
 export const defaultDbFile = fileURLToPath(new URL('../data/db.json', import.meta.url));
 export const seedFile = fileURLToPath(new URL('../data/seed.json', import.meta.url));
@@ -78,6 +78,7 @@ export function addReport(file, fields) {
       stillBrokenIds: [],
       history: [{ status: 'open', at: createdAt, note: 'Report received' }],
     };
+    if (report.photo) report.photoStatus = 'pending';
     data.reports.unshift(report);
     await save(file, data);
     return { report };
@@ -117,6 +118,24 @@ export function updateReportStatus(file, code, actor, change) {
     applyStatusChange(data, report, actor, change);
     await save(file, data);
     return { report, replacedPhoto };
+  });
+}
+
+export function reviewReportPhoto(file, code, action) {
+  return withReport(file, code, async (data, report) => {
+    // Only the first review can change a pending photo.
+    if (!report.photo || report.photoStatus !== 'pending') return { notPending: true };
+    let removedPhoto = null;
+    if (action === 'remove') {
+      removedPhoto = report.photo;
+      report.photo = null;
+      delete report.photoStatus;
+      notifyPhotoRemoval(data, report);
+    } else {
+      report.photoStatus = 'approved';
+    }
+    await save(file, data);
+    return { report, removedPhoto };
   });
 }
 

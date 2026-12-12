@@ -6,6 +6,7 @@ export const suggestions = {
 
 const fixedNotes = [
   'Report received',
+  'Your photo was removed because it did not show the problem.',
   'Reopened — residents say it is still broken',
   ...Object.values(suggestions),
 ]

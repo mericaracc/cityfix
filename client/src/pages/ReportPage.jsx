@@ -9,7 +9,7 @@ import CategoryChip from '../components/CategoryChip'
 import LocationPicker from '../components/LocationPicker'
 import NearbyReports from '../components/NearbyReports'
 import PhotoInput, { photoError } from '../components/PhotoInput'
-import ReportDetails, { invalidLength, reportFields } from '../components/ReportDetails'
+import ReportDetails, { reportFieldError, reportFields } from '../components/ReportDetails'
 import ReportSuccess from '../components/ReportSuccess'
 
 function ReportForm({ onSuccess }) {
@@ -40,7 +40,7 @@ function ReportForm({ onSuccess }) {
     const form = event.currentTarget
     if (!pin) return form.querySelector('#neighborhood').focus()
     if (!category) return form.querySelector('.category-chip').focus()
-    const invalid = reportFields.find((field) => invalidLength(details[field.name], field))
+    const invalid = reportFields.find((field) => reportFieldError(details[field.name], field))
     if (invalid) return form.elements.namedItem(invalid.name).focus()
     if (photoError(photo)) return form.elements.photo.focus()
 
@@ -56,7 +56,7 @@ function ReportForm({ onSuccess }) {
     setSending(true)
     try {
       const data = await createReport(report)
-      onSuccess(data.report.code)
+      onSuccess(data.report)
     } catch (err) {
       setMessage(err.message)
       setSending(false)
@@ -87,6 +87,7 @@ function ReportForm({ onSuccess }) {
           <PhotoInput
             name="photo"
             label={t('Photo (optional)')}
+            hint={t('Photos are checked by staff before they are public.')}
             file={photo}
             disabled={sending}
             onChange={(file) => {
@@ -105,7 +106,7 @@ function ReportForm({ onSuccess }) {
 export default function ReportPage() {
   const t = useT()
   const { user, loading, error, sessionEnded } = useAuth()
-  const [code, setCode] = useState('')
+  const [report, setReport] = useState(null)
 
   if (loading) return <p role="status" className="p-8">{t('Checking your session…')}</p>
   if (error) return <p role="alert" className="error-box m-8">{t(error)}</p>
@@ -126,6 +127,6 @@ export default function ReportPage() {
     )
   }
 
-  if (code) return <ReportSuccess code={code} onReset={() => setCode('')} />
-  return <ReportForm onSuccess={setCode} />
+  if (report) return <ReportSuccess code={report.code} hasPhoto={Boolean(report.photo)} onReset={() => setReport(null)} />
+  return <ReportForm onSuccess={setReport} />
 }

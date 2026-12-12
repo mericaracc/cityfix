@@ -46,6 +46,10 @@ export function updateReportStatus(code, { status, note, afterPhoto }) {
   return request('/admin/reports/' + encodeURIComponent(code), body, 'PATCH')
 }
 
+export function reviewPhoto(code, action) {
+  return request('/admin/reports/' + encodeURIComponent(code) + '/photo', { action }, 'PATCH')
+}
+
 // The home page filters by category itself, so it always loads every report.
 export const getReports = () => request('/reports')
 
