@@ -7,6 +7,7 @@ import { categories } from '../categories'
 import { statuses } from '../statuses'
 import CategoryChip from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
+import { ReportsSkeleton } from '../components/Skeleton'
 import StatsStrip from '../components/StatsStrip'
 import MapSlot from '../map/MapSlot'
 import { neighborhoods } from '../neighborhoods'
@@ -161,7 +162,7 @@ export default function HomePage() {
           {t('Recent reports')}
         </h2>
         {error && <p className="error-box m-3" role="alert">{t(error)}</p>}
-        {loading && <p className="p-3" role="status">{t('Loading reports…')}</p>}
+        {loading && <ReportsSkeleton home label={t('Loading reports…')} />}
         <p className="sr-only" role="status" aria-live="polite">
           {data && (visible.length === 1
             ? t('1 report shown')

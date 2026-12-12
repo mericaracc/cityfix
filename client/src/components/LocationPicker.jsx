@@ -8,7 +8,10 @@ const PickerMap = lazy(() => import('./PickerMap'))
 export default function LocationPicker({ pin, category, onChange, error }) {
   const t = useT()
   const [locating, setLocating] = useState(false)
-  const [neighborhood, setNeighborhood] = useState('')
+  // Coming back to this step remounts the picker: a pin at a neighbourhood's centre
+  // was placed from the list, so show that name again instead of "Custom location".
+  const [neighborhood, setNeighborhood] = useState(() => Object.keys(neighborhoods).find((name) =>
+    pin?.lat === neighborhoods[name].lat && pin?.lng === neighborhoods[name].lng) ?? '')
   const request = useRef(0)
 
   // Keep the marker in place if the form re-renders during a drag.
@@ -46,8 +49,7 @@ export default function LocationPicker({ pin, category, onChange, error }) {
   }
 
   return (
-    <section className="glass min-w-0 space-y-3 p-4 sm:p-5" aria-labelledby="location-heading">
-      <h2 id="location-heading" className="section-title">{t('1. Choose a location')}</h2>
+    <section className="glass min-w-0 space-y-3 p-4 sm:p-5" aria-labelledby="step-heading">
       <p className="text-sm text-slate-300">{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
       <div className="isolate h-72 overflow-hidden rounded-xl border border-edge lg:h-96">
         <MapSlot message={t('Map unavailable — choose a neighborhood below.')}>

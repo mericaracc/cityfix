@@ -7,6 +7,7 @@ import { statuses } from '../statuses'
 import PhotoReview from '../components/admin/PhotoReview'
 import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
+import { SummarySkeleton } from '../components/Skeleton'
 
 function SummaryCard({ title, counts, labels }) {
   const t = useT()
@@ -39,7 +40,7 @@ export default function AdminDashboardPage() {
         <SignOutButton mobile />
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      {loading && <p role="status">{t('Loading summary…')}</p>}
+      {loading && <SummarySkeleton label={t('Loading summary…')} />}
       {summary && (
         <div className="grid gap-5 md:grid-cols-3">
           <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />

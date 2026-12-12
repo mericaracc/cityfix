@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useT } from '../i18n/LanguageProvider'
+import { useToast } from './Toast'
 
 export default function SignOutButton({ mobile = false }) {
   const t = useT()
+  const showToast = useToast()
   const { signOut } = useAuth()
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -16,6 +18,7 @@ export default function SignOutButton({ mobile = false }) {
     try {
       await signOut()
       navigate('/')
+      showToast(t('Signed out'))
     } catch (err) {
       setError(err.message)
     } finally {
