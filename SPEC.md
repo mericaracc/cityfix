@@ -661,3 +661,68 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
   ReportProgress steps, Display settings (theme/contrast/size classes and storage), home search
   (accent-insensitive, place match).
 - API calls are mocked with `vi.mock('../api')`; the map is never rendered in tests (mock MapSlot/LocationPicker).
+
+## Course-stack migration (decided 2026-12-12, presentation 27 Dec 2026)
+The course (CS412, slides in ~/Desktop/website) teaches React + **TypeScript** + Vite, React Router,
+Express + **Prisma + PostgreSQL**, and **global CSS + CSS Modules**. Using things the course did not show
+is a disadvantage, so CityFix moves to that stack in three phases on branch `v9-course-stack`
+(16 server, 17 client TypeScript + simplifications, 18 CSS Modules), then one docs refresh.
+The HTTP API (paths, status codes, JSON shapes, error texts) does not change in any phase, so the
+client and its tests keep working between phases.
+
+## Phase 16 — Server in TypeScript with Prisma + PostgreSQL
+- **Versions:** prisma / @prisma/client / @prisma/adapter-pg 7.10.1, typescript 7.0.2, tsx (runs .ts),
+  @types/* for node 22, express 4, multer, cookie-parser, supertest. Already installed in server/.
+- **TypeScript:** every file in server/src, server/scripts and server/test becomes `.ts`. `strict: true`,
+  `noUnusedLocals`, `noUnusedParameters`, module `nodenext`, `noEmit`. Use `type` aliases, not
+  `interface` (course style); no `any`. Shared shapes in `server/src/types.ts`.
+  Scripts: `dev` = `tsx watch src/index.ts`, `start` = `tsx src/index.ts`,
+  `typecheck` = `tsc --noEmit`, `test` = `node --import tsx --test --test-concurrency=1 "test/*.test.ts"`,
+  `seed` / `demo:reset` via tsx, `postinstall` = `prisma generate`.
+  `lint` in server becomes `tsc --noEmit` (ESLint is removed from server: the compiler checks unused code).
+- **Prisma:** `server/prisma/schema.prisma`, `server/prisma.config.ts` (datasource url from `DATABASE_URL`),
+  generator `prisma-client` with output `../src/generated/prisma` (git-ignored, made by `prisma generate`).
+  One client in `server/src/db.ts`: `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })`.
+  Migrations in `server/prisma/migrations/` (committed), created with `prisma migrate dev --name init`.
+- **Schema** (names as below):
+  - `User` id String @id, name, email @unique, role `Role` enum (resident, admin), passwordHash String,
+    salt String, createdAt DateTime. Relations: reports, supports, stillBrokenVotes, notifications.
+  - `Report` id String @id, code @unique, title, description, titleBs String?, descriptionBs String?,
+    category `Category` enum (roads, garbage, streetlights, accessibility), status `Status` enum
+    (open, in_progress, fixed), neighborhood, lat Float, lng Float, photo String?, photoStatus String?
+    ("pending" | "approved"), afterPhoto String?, createdAt, fixedAt DateTime?, requestId String?,
+    authorId String? → User (optional: seed reports from the public have no author).
+    @@unique([authorId, requestId]).
+  - `StatusChange` id Int autoincrement, reportId → Report (onDelete Cascade), status, at, note,
+    noteBs String?, byId String?, byName String?, byRole Role? (was `history[]` + `by`).
+  - `Support` userId → User, reportId → Report, @@id([userId, reportId]) (was `supporterIds`).
+  - `StillBrokenVote` same shape (was `stillBrokenIds`).
+  - `Notification` id String @id, userId → User, code, title, titleBs String?, status, note, noteBs String?,
+    at DateTime, read Boolean @default(false).
+  Translations become plain columns (`titleBs`, `noteBs`…) instead of a JSON object.
+- **Seed supporters:** the 51 placeholder supporter ids in seed.json become real `User` rows
+  ("Sarajevo resident 1…51", email `seed-N@cityfix.invalid`, role resident, passwordHash `"!"`, salt `""`
+  so nobody can sign in with them; `verifyPassword` must return false for them). They count as residents.
+- **Data access:** `src/store.js` becomes `src/store.ts` with the same functions, now async Prisma calls
+  (`findMany`/`findUnique` with `where`, `include`, `orderBy`, `_count`). Routes ask Prisma for what they
+  need instead of loading everything. Multi-step writes (quota + idempotent create, status change +
+  history + notifications, votes that may reopen, photo review) run in `prisma.$transaction` inside the
+  existing in-process `enqueue` queue (one server; the queue keeps check-then-write steps from interleaving).
+  Unique constraints back it up: duplicate email → 409, duplicate support → no-op.
+  The 50-notifications-per-user cap stays (delete older rows in the same transaction).
+- **Conversion to the API shape** stays in `publicReport.ts` / `publicNotification`: Date → ISO string,
+  `titleBs` etc. picked for `req.language === 'bs'`, `history` from StatusChange ordered by `at`, `id`.
+- **Sessions and limiters** stay in memory (unchanged behaviour).
+- **Config:** `DATABASE_URL` in `server/.env` (git-ignored); `.env.example` gets
+  `DATABASE_URL=postgresql://USER@localhost:5432/cityfix`. Tests use `TEST_DATABASE_URL`
+  (default `postgresql://localhost:5432/cityfix_test`); the test helper migrates nothing — CI and the
+  developer run `prisma migrate deploy` first (`npm run db:test` script does it for the test URL).
+- **Tests:** all 110 behaviours keep a test. Helpers: `resetDatabase()` (deleteMany in FK order, then
+  createMany from the parsed seed with precomputed hashes — no scrypt per test), `snapshot()` returning
+  `{ users, reports, notifications }` in the old JSON shape so existing assertions keep their meaning.
+  Run files one at a time (`--test-concurrency=1`) because they share one test database.
+- **CI:** GitHub Actions job gets a `postgres:17` service; steps: install, `prisma migrate deploy`
+  against it, typecheck, server tests, client lint + tests, build.
+- **Demo:** `npm run demo:reset` empties the tables and seeds again (still refuses while the API listens);
+  uploads handling unchanged. README "Run it" gains: start PostgreSQL, `createdb cityfix`,
+  set DATABASE_URL, `npx prisma migrate deploy`, `npm run seed`.
