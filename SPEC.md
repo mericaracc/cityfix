@@ -495,3 +495,30 @@ way down the screen.
 - All new texts translated in bs.js. STUDY_GUIDE: add Q&A about both rules (why server-side, why moderation
   instead of automatic image recognition: no reliable rule can judge a photo; AI services cost money,
   send photos to a third party and were not part of the course).
+
+## Phase 12 — Sample data in both languages
+
+Goal: in Bosnian mode the demo shows no English. Only the **sample data** (seed) is bilingual;
+text that people type later (new reports, admin notes) stays in the language it was written in.
+- `server/data/seed.json`: every seed report gets `"translations": { "bs": { "title": "…", "description": "…" } }`;
+  every seed history entry with a human note (not the system notes that client/src/i18n/history.js
+  already translates, e.g. "Report received") gets `"translations": { "bs": { "note": "…" } }`;
+  every seed notification gets `"translations": { "bs": { "title": "…", "note": "…" } }`.
+  Natural Bosnian (ijekavian), same meaning, same place names; match the tone of client/src/i18n/bs.js.
+- Language of a request: `client/src/api.js` `request()` sends the header `Accept-Language: bs` or `en`
+  (the current UI language from localStorage key used by LanguageProvider). A small middleware in
+  `app.js` sets `req.language = req.acceptsLanguages('bs', 'en') === 'bs' ? 'bs' : 'en'`.
+- `publicReport(report, user, language)`: when `language` has a translation, use it for `title`,
+  `description` and each history `note`; otherwise the original. Never send the `translations` object itself.
+  Every call site passes `req.language`. Same for `publicNotification(notification, language)`.
+- New notifications created by `notifyStatusChange` (and the photo-removal notification) copy
+  `report.translations?.bs?.title` into their own `translations.bs.title` so a seed report's title is
+  still translated in the bell. The admin's note is not translated.
+- Client: when the language changes, pages must load their data again → in `App.jsx` give `<Routes>`
+  (or the main element's content) `key={language}`. The map already remounts on language change.
+- Tests: `GET /api/reports/:code` with `Accept-Language: bs` returns the Bosnian title, description and
+  seed note; with `en` or no header the English; `translations` never appears in any response;
+  a status change on a seed report creates a notification whose title is Bosnian for `bs`.
+- STUDY_GUIDE: one Q&A "Why is the sample data in two languages but new reports are not?"
+  (real users write in their own language; automatic translation would need an external service;
+  the sample data is bilingual so the demo works in both languages).
