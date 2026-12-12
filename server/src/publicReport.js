@@ -14,8 +14,10 @@ export function publicReport(report, user, language) {
     id, code, category, status, neighborhood, lat, lng, createdAt,
     title: translation?.title ?? title,
     description: translation?.description ?? description,
-    history: history.map(({ status, at, note, translations }) => ({
+    history: history.map(({ status, at, note, translations, by }) => ({
       status, at, note: translations?.[language]?.note ?? note,
+      // Staff can see who changed the status; residents only see what changed.
+      ...(user?.role === 'admin' && by ? { by: { name: by.name, role: by.role } } : {}),
     })),
     supporters: supporterIds.length, stillBroken: stillBrokenIds.length,
     photo: photoStatus === 'approved' || canSeePending ? photo : null,

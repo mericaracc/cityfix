@@ -74,8 +74,11 @@ test('an admin update notifies only the author and real supporters, once each', 
   const inbox = await get('/notifications', supporter).expect(200);
   const update = inbox.body.notifications[0];
   assert.ok(update.id);
+  // Residents are told what changed, not which staff member changed it.
+  const { by, ...entry } = report.history.at(-1);
+  assert.equal(by.name, admin.name);
   assert.deepEqual(inbox.body, {
-    notifications: [{ id: update.id, code, title, ...report.history.at(-1), read: false }], unread: 1,
+    notifications: [{ id: update.id, code, title, ...entry, read: false }], unread: 1,
   });
   const own = await get('/notifications', author).expect(200);
   assert.equal(own.body.unread, 3);
@@ -149,7 +152,7 @@ test('the author reopens immediately and only supporters and admins are notified
   const stored = data.reports.find(item => item.code === code);
   assert.equal('fixedAt' in stored, false);
   assert.deepEqual(stored.stillBrokenIds, []);
-  assert.deepEqual(stored.history, [...fixed.history, entry]);
+  assert.deepEqual(stored.history, [...fixed.history, { ...entry, by: { id: resident.id, name: resident.name, role: 'resident' } }]);
   assert.deepEqual(data.notifications.filter(item => item.userId === resident.id), seeded.notifications);
   const recipients = data.notifications.filter(item => item.status === 'open').map(item => item.userId);
   assert.deepEqual(recipients.sort(), [admin.id, secondAdmin.id, otherResident.id].sort());
@@ -165,6 +168,7 @@ test('the author reopens immediately and only supporters and admins are notified
 test('two distinct non-authors reopen a report, even with simultaneous repeat votes', async () => {
   const first = cookie(await login(otherResident));
   const second = cookie(await postAuth('register', registration).expect(201));
+  await settleNewAccounts();
   const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id);
   const { code } = fixed;
   await supportReport(second, code).expect(200);
@@ -214,4 +218,24 @@ test('older databases start empty and an admin status change clears pending vote
   const data = await readJson(dbFile);
   assert.deepEqual(data.reports[0].stillBrokenIds, []);
   assert.deepEqual(data.notifications.map(item => item.userId), [resident.id]);
+});
+
+// Makes every account older than one day, as if the new resident signed up yesterday.
+async function settleNewAccounts() {
+  const data = await readJson(dbFile);
+  for (const user of data.users) user.createdAt = new Date(Date.now() - 2 * 86400000).toISOString();
+  await replaceDatabase(dbFile, data);
+}
+
+test('accounts younger than a day cannot add support or reopen other residents\' reports', async () => {
+  const fresh = cookie(await postAuth('register', registration).expect(201));
+  const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id);
+  const open = seeded.reports.find(report => report.status === 'open' && report.authorId === resident.id);
+  const tooNew = { error: 'New accounts can do this 24 hours after signing up' };
+  await supportReport(fresh, open.code).expect(403, tooNew);
+  await stillBroken(fresh, fixed.code).expect(403, tooNew);
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+  await settleNewAccounts();
+  await supportReport(fresh, open.code).expect(200);
+  await stillBroken(fresh, fixed.code).expect(200);
 });

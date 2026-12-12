@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireResident, requireUser } from '../auth.js';
+import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../auth.js';
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
 import { avgDaysToFix, statusCounts } from '../reportStats.js';
@@ -107,7 +107,8 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
   router.post('/:code/still-broken', requireUser, requireResident, async (req, res, next) => {
     try {
       const code = normalizeCode(req.params.code);
-      const { report, notFixed } = await markStillBroken(dbFile, code, req.user);
+      const { report, notFixed, tooNew } = await markStillBroken(dbFile, code, req.user);
+      if (tooNew) return res.status(403).json(tooNewAccount);
       if (notFixed) {
         return res.status(400).json({ error: 'Only fixed reports can be marked as still broken' });
       }
@@ -122,6 +123,8 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
     try {
       const code = normalizeCode(req.params.code);
       const support = req.method === 'POST';
+      // Taking support back is always allowed.
+      if (support && isNewAccount(req.user)) return res.status(403).json(tooNewAccount);
       const { report, forbidden } = await setSupport(dbFile, code, req.user.id, support);
       if (forbidden) {
         return res.status(403).json({ error: 'You cannot support your own report' });

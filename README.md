@@ -45,6 +45,8 @@ The seed creates these **demo-only** accounts and 16 sample reports. The passwor
 | Amra Kovačević | Resident · `/signin` | `amra@example.com` | `Resident2026!` |
 | Emir Delić | Resident · `/signin` | `emir@example.com` | `Resident2026!` |
 
+For any installation other than the class demo, put your own staff password in `server/.env` as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`; the seed then ignores the public one above. `.env` is git-ignored.
+
 Try **Track** with `CF-K3SZ62` to see a seeded report without signing in.
 
 ### Production-like run
@@ -120,12 +122,13 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 
 ## Security and privacy
 
-- **Passwords.** The server derives a hash using Node’s scrypt and a fresh random salt per account. It uses `timingSafeEqual` to compare keys. The runtime database stores the salt and hash. User responses contain only `id`, `name`, `email` and `role`.
+- **Passwords.** The server derives a hash using Node’s scrypt and a fresh random salt per account. It uses `timingSafeEqual` to compare keys. The runtime database stores the salt and hash. User responses contain only `id`, `name`, `email`, `role` and the sign-up date.
 - **Sessions.** The browser gets a random 32-byte ID in an eight-hour `HttpOnly`, `SameSite=Lax` cookie. Page scripts cannot read that cookie. The server holds the session in memory and checks the current user and role on protected requests.
 - **Portals.** Registration creates residents only. Login checks the requested portal against the stored role. A mismatch returns 403, “This account cannot sign in here”. A wrong password and an unknown email both return 401, “Email or password is incorrect”, to avoid identifying registered emails through login.
-- **Limits.** Five failed logins for one normalized email across both portals block further attempts with 429 for the rest of the 15-minute window. Each resident can create up to ten reports per rolling hour across sessions.
+- **Limits.** Five failed logins for one email *from one network address* block that pair with 429 for the rest of the 15-minute window; counting by email alone would let anyone lock a resident out by typing wrong passwords. Twenty failures from one address block it for every email. One address can create three accounts per hour. Each resident can create up to ten reports per rolling hour across sessions. The counters live in memory (`server/src/limiter.js`), which is enough for one server.
+- **Fake accounts.** An account younger than 24 hours cannot add “Me too” or mark someone else’s repair as still broken (403). Authors can always reopen their own report.
 - **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. Files are public and served with `nosniff` and a one-year immutable cache.
-- **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note without a staff identity field. Locations, text and photos are public. Avoid personal details and identifying images.
+- **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note. The database also records who made each change; only staff see that name, residents and visitors do not. Locations, text and photos are public. Avoid personal details and identifying images.
 
 ## Accessibility
 

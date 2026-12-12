@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createLimiter } from '../src/limiter.js';
 import { readJson } from '../src/store.js';
 import {
   admin, cookie, dbFile, get, login, postAuth, registration, resident, restartApp, seeded,
@@ -41,8 +42,9 @@ test('registration normalizes email, ignores role escalation and signs in a resi
   }).expect(201);
   const { user } = res.body;
   assert.ok(user.id);
+  assert.ok(Math.abs(Date.parse(user.createdAt) - Date.now()) < 5000);
   assert.deepEqual(user, {
-    id: user.id, name: registration.name, email: registration.email, role: 'resident',
+    id: user.id, name: registration.name, email: registration.email, role: 'resident', createdAt: user.createdAt,
   });
   await get('/auth/me', cookie(res)).expect(200, { user });
   await login(registration, 'resident').expect(200, { user });
@@ -78,8 +80,8 @@ test('registration rejects invalid names and email addresses', async () => {
 });
 
 test('resident login returns only public fields and an eight-hour session cookie', async () => {
-  const { id, name, email, role } = resident;
-  const res = await login(resident).expect(200, { user: { id, name, email, role } });
+  const { id, name, email, role, createdAt } = seeded.users.find(user => user.id === resident.id);
+  const res = await login(resident).expect(200, { user: { id, name, email, role, createdAt } });
   const header = res.headers['set-cookie'][0];
   assert.match(header, /^cf_session=[a-f0-9]{64};/);
   assert.match(header, /HttpOnly/);
@@ -119,7 +121,7 @@ test('admins cannot use the resident portal', async () => {
   await login(admin, 'resident').expect(403, { error: 'This account cannot sign in here' });
 });
 
-test('five failures block that email across portals until the 15-minute window ends', async t => {
+test('five failures block that email from this network across portals until the 15-minute window ends', async t => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   for (let i = 0; i < 5; i++) {
     await login({ ...resident, password: 'wrong' }).expect(401);
@@ -171,4 +173,33 @@ test('overlong emails are rejected before they reach the failed-attempt counter'
     .expect(400, { error: 'Email or password is too long' });
   await postAuth('register', { name: 'Long Email', email, password: 'Whatever123' })
     .expect(400, { error: 'Enter a valid email address' });
+});
+
+test('a lockout belongs to one network, so an attacker cannot lock the owner out', () => {
+  // The route counts failures under `${ip}|${email}`; here two networks share one email.
+  const failed = createLimiter({ max: 5, windowMs: 1000 });
+  for (let i = 0; i < 5; i++) failed.record('203.0.113.9|amra@example.com');
+  assert.equal(failed.blocked('203.0.113.9|amra@example.com'), true);
+  assert.equal(failed.blocked('198.51.100.4|amra@example.com'), false);
+});
+
+test('twenty failures from one network block it for every email', async () => {
+  for (let i = 0; i < 20; i++) {
+    await login({ ...resident, email: `guess${i}@example.com`, password: 'wrong' }).expect(401);
+  }
+  await login(resident).expect(429);
+});
+
+test('one network can create three accounts an hour', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await postAuth('register', { ...registration, email: 'one@example.com' }).expect(201);
+  // A failed attempt (duplicate email) does not use up the allowance.
+  await postAuth('register', { ...registration, email: 'one@example.com' }).expect(409);
+  for (const name of ['two', 'three']) {
+    await postAuth('register', { ...registration, email: name + '@example.com' }).expect(201);
+  }
+  await postAuth('register', { ...registration, email: 'four@example.com' })
+    .expect(429, { error: 'Too many new accounts from this network. Please try again later' });
+  t.mock.timers.tick(60 * 60 * 1000);
+  await postAuth('register', { ...registration, email: 'four@example.com' }).expect(201);
 });

@@ -107,8 +107,8 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [server/src/routes/auth.js](../server/src/routes/auth.js) · `authRoutes`
 
 25. **What does the login lockout count?**  
-   Five failed attempts for one trimmed, lowercased email across both portals block further attempts with 429 for the rest of a 15-minute window. Wrong-portal attempts count. A successful login clears the counter.  
-   [server/src/routes/auth.js](../server/src/routes/auth.js) · `authRoutes, recordFailure` • [server/src/validation.js](../server/src/validation.js) · `normalizeEmail`
+   Failures are counted per pair of network address and trimmed, lowercased email. Five failures for one pair block it with 429 for the rest of a 15-minute window, across both portals. Wrong-portal attempts count; a successful login clears that pair. If we counted by email alone, an attacker could lock Amra out just by typing wrong passwords for her address. A second counter blocks an address after 20 failures for any emails, so one network cannot guess through many accounts.  
+   [server/src/routes/auth.js](../server/src/routes/auth.js) · `authRoutes, recordFailure, isLocked` • [server/src/limiter.js](../server/src/limiter.js) · `createLimiter`
 
 26. **When do protected routes return 401 or 403?**  
    A missing signed-in user gets 401, “Please sign in”. A signed-in user with the wrong role gets 403. Checking for a user first lets the role checks safely read `req.user.role`.  
@@ -522,3 +522,21 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 115. **How does the search find "ćevabdžinica" when someone types "cevabdzinica"?**  
    Both texts are lowercased and normalised with `normalize('NFD')`, which splits a letter like ć into c plus an accent mark; the marks are then removed (đ, which has no separate mark, becomes dj). The same filtered list feeds the list and the map. If the text is a place name (35 Sarajevo neighbourhoods with OpenStreetMap positions), the map goes there even without reports; otherwise it zooms to the matches. It waits half a second after the last key so it does not jump while someone types.  
    [client/src/pages/HomePage.jsx](../client/src/pages/HomePage.jsx) · `searchText, place` • [client/src/neighborhoods.js](../client/src/neighborhoods.js) · `neighborhoods` • [client/src/components/CityMap.jsx](../client/src/components/CityMap.jsx) · `HomeReports`
+
+## Abuse protection (phase 14)
+
+116. **How do you stop someone from making fake accounts to push a report up?**  
+   Two limits. One network address can create three accounts per hour (429 after that). And an account younger than 24 hours cannot add “Me too” or say someone else’s repair is still broken (403, “New accounts can do this 24 hours after signing up”). A fake account would have to wait a day before it counts. The author can always reopen their own report.  
+   [server/src/routes/auth.js](../server/src/routes/auth.js) · `newAccounts` • [server/src/auth.js](../server/src/auth.js) · `isNewAccount` • [server/src/store.js](../server/src/store.js) · `markStillBroken`
+
+117. **Why is the limiter in memory and not in the database?**  
+   It only needs to remember the last 15–60 minutes, and one server answers every request. A restart clears the counters, which only gives an attacker a fresh 5 attempts. With several servers we would move the counters to a shared store.  
+   [server/src/limiter.js](../server/src/limiter.js) · `createLimiter`
+
+118. **Can you tell which staff member closed a report?**  
+   Yes. Every status change stores `by` with the user's id, name and role. `publicReport` sends the name only to staff, so the tracking page shows “by Lejla Hadžić (staff)” to admins and nothing to residents.  
+   [server/src/store.js](../server/src/store.js) · `applyStatusChange` • [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport`
+
+119. **The staff password is in the public README. Isn't that a hole?**  
+   It is a demo password for the class demo only, and the README says so. For a real installation you set `CITYFIX_ADMIN_PASSWORD` in `server/.env` (git-ignored) before seeding; the seed then uses it instead of the public one.  
+   [server/scripts/seed.js](../server/scripts/seed.js) · `seedDatabase`

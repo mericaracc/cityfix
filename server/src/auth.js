@@ -18,9 +18,14 @@ export async function verifyPassword(password, user) {
   return Boolean(user) && timingSafeEqual(key, Buffer.from(user.passwordHash, 'hex'));
 }
 
-export function publicUser({ id, name, email, role }) {
-  return { id, name, email, role };
+export function publicUser({ id, name, email, role, createdAt }) {
+  return { id, name, email, role, createdAt };
 }
+
+// Fake accounts made in a hurry cannot push support counts or reopen other people's reports.
+export const minAccountAgeMs = 24 * 60 * 60 * 1000;
+export const isNewAccount = user => Date.now() - Date.parse(user.createdAt) < minAccountAgeMs;
+export const tooNewAccount = { error: 'New accounts can do this 24 hours after signing up' };
 
 export function createSessions(dbFile) {
   const sessions = new Map();

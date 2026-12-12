@@ -2,24 +2,28 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { addUser, readJson } from '../store.js';
 import { hashPassword, publicUser, verifyPassword } from '../auth.js';
+import { createLimiter } from '../limiter.js';
 import { loginError, normalizeEmail, registrationError, trimmed } from '../validation.js';
 
-const windowMs = 15 * 60 * 1000;
+const minute = 60 * 1000;
 const lockout = { error: 'Too many failed attempts. Please try again later' };
+const tooManyAccounts = { error: 'Too many new accounts from this network. Please try again later' };
 
 export function authRoutes(dbFile, sessions) {
   const router = Router();
-  const failures = new Map();
+  // Failed sign-ins are counted per email *and* network address. Counting by email
+  // alone let anyone lock a victim out by typing wrong passwords for their address.
+  const failedPair = createLimiter({ max: 5, windowMs: 15 * minute });
+  // One network guessing many different accounts is stopped here.
+  const failedNetwork = createLimiter({ max: 20, windowMs: 15 * minute });
+  // Makes mass-producing fake accounts slow (3 per address per hour).
+  const newAccounts = createLimiter({ max: 3, windowMs: 60 * minute });
 
-  function recordFailure(email) {
-    // Keep the original deadline even if more attempts arrive.
-    // An expired counter (scrypt can finish after the window ends) starts over.
-    let attempt = failures.get(email);
-    if (!attempt || attempt.expiresAt <= Date.now()) {
-      attempt = { count: 0, expiresAt: Date.now() + windowMs };
-    }
-    attempt.count += 1;
-    failures.set(email, attempt);
+  const pairKey = (req, email) => `${req.ip}|${email}`;
+  const isLocked = (req, email) => failedPair.blocked(pairKey(req, email)) || failedNetwork.blocked(req.ip);
+  function recordFailure(req, email) {
+    failedPair.record(pairKey(req, email));
+    failedNetwork.record(req.ip);
   }
 
   router.post('/register', async (req, res, next) => {
@@ -28,6 +32,8 @@ export function authRoutes(dbFile, sessions) {
     const { password } = req.body;
     const error = registrationError(name, email, password);
     if (error) return res.status(400).json({ error });
+    newAccounts.prune();
+    if (newAccounts.blocked(req.ip)) return res.status(429).json(tooManyAccounts);
 
     try {
       const user = {
@@ -41,6 +47,7 @@ export function authRoutes(dbFile, sessions) {
       if (!await addUser(dbFile, user)) {
         return res.status(409).json({ error: 'Email is already registered' });
       }
+      newAccounts.record(req.ip);
       sessions.signIn(req, res, user);
       res.status(201).json({ user: publicUser(user) });
     } catch (error) {
@@ -54,27 +61,25 @@ export function authRoutes(dbFile, sessions) {
     const error = loginError(email, password, portal);
     if (error) return res.status(400).json({ error });
 
-    const now = Date.now();
-    for (const [address, attempt] of failures) {
-      if (attempt.expiresAt <= now) failures.delete(address);
-    }
-    if (failures.get(email)?.count >= 5) return res.status(429).json(lockout);
+    failedPair.prune();
+    failedNetwork.prune();
+    if (isLocked(req, email)) return res.status(429).json(lockout);
 
     try {
       const { users } = await readJson(dbFile);
       const user = users.find(user => user.email === email);
       const valid = await verifyPassword(password, user);
       // Other attempts may have finished while scrypt was running.
-      if (failures.get(email)?.count >= 5) return res.status(429).json(lockout);
+      if (isLocked(req, email)) return res.status(429).json(lockout);
       if (!valid) {
-        recordFailure(email);
+        recordFailure(req, email);
         return res.status(401).json({ error: 'Email or password is incorrect' });
       }
       if (user.role !== portal) {
-        recordFailure(email);
+        recordFailure(req, email);
         return res.status(403).json({ error: 'This account cannot sign in here' });
       }
-      failures.delete(email);
+      failedPair.clear(pairKey(req, email));
       sessions.signIn(req, res, user);
       res.json({ user: publicUser(user) });
     } catch (error) {

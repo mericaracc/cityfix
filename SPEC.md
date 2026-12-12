@@ -581,3 +581,21 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
   uploads folder and the seed report points `photo` (approved) / `afterPhoto` at them. `demo:reset` restores them.
 - STUDY_GUIDE: Q&A for the progress steps (how the current step is computed), the slider (why a range input),
   the heatmap (why a second non-clustered source) and the search normalisation.
+
+## Phase 14 — Abuse protection (2026-12-12)
+
+- **Login lockout per network and email.** Failures are counted per `${req.ip}|${email}`:
+  5 failures → 429 for the rest of 15 minutes, across both portals; success clears that pair.
+  A second counter per address: 20 failures for any emails → 429 for 15 minutes.
+  Reason: counting by email alone let anyone lock a resident out.
+- **New accounts.** One address may create 3 accounts per hour (only successful ones count) → 429
+  "Too many new accounts from this network. Please try again later".
+  Accounts younger than 24 h get 403 "New accounts can do this 24 hours after signing up" when
+  adding support or marking someone else's fixed report as still broken. Removing support and
+  the author's own reopen are always allowed. `publicUser` now includes `createdAt`.
+- **Who changed it.** Each new history entry stores `by: { id, name, role }`. `publicReport`
+  sends `by: { name, role }` only to admins; notifications never include it.
+  The tracking page shows "by {name} (staff)" / "(resident)" next to the time for admins.
+- **Staff password.** `CITYFIX_ADMIN_PASSWORD` in `server/.env` replaces the public demo staff
+  password when seeding. README says the listed passwords are demo-only.
+- Counters live in `server/src/limiter.js` (`createLimiter({ max, windowMs })`), in memory.
