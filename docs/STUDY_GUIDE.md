@@ -80,7 +80,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 18. **Walk through what happens when Amra signs in.**  
    The form validates the fields and sends email, password and portal to POST `/api/auth/login`. The server checks the failure counter, password and role, sets a cookie and returns a public user. React saves that user in context and navigates.  
-   [client/src/pages/SignInPage.jsx](../client/src/pages/SignInPage.jsx) · `AuthForm, handleSubmit` • [server/src/routes/auth.js](../server/src/routes/auth.js) · `authRoutes` • [server/src/auth.js](../server/src/auth.js) · `signIn`
+   [client/src/components/AuthForm.jsx](../client/src/components/AuthForm.jsx) · `AuthForm, handleSubmit` • [server/src/routes/auth.js](../server/src/routes/auth.js) · `authRoutes` • [server/src/auth.js](../server/src/auth.js) · `signIn`
 
 19. **Why use scrypt and a salt?**  
    Scrypt makes each password guess cost time and memory. A fresh 16-byte random salt makes equal passwords produce different stored hashes. Verification uses the saved salt to derive the key again.  
@@ -218,7 +218,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 51. **How does an uploaded file get its public name?**  
    Multer allows one file up to 3 MB and starts it under a hidden dot-prefixed UUID. After the signature check the server renames it with the detected extension and returns a path under `/uploads/`.  
-   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, filename, save`
+   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, save`
 
 52. **What if an admin attaches an after photo to an In progress update?**  
    The route returns 400 with “An after photo can only be added when marking fixed”. The upload helper removes the file in its `finally` block when no report was saved.  
@@ -284,7 +284,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 66. **Why can a signed-out visitor open `/report`?**  
    The page shows an explanation and a sign-in link with `next=/report`. The login form allows an internal return path. Staff go to `/admin` and new registrations go to `/account`.  
-   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `ReportPage` • [client/src/pages/SignInPage.jsx](../client/src/pages/SignInPage.jsx) · `AuthForm, handleSubmit`
+   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `ReportPage` • [client/src/components/AuthForm.jsx](../client/src/components/AuthForm.jsx) · `AuthForm, handleSubmit`
 
 67. **Why might a tab show the previous user or still look signed in after a 401?**  
    Each tab keeps its own React state while tabs share the cookie. The session check runs on mount and the API helper throws errors without clearing context. Reload to check the current session again.  
@@ -461,7 +461,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 102. **How does the client react to a 401?**  
    The API helper fires `cityfix:session-ended` and still throws the error. It skips the event for `/auth/login` and `/auth/me`, so a wrong password or a failed session check won’t trigger an expiry notice. `AuthProvider` clears the user and sets `sessionEnded`. On a protected page, `RequireAuth` redirects to sign-in and saves the return address in `next`. The form announces the message with `role="status"`.  
-   [client/src/api.js](../client/src/api.js) · `request` • [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `AuthProvider` • [client/src/auth/RequireAuth.jsx](../client/src/auth/RequireAuth.jsx) · `RequireAuth` • [client/src/pages/SignInPage.jsx](../client/src/pages/SignInPage.jsx) · `AuthForm`
+   [client/src/api.js](../client/src/api.js) · `request` • [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `AuthProvider` • [client/src/auth/RequireAuth.jsx](../client/src/auth/RequireAuth.jsx) · `RequireAuth` • [client/src/components/AuthForm.jsx](../client/src/components/AuthForm.jsx) · `AuthForm`
 
 103. **How do tabs stay in sync without polling for session changes?**  
    After sign-in or sign-out, the tab sends just `'changed'` over `BroadcastChannel('cityfix-auth')`. Other tabs call `getMe()` with the shared session cookie to find out who is signed in. Each tab also checks when `visibilitychange` tells it that it’s visible again. This works even without `BroadcastChannel` and catches changes such as a server restart while the tab was hidden.  

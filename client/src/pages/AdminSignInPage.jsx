@@ -1,6 +1,6 @@
 import { useT } from '../i18n/LanguageProvider'
 import { Link } from 'react-router-dom'
-import { AuthForm } from './SignInPage'
+import AuthForm from '../components/AuthForm'
 
 export default function AdminSignInPage() {
   const t = useT()

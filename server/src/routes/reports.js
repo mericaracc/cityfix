@@ -5,14 +5,10 @@ import { publicReport, reportNotFound } from '../publicReport.js';
 import { avgDaysToFix, statusCounts } from '../reportStats.js';
 import { addReport, markStillBroken, readJson, setSupport } from '../store.js';
 import { withPhoto } from '../uploads.js';
-import { categories, reportError, reportLocationError } from '../validation.js';
+import { categories, normalizeCode, reportError, reportLocationError, trimmed } from '../validation.js';
 
 function newestFirst(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-}
-
-function trimmed(value) {
-  return typeof value === 'string' ? value.trim() : '';
 }
 
 export function reportRoutes(dbFile, sessions, uploadsDir) {
@@ -98,7 +94,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
 
   router.get('/:code', async (req, res, next) => {
     try {
-      const code = req.params.code.trim().toUpperCase();
+      const code = normalizeCode(req.params.code);
       const { reports } = await readJson(dbFile);
       const report = reports.find(item => item.code === code);
       if (!report) return res.status(404).json(reportNotFound);
@@ -110,7 +106,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
 
   router.post('/:code/still-broken', requireUser, requireResident, async (req, res, next) => {
     try {
-      const code = req.params.code.trim().toUpperCase();
+      const code = normalizeCode(req.params.code);
       const { report, notFixed } = await markStillBroken(dbFile, code, req.user);
       if (notFixed) {
         return res.status(400).json({ error: 'Only fixed reports can be marked as still broken' });
@@ -124,7 +120,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
 
   async function changeSupport(req, res, next) {
     try {
-      const code = req.params.code.trim().toUpperCase();
+      const code = normalizeCode(req.params.code);
       const support = req.method === 'POST';
       const { report, forbidden } = await setSupport(dbFile, code, req.user.id, support);
       if (forbidden) {

@@ -51,7 +51,7 @@ export function createApp({ dbFile = defaultDbFile, uploadsDir = defaultUploadsD
   }), notFound);
 
   // After `npm run build`, `npm start` serves the whole site from this one server.
-  // Tests switch this off so they never depend on a local build.
+  // Skipped when NODE_ENV is "test", so the API tests never depend on a local build.
   const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
   const index = dist + 'index.html';
   if (process.env.NODE_ENV !== 'test' && existsSync(index)) {

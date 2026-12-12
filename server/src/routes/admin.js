@@ -5,7 +5,7 @@ import { requireAdmin, requireUser } from '../auth.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
 import { readJson, updateReportStatus } from '../store.js';
 import { withPhoto } from '../uploads.js';
-import { categories } from '../validation.js';
+import { categories, normalizeCode, trimmed } from '../validation.js';
 
 const statusOrder = ['open', 'in_progress', 'fixed'];
 
@@ -65,7 +65,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
 
   async function changeStatus(req, afterPhoto) {
     const { status } = req.body;
-    const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
+    const note = trimmed(req.body.note);
     if (!statusOrder.includes(status)) {
       return { status: 400, error: 'Invalid status' };
     }
@@ -76,7 +76,7 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
       return { status: 400, error: 'Add a short note for the citizen (3–200 characters)' };
     }
 
-    const code = req.params.code.trim().toUpperCase();
+    const code = normalizeCode(req.params.code);
     const { report, unchanged, replacedPhoto } = await updateReportStatus(dbFile, code, req.user, { status, note, afterPhoto });
     if (unchanged) return { status: 400, error: 'Report already has this status' };
     if (!report) return { status: 404, ...reportNotFound };

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { addUser, readJson } from '../store.js';
 import { hashPassword, publicUser, verifyPassword } from '../auth.js';
-import { loginError, normalizeEmail, registrationError } from '../validation.js';
+import { loginError, normalizeEmail, registrationError, trimmed } from '../validation.js';
 
 const windowMs = 15 * 60 * 1000;
 const lockout = { error: 'Too many failed attempts. Please try again later' };
@@ -23,7 +23,7 @@ export function authRoutes(dbFile, sessions) {
   }
 
   router.post('/register', async (req, res, next) => {
-    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const name = trimmed(req.body.name);
     const email = normalizeEmail(req.body.email);
     const { password } = req.body;
     const error = registrationError(name, email, password);

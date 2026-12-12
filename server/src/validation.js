@@ -22,6 +22,16 @@ export function reportError(title, description, category, lat, lng, requestId) {
   return reportLocationError(category, lat, lng);
 }
 
+// Form fields can be missing or not text; treat those as an empty string.
+export function trimmed(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+// Tracking codes are case-insensitive: " cf-abc123 " and "CF-ABC123" are the same report.
+export function normalizeCode(value) {
+  return trimmed(value).toUpperCase();
+}
+
 export function normalizeEmail(email) {
   return typeof email === 'string' ? email.trim().toLowerCase() : '';
 }
@@ -45,7 +55,8 @@ export function loginError(email, password, portal) {
   if (!email || typeof password !== 'string' || !password) {
     return 'Email and password are required';
   }
-  // Very long values would only waste memory in the failed-attempt counter.
+  // A huge email would fill the failed-attempt counter, and a huge password would
+  // make scrypt hash megabytes of input, so both are capped before anything else.
   if (email.length > 254 || password.length > 1000) {
     return 'Email or password is too long';
   }
