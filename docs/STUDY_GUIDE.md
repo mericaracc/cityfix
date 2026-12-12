@@ -424,3 +424,21 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 94. **Why does translation help accessibility and social responsibility?**  
    Many Sarajevo residents, especially older people, do not read English. A city service that only speaks English excludes them. The language is also set on `<html lang>`, so screen readers pronounce the text correctly.
+
+## Photo privacy
+
+95. **Why does CityFix strip EXIF from photos?**  
+   A phone can record the exact GPS position, time, phone model and owner's name inside a photo. Anyone who downloads a public report or repair photo could read those details. The server removes EXIF before saving the file. The report's map pin stays public.  
+   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, save` • [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripMetadata`
+
+96. **How does the JPEG marker walk work?**  
+   After the opening marker, we read each header's marker and two-byte length. The length includes its own two bytes, so we know where the header ends. We skip APP1 through APP15 and comments, keep APP0 and the image headers, and copy each compressed scan unchanged. A progressive JPEG can have several scans with headers between them.  
+   [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripJpeg`
+
+97. **Why can we do this without an image library?**  
+   The formats store metadata in labeled sections with known lengths. Node's `Buffer` can read those lengths and copy the sections we keep without decoding or recompressing the pixels. For WebP we also update the file size and clear the EXIF and XMP flags.  
+   [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripMetadata, stripJpeg, stripPng, stripWebp`
+
+98. **How did you check that CityFix is accessible?**  
+   We measured instead of guessing. Lighthouse scored 100 on every public page. axe-core, the rule engine inside Lighthouse, found 0 WCAG 2.2 AA violations on 8 pages in both languages, including the notification panel, the form after an empty submit and the admin screens. A script focused all 204 focusable elements and confirmed each one shows a focus ring, and every page was checked at 320 px width. The audit found two real problems, which we fixed: the language buttons' spoken names did not match their visible text, and the category error was not linked to the category buttons. Automated tools find only part of the problems, so we also test with the keyboard and a screen reader.  
+   [docs/ACCESSIBILITY.md](ACCESSIBILITY.md) • [client/src/components/NavBar.jsx](../client/src/components/NavBar.jsx) · `LanguageSwitch`

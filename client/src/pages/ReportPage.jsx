@@ -71,14 +71,15 @@ function ReportForm({ onSuccess }) {
             error={locationError || (attempted && !pin && 'Pick a location inside Sarajevo')} />
         </Suspense>
         <div className="glass min-w-0 space-y-5 p-4 sm:p-5">
-          <fieldset className="min-w-0">
+          {/* Screen readers read the error together with the category buttons. */}
+          <fieldset className="min-w-0" aria-describedby={attempted && !category ? 'category-error' : undefined}>
             <legend className="section-title">{t('2. Choose a category')}</legend>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {Object.entries(categories).map(([key, item]) => (
                 <CategoryChip key={key} category={item} active={category === key} onClick={() => setCategory(key)} />
               ))}
             </div>
-            {attempted && !category && <p role="alert" className="mt-2 text-sm text-red-300">{t('Choose a category.')}</p>}
+            {attempted && !category && <p id="category-error" role="alert" className="mt-2 text-sm text-red-300">{t('Choose a category.')}</p>}
           </fieldset>
           {pin && category && (
             <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />

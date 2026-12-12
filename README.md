@@ -123,12 +123,14 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 - **Sessions.** The browser gets a random 32-byte ID in an eight-hour `HttpOnly`, `SameSite=Lax` cookie. Page scripts cannot read that cookie. The server holds the session in memory and checks the current user and role on protected requests.
 - **Portals.** Registration creates residents only. Login checks the requested portal against the stored role. A mismatch returns 403, “This account cannot sign in here”. A wrong password and an unknown email both return 401, “Email or password is incorrect”, to avoid identifying registered emails through login.
 - **Limits.** Five failed logins for one normalized email across both portals block further attempts with 429 for the rest of the 15-minute window. Each resident can create up to ten reports per rolling hour across sessions.
-- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the first bytes, called magic bytes, and chooses a random filename and matching extension. This check does not decode the whole image. Files are public and served with `nosniff` and a one-year immutable cache.
+- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. Files are public and served with `nosniff` and a one-year immutable cache.
 - **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note without a staff identity field. Locations, text and photos are public. Avoid personal details and identifying images.
 
 ## Accessibility
 
 Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recent reports** reaches the text list. On the report form, **Neighborhood** places a pin without a mouse. Controls have visible focus, text labels and error announcements. Status labels accompany colors, and toggle buttons expose their pressed state. City status includes a screen-reader table for the category bars. Layouts adapt to smaller windows and zoom, and reduced-motion settings limit animation. Try the keyboard and 200% zoom exercise in the [demo script](docs/DEMO_SCRIPT.md).
+
+Measured results: Lighthouse accessibility **100/100** on every public page and **0 axe-core violations** (WCAG 2.2 AA) on 8 pages in English and Bosnian, including signed-in and admin screens. Method, fixes and how to repeat it: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
 
 ## Known limitations
 
@@ -137,6 +139,7 @@ Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recen
 - Tabs in the same browser profile share the cookie. Switching accounts in one tab can leave another showing the previous user while requests use the new account. Use separate profiles or sign out and back in one tab.
 - A 401 response does not automatically sign the client out. Reload to check the session again.
 - Retrying a report submission after a lost response can create a duplicate. Check **My reports** first.
+- Removing EXIF also removes the camera's orientation tag. Browsers show the stored pixels as they are, so some phone photos may appear sideways or upside down.
 - The map needs WebGL and network access to OpenFreeMap. The Inter web font also loads online. With the local server running, the report list and neighborhood selector still work if the map is unavailable.
 
 ## Project structure
