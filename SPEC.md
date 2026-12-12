@@ -417,3 +417,34 @@ Dependencies (done by Claude): react-router-dom 7, Vite 8, @vitejs/plugin-react 
 
 ### Docs
 README "Known limitations" loses these four items; STUDY_GUIDE gets Q&A 99–103.
+
+## Phase 8 — Compact mobile header + display settings
+### Mobile header (below Tailwind `sm`, 640 px)
+Measured problem: at 390 px the header used four rows (~180 px) and pushed the map half
+way down the screen.
+- Row 1: logo · EN|BS · display settings button · bell (signed in) · account button
+  (person icon, aria-label "My account (Amra Kovačević)", links to `/account`; admins:
+  links to `/admin`) — signed out: "Sign in" link instead of bell + account.
+- Row 2: the main nav (Map, Report, Track, City status), unchanged.
+- The big "Report a problem" button is hidden below `sm` (nav "Report" goes to the same page).
+- "Sign out" is hidden from the mobile header and shown on `/account` (and `/admin`)
+  as a normal button at the top. Desktop (≥ sm) header stays exactly as it is now.
+- Header must stay ≤ 2 rows at 390 px in **both** languages.
+
+### Display settings (WCAG 1.4.4 resize text, 1.4.6 contrast enhanced)
+- An "Aa" button (aria-label "Display settings", aria-expanded) opens a small panel
+  (same behaviour as the bell: Esc closes, focus returns) with two groups of toggle buttons:
+  - **Text size**: Normal / Large / Extra large → sets the root font size to 100 % /
+    112.5 % / 125 % (`html` class `text-scale-1|2|3`). Tailwind uses rem, so the
+    whole interface grows. Layout must not break at Extra large (no horizontal page scroll at 390 px).
+  - **Contrast**: Standard / High → `html.high-contrast`: muted text becomes near-white
+    (#E6EDF7), glass panels become solid #0B1220 with a 2 px light border, borders
+    `edge` become #94A3B8, focus ring 3 px, the map tile labels are not touched.
+    Implement by turning the Tailwind colors `muted`, `edge`, `panel` into CSS
+    variables (`rgb(var(--muted) / <alpha-value>)` pattern) defined in `:root` and
+    overridden in `html.high-contrast`. Keep every current color identical in Standard.
+- Both choices are saved in localStorage (`cityfix-display`) and applied before the first
+  paint (small inline script in index.html) so the page does not flash.
+- If the OS asks for more contrast (`prefers-contrast: more`) and the user never chose,
+  start in High.
+- All new texts translated in bs.js.
