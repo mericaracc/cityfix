@@ -11,6 +11,8 @@
     "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "seed": "npm --prefix server run seed",
     "demo:reset": "npm --prefix server run demo:reset",
+    "db:test": "npm --prefix server run db:test",
+    "typecheck": "npm --prefix server run typecheck",
     "test": "npm --prefix server test && npm --prefix client test",
     "lint": "npm --prefix server run lint && npm --prefix client run lint",
     "build": "npm --prefix client run build",

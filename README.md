@@ -22,13 +22,22 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ## Run locally
 
-Use **Node.js 22+** and npm. Start in the project root with ports 4000 and 5180 free. These are first-run instructions. Keep your existing `server/.env` if you already configured it.
-
-**Seeding replaces `server/data/db.json`**, including any accounts and reports you added. It leaves uploaded files in place. Stop the server before reseeding.
+Use **Node.js 22.12+**, npm and **PostgreSQL 17**. Start PostgreSQL and make sure your database user can create databases. Run these first-time setup commands from the project root. **Skip the copy command if you already have `server/.env`.**
 
 ```sh
 npm run install:all
+createdb cityfix
+createdb cityfix_test
 cp server/.env.example server/.env
+```
+
+If you already have `server/.env`, keep it and add the two database settings from `server/.env.example`. Replace `USER` with your PostgreSQL username in both URLs. Use `DATABASE_URL=postgresql://USER@localhost:5432/cityfix` for the app and `TEST_DATABASE_URL=postgresql://USER@localhost:5432/cityfix_test` for the tests. **The tests empty the test database before each case.**
+
+Apply the migrations to both databases, then seed the app and start it with ports 4000 and 5180 free. **Seeding replaces all CityFix data in the app database**, including any accounts and reports you added. It leaves existing uploads in place. Stop the server before reseeding.
+
+```sh
+(cd server && npx prisma migrate deploy)
+npm run db:test
 npm run seed
 npm run dev
 ```
@@ -37,7 +46,7 @@ Open [http://localhost:5180](http://localhost:5180). Vite requires that exact po
 
 ### Demo accounts
 
-The seed creates these **demo-only** accounts and 16 sample reports. The passwords are public. Use them only for the local course demo.
+The seed creates these **demo-only** accounts and 16 sample reports. It also creates 51 residents who count toward support totals and cannot sign in. The passwords below are public. Use them only for the local course demo.
 
 | Person | Portal | Email | Password |
 | --- | --- | --- | --- |
@@ -66,9 +75,11 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | `npm run install:all` | Installs dependencies in the root, server and client packages. |
 | `npm run seed` | Rebuilds the demo database, hashes passwords and shifts dates so the newest report is about an hour old. |
 | `npm run demo:reset` | Runs the seed and also deletes uploaded photos: the clean start for a demo. Stop the server first; the command refuses to run while it is listening. |
-| `npm run dev` | Runs Node in watch mode and Vite together using concurrently. |
-| `npm test` | Runs the server’s Node test suite (temporary data and uploads), then the React tests (Vitest + Testing Library in jsdom). |
-| `npm run lint` | Runs ESLint in the server and then the client. |
+| `npm run dev` | Runs the TypeScript server in watch mode and Vite together using concurrently. |
+| `npm run db:test` | Applies pending Prisma migrations to the test database. Run it before the first test and after migration changes. |
+| `npm test` | Runs server tests serially with the test database and temporary uploads, then the React tests. |
+| `npm run typecheck` | Checks the server, scripts and tests with TypeScript. |
+| `npm run lint` | Checks the server with TypeScript and the client with ESLint. |
 | `npm run build` | Builds the client into `client/dist/` with Vite. |
 | `npm start` | Starts Express, which also serves the client if the build exists. |
 
