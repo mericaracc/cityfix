@@ -66,8 +66,9 @@ export default function NavBar() {
             <span aria-hidden="true" className="text-xl leading-none">+</span>{t('Report a problem')}
           </Link>
         </div>
-        {/* Anchor both panels to the end of the row, even when the bell has a button after it. */}
-        <div className="relative ml-auto flex items-center gap-1 sm:gap-2">
+        {/* Anchor both panels to the end of the row, even when the bell has a button after it.
+            From md the account buttons share the row, so only they push right and these follow them. */}
+        <div className="relative ml-auto flex items-center gap-1 sm:gap-2 md:ml-0 md:border-l md:border-muted/30 md:pl-3">
           <LanguageSwitch />
           <DisplaySettings />
           {user && <NotificationBell key={user.id} />}
