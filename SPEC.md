@@ -361,3 +361,22 @@ Public notification shape: `{ id, code, title, status, note, at, read }` (no `us
   dictionary has the exact English text. User-written content (titles,
   descriptions, admin notes) and neighborhood names are never translated.
 - Dates via `Intl` with the chosen locale (`bs-BA` / `en-GB`).
+
+## Phase 6 — Privacy of photos (strip metadata)
+Phone photos often carry EXIF: GPS position, time, phone model, sometimes the owner's
+name. Reports are public, so CityFix removes this metadata before a photo is stored.
+- New module `server/src/stripMetadata.js`, plain Node (Buffer), **no new dependency**:
+  - JPEG: walk the marker segments up to Start-of-Scan; drop APP1 (EXIF/XMP), APP2–APP15
+    except APP2 ICC colour profile is also dropped (keep it simple: keep only APP0/JFIF
+    plus all non-APP segments), drop COM (comment). Copy the scan data unchanged.
+  - PNG: walk the chunks; drop `eXIf`, `tEXt`, `zTXt`, `iTXt`, `tIME`; keep the others.
+  - WebP: walk the RIFF chunks; drop `EXIF` and `XMP `; fix the RIFF size; if a `VP8X`
+    header exists, clear its EXIF (0x08) and XMP (0x04) flag bits.
+  - A malformed file is rejected with the existing 400 photo message (never stored).
+- `uploads.js` calls it after the magic-byte check and writes the cleaned bytes.
+  The orientation tag lives in EXIF; browsers then show the raw orientation. Accepted
+  trade-off for privacy (documented in README "Known limitations").
+- Tests: a JPEG, PNG and WebP built in the test file with fake GPS/EXIF/text chunks;
+  after upload the served file contains none of the marker strings ("Exif", "GPS",
+  the fake owner name) and still starts with the right magic bytes and is decodable
+  structure-wise (JPEG ends with FFD9, PNG chunks walk to IEND, RIFF size matches).
