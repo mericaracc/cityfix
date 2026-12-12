@@ -95,6 +95,8 @@ export default {
   'Zoom out': 'Udalji',
   'Drag to rotate map, click to reset north': 'Povuci za okretanje karte ili klikni za usmjeravanje prema sjeveru',
   'Close popup': 'Zatvori prozor',
+  '{tiles} {copyright} Data from {osm}': '{tiles} {copyright} Podaci: {osm}',
+  'Invalid photo action': 'Nepoznata radnja za fotografiju',
   'Toggle attribution': 'Prikaži ili sakrij izvore podataka',
 
   // Report form
