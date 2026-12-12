@@ -24,7 +24,8 @@ Reporting, tracking and support flows come in later phases.
   Passwords hashed with Node's built-in `crypto.scrypt` (no bcrypt dependency).
 - Storage: JSON files in `server/data/`, read/written only through
   `server/src/store.js`, writes serialized by a promise queue.
-- Tests: `node:test` + `node:assert` + `supertest` (server).
+- Tests: `node:test` + `node:assert` + `supertest` (server); `vitest` + `@testing-library/react` +
+  `jsdom` (client, dev-only, phase 15 — the user approved them on 2026-12-12; nothing ships to the browser).
 - Lint: ESLint 9 flat config in both packages.
 
 ## Repository layout
@@ -599,3 +600,64 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
 - **Staff password.** `CITYFIX_ADMIN_PASSWORD` in `server/.env` replaces the public demo staff
   password when seeding. README says the listed passwords are demo-only.
 - Counters live in `server/src/limiter.js` (`createLimiter({ max, windowMs })`), in memory.
+
+## Phase 15 — Report wizard, skeletons and toasts, light theme, React tests (2026-12-12)
+
+### 15a Step-by-step report form (`/report`)
+- Same single `<form>` and the same state in `ReportForm`, split into 4 steps:
+  1 Location · 2 Category · 3 Description · 4 Photo and review.
+- Top: progress bar + ordered list of the 4 step names; the current one has `aria-current="step"`,
+  done steps show a check. Text "Step {n} of 4" for screen readers and sighted users.
+- Buttons: **Back** (not on step 1) and **Next**; on step 4 **Submit report**.
+  The form's onSubmit runs `next()` on steps 1–3 (so Enter in the title goes forward) and `submit()` on step 4.
+- Next validates only the current step with the existing rules and messages and focuses the first
+  problem (pin → `#neighborhood`, category → first `.category-chip`, text fields, photo).
+- On every step change focus moves to the step heading (`tabIndex={-1}`), and the page scrolls to top
+  (instant when `prefers-reduced-motion`).
+- Values survive Back/Next (state stays in `ReportForm`). The map is only mounted on step 1; the pin stays.
+- NearbyReports shows on step 2 once a category is chosen (needs pin + category, as now).
+- Step 4: PhotoInput + a summary card (location/neighbourhood, category, title, description, photo name)
+  with an **Edit** button per row that jumps to that step. Server errors appear on step 4.
+- Layout works at 320 px; no horizontal scroll. The existing `requestId` retry rule is unchanged.
+
+### 15b Skeleton loading and toasts
+- `components/Skeleton.jsx`: grey blocks in the shape of the content (`aria-hidden="true"`), pulsing;
+  no animation under `prefers-reduced-motion`. The existing loading sentence stays as `sr-only`
+  inside `role="status"` so screen readers still hear it.
+  Used for: home report list (3 cards), My reports (account), City status (tiles + rows),
+  admin summary, admin queue, photo review, tracking page, notification panel.
+- `components/Toast.jsx`: `ToastProvider` (wraps App in main.jsx) + `useToast()` → `showToast(text)`.
+  One always-present live region (`role="status"`, `aria-live="polite"`), fixed bottom-right
+  (bottom-centre under 640 px), max 3 toasts, each hides after 4 s, has a close button (×, labelled
+  "Close message"), does not steal focus, no slide animation under reduced motion.
+- Toasts for: support added / removed (Me too), status update saved (admin), photo approved / removed
+  (admin), signed out. Do not duplicate an inline message that already says the same thing.
+- Callers pass already-translated text (`t(...)`); every new English text is in bs.js.
+
+### 15c Light theme
+- Aa panel gets a third group **Theme: Dark | Light** (saved in `cityfix-display` as `theme`,
+  default `dark`; index.html applies the `light` class before React loads, like contrast and size).
+- Colours become CSS variables (`rgb` triplets) used by Tailwind: `night` (page background),
+  `light` (main text), `panel`, `muted`, `edge`, the accents `coral cyan lime violet`, and a new
+  `on-accent` for text on accent fills (dark theme #0B1220, light theme white).
+  Light theme values: background #F5F7FB, text #0F172A, panel white, muted #475569,
+  coral #C42B31, cyan #0E7490, lime #4D7C0F, violet #6D28D9 (all ≥ 4.5:1 on white).
+- Replace hard-coded dark-only classes (`white/…` overlays, `text-red-300`, `slate-…`, `text-night` on
+  accent fills) with the variable colours so both themes work. High contrast works in both themes.
+- The map stays dark in both themes: the neon pins are designed for a dark map and the map is
+  an image of the city, not text. Map popups and controls follow the theme.
+- Acceptance: Lighthouse accessibility 100 and axe 0 violations in light theme (EN, normal and high
+  contrast) on home, track, status, report, account, admin.
+
+### 15d React tests
+- `vitest` (environment `jsdom`) + `@testing-library/react`; `client/src/**/*.test.jsx` next to the code,
+  setup file `client/src/test/setup.js`. `npm test` in client runs `vitest run`; the root `npm test`
+  runs server and client tests; CI runs both.
+- Test behaviour the user sees, through roles and labels (no class names, no snapshots):
+  the wizard (Next blocked with an error and focus on the problem, Back keeps values, Enter in title
+  goes forward, Edit jumps back, submit sends one request), meaningful-text rule, Me too
+  (signed out → link, own report → no button, optimistic count and rollback on error, toast),
+  toasts (appear, close, auto-hide with fake timers), language `t()` with placeholders and the BS switch,
+  ReportProgress steps, Display settings (theme/contrast/size classes and storage), home search
+  (accent-insensitive, place match).
+- API calls are mocked with `vi.mock('../api')`; the map is never rendered in tests (mock MapSlot/LocationPicker).
