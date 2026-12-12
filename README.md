@@ -2,7 +2,7 @@
 
 CityFix helps Sarajevo residents work toward a cleaner, safer and more accessible city. A resident can mark a broken ramp, overflowing bin, pothole or faulty streetlight on a map, add a photo and follow the repair with a tracking code. Neighbors can support the same report, staff can post updates, and everyone can see what has been fixed.
 
-[Live demo script](docs/DEMO_SCRIPT.md) · [Oral exam study guide](docs/STUDY_GUIDE.md) · [Project specification](SPEC.md)
+[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [Oral exam study guide](docs/STUDY_GUIDE.md) · [Project specification](SPEC.md)
 
 ## What you can do
 
@@ -150,6 +150,8 @@ cityfix/
 ├── README.md                          Setup and API reference
 ├── docs/
 │   ├── DEMO_SCRIPT.md                 Timed presentation and backup plan
+│   ├── CODE_TOUR.md                   Reading order through the code for the team
+│   ├── SOURCES.md                     Checked figures for the presentation
 │   ├── STUDY_GUIDE.md                 Oral exam questions and code references
 │   └── design/codex-D-night-dashboard.png  Design reference
 ├── server/
