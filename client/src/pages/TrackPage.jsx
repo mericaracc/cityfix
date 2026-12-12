@@ -1,18 +1,18 @@
 import { useLanguage, useT } from '../i18n/LanguageProvider'
 import { historyNote } from '../i18n/history'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getReport } from '../api'
 import { categories } from '../categories'
 import Button from '../components/Button'
 import Field from '../components/Field'
-import MapLoading from '../map/MapLoading'
-
-// ReportMap is a named export, so lazy() gets it wrapped as the module's default.
-const ReportMap = lazy(() => import('../components/CityMap').then((m) => ({ default: m.ReportMap })))
 import MeTooButton from '../components/MeTooButton'
 import StillBroken from '../components/StillBroken'
 import StatusChip from '../components/StatusChip'
+import MapSlot from '../map/MapSlot'
+
+// ReportMap is a named export, so lazy() gets it wrapped as the module's default.
+const ReportMap = lazy(() => import('../components/CityMap').then((m) => ({ default: m.ReportMap })))
 
 const codeFormat = /^CF-[A-Z0-9]{6}$/i
 
@@ -130,9 +130,9 @@ function ReportDetail({ code }) {
         </div>
         <StillBroken report={report} onUpdate={setReport} />
         <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className="isolate h-64 overflow-hidden rounded-xl border border-edge">
-          <Suspense fallback={<MapLoading />}>
+          <MapSlot message={t('Map unavailable — {neighborhood}', { neighborhood: report.neighborhood })}>
             <ReportMap report={report} />
-          </Suspense>
+          </MapSlot>
         </section>
       </div>
       <div className="min-w-0 space-y-5">

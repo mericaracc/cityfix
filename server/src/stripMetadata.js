@@ -70,6 +70,8 @@ function stripPng(bytes) {
     if (end > bytes.length) return null;
     if (offset === 8 && type !== 'IHDR') return null;
     if (type === 'IHDR' && (offset !== 8 || length !== 13)) return null;
+    // IHDR starts with width and height; an image without pixels is not a photo.
+    if (type === 'IHDR' && (bytes.readUInt32BE(offset + 8) === 0 || bytes.readUInt32BE(offset + 12) === 0)) return null;
     if (type === 'IDAT' && length > 0) hasData = true;
     if (!metadata.includes(type)) written += bytes.copy(clean, written, offset, end);
     if (type === 'IEND') {
@@ -94,7 +96,10 @@ function stripWebp(bytes) {
     const end = offset + 8 + length + (length % 2); // RIFF pads odd chunks.
     if (end > bytes.length) return null;
     if (type === 'VP8X' && (offset !== 12 || length !== 10)) return null;
-    if (['VP8 ', 'VP8L', 'ANMF'].includes(type) && length > 0) hasImage = true;
+    // Each image chunk starts with a fixed header (VP8 10 bytes, VP8L 5, ANMF 16),
+    // so anything shorter cannot hold a picture.
+    const minimum = { 'VP8 ': 10, VP8L: 5, ANMF: 16 }[type];
+    if (minimum && length >= minimum) hasImage = true;
     if (type !== 'EXIF' && type !== 'XMP ') written += bytes.copy(clean, written, offset, end);
     offset = end;
   }
