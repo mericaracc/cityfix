@@ -726,3 +726,25 @@ client and its tests keep working between phases.
 - **Demo:** `npm run demo:reset` empties the tables and seeds again (still refuses while the API listens);
   uploads handling unchanged. README "Run it" gains: start PostgreSQL, `createdb cityfix`,
   set DATABASE_URL, `npx prisma migrate deploy`, `npm run seed`.
+
+## Phase 17 — Client in TypeScript, course-style React
+- **Match `npm create vite@latest -- --template react-ts`** (create-vite 9.4, checked 2026-12-12): React 19,
+  TypeScript ~7.0.2, `tsconfig.json` + `tsconfig.app.json` + `tsconfig.node.json` exactly like the template
+  (+ `"types": ["vite/client", "vitest/globals"]` only if tests need it), `vite.config.ts`,
+  lint = **oxlint** with the template's `.oxlintrc.json`, build = `tsc -b && vite build`.
+  ESLint is removed from the client. Router package is `react-router` (as in the slides), not `react-router-dom`.
+- Every `.js/.jsx` in client/src becomes `.ts/.tsx` (tests `.test.tsx`). Shared API shapes in
+  `client/src/types.ts` (`type` aliases: PublicReport, HistoryEntry, PublicUser, Notification, CityStatus…),
+  mirroring server/src/types.ts. No `any`. Component props get a `type …Props`.
+- **Use only what the course showed, unless it is needed:**
+  - Remove `useCallback` and `useMemo` (plain functions / plain computation in render).
+  - Remove `lazy` + `Suspense` and the class error boundary (`MapSlot`): import maps normally; BaseMap
+    catches a failed map start (try/catch around `new maplibregl.Map`, plus the map `error` event) and
+    shows the same "Map unavailable — use the list." fallback.
+  - Remove the cross-tab sync (`BroadcastChannel`, `visibilitychange`). A request that gets 401 still
+    signs the tab out (existing behaviour).
+  - Keep `useRef` only for focus management and the map instance/markers (explain in a comment).
+  - Keep `useLocation` / `useSearchParams` / `<Navigate>` only for the sign-in redirect (`?next=`).
+- Behaviour, text, accessibility and the HTTP calls stay the same. All 39 client tests keep their intent
+  (rename to .test.tsx, adapt to removed features: e.g. no MapSlot mock needed).
+- Acceptance: `npx tsc -b`, `npx oxlint`, `npx vitest run`, `npx vite build` all pass.
