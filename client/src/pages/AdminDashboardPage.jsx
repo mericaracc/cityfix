@@ -4,6 +4,7 @@ import useFetch from '../useFetch'
 import { getSummary } from '../api'
 import { categories } from '../categories'
 import { statuses } from '../statuses'
+import PhotoReview from '../components/admin/PhotoReview'
 import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
 
@@ -46,6 +47,7 @@ export default function AdminDashboardPage() {
           <SummaryCard title={t('Users')} counts={summary.users} labels={users} />
         </div>
       )}
+      <PhotoReview count={summary?.photosToReview} onUpdated={setLastUpdate} />
       <ReportQueue onUpdated={setLastUpdate} />
     </div>
   )

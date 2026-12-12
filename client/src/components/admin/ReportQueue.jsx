@@ -52,7 +52,7 @@ export default function ReportQueue({ onUpdated }) {
   const visible = reports && reportsFor(status)
   return (
     <section className="mt-8 space-y-4" aria-labelledby="queue-title">
-      <h2 className="section-title" id="queue-title">{t('Report queue')}</h2>
+      <h2 className="section-title" id="queue-title" tabIndex={-1}>{t('Report queue')}</h2>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
           {Object.entries(tabs).map(([key, tab]) => (

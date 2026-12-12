@@ -1,6 +1,6 @@
 import { useT } from '../i18n/LanguageProvider'
 
-function ReportPhoto({ src, title, caption }) {
+function ReportPhoto({ src, title, caption, pending }) {
   const t = useT()
   return (
     <figure>
@@ -13,6 +13,11 @@ function ReportPhoto({ src, title, caption }) {
         height="480"
         className="aspect-[4/3] w-full rounded-xl border border-edge bg-night object-contain"
       />
+      {pending && (
+        <p className="mt-1.5 text-sm text-muted">
+          {t('Waiting for review — only you and the city staff can see this photo.')}
+        </p>
+      )}
     </figure>
   )
 }
@@ -26,7 +31,10 @@ export default function ReportPhotos({ report }) {
 
   return (
     <div className={photo && afterPhoto ? 'grid gap-3 sm:grid-cols-2' : ''}>
-      {photo && <ReportPhoto src={photo} title={title} caption={afterPhoto && t('Before')} />}
+      {photo && (
+        <ReportPhoto src={photo} title={title} caption={afterPhoto && t('Before')}
+          pending={report.isMine && report.photoStatus === 'pending'} />
+      )}
       {afterPhoto && <ReportPhoto src={afterPhoto} title={title} caption={t('After')} />}
     </div>
   )

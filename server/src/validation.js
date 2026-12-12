@@ -9,6 +9,18 @@ export function reportLocationError(category, lat, lng) {
   return null;
 }
 
+export function meaningfulTextError(text, { minWords }) {
+  const words = text.match(/\p{L}{2,}/gu) ?? [];
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const nonSpaces = text.match(/\S/gu) ?? [];
+  if (words.length < minWords || letters.length * 2 < nonSpaces.length || /(.)\1{5}/su.test(text)) {
+    return minWords === 1
+      ? 'Use words in the title, not only numbers or symbols'
+      : 'Describe the problem in words (at least 3 words)';
+  }
+  return null;
+}
+
 export function reportError(title, description, category, lat, lng, requestId) {
   if (requestId !== undefined && (typeof requestId !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(requestId))) {
     return 'Invalid request';
@@ -19,7 +31,9 @@ export function reportError(title, description, category, lat, lng, requestId) {
   if (description.length < 10 || description.length > 1000) {
     return 'Description must be between 10 and 1000 characters';
   }
-  return reportLocationError(category, lat, lng);
+  return meaningfulTextError(title, { minWords: 1 }) ||
+    meaningfulTextError(description, { minWords: 3 }) ||
+    reportLocationError(category, lat, lng);
 }
 
 // Form fields can be missing or not text; treat those as an empty string.

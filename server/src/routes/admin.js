@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import { Router } from 'express';
 import { requireAdmin, requireUser } from '../auth.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
-import { readJson, updateReportStatus } from '../store.js';
+import { readJson, reviewReportPhoto, updateReportStatus } from '../store.js';
 import { withPhoto } from '../uploads.js';
 import { categories, normalizeCode, trimmed } from '../validation.js';
 
@@ -25,12 +25,15 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
       const { reports, users } = await readJson(dbFile);
       const byStatus = { open: 0, in_progress: 0, fixed: 0 };
       const byCategory = { roads: 0, garbage: 0, streetlights: 0, accessibility: 0 };
+      let photosToReview = 0;
       for (const report of reports) {
         byStatus[report.status] += 1;
         byCategory[report.category] += 1;
+        if (report.photoStatus === 'pending') photosToReview += 1;
       }
       res.json({
         counts: { byStatus, byCategory },
+        photosToReview,
         users: {
           residents: users.filter(user => user.role === 'resident').length,
           admins: users.filter(user => user.role === 'admin').length,
@@ -86,6 +89,24 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
   }
 
   router.patch('/reports/:code', adminOnly, withPhoto(uploadsDir, 'afterPhoto', changeStatus));
+
+  router.patch('/reports/:code/photo', adminOnly, async (req, res, next) => {
+    const { action } = req.body;
+    if (action !== 'approve' && action !== 'remove') {
+      return res.status(400).json({ error: 'Invalid photo action' });
+    }
+    try {
+      const code = normalizeCode(req.params.code);
+      const { report, notPending, removedPhoto } = await reviewReportPhoto(dbFile, code, action);
+      if (notPending) return res.status(400).json({ error: 'This report has no photo waiting for review' });
+      if (!report) return res.status(404).json(reportNotFound);
+      // Keep the file until the report and notification are safely saved.
+      if (removedPhoto) await rm(join(uploadsDir, basename(removedPhoto)), { force: true });
+      res.json({ report: publicReport(report, req.user) });
+    } catch (error) {
+      next(error);
+    }
+  });
 
   return router;
 }

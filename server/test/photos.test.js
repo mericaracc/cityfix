@@ -1,15 +1,132 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import request from 'supertest';
+import { publicReport } from '../src/publicReport.js';
 import { readJson } from '../src/store.js';
 import {
-  admin, app, cookie, dbFile, get, jpeg, login, patchReport, png, problem,
-  repairForm, reportForm, resident, seeded, uploadsDir, webp,
+  admin, app, cookie, dbFile, get, jpeg, login, otherResident, patchReport, png, problem,
+  repairForm, reportForm, resident, seeded, supportReport, uploadsDir, webp,
 } from './helpers.js';
 
 const photoError = { error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
+const noPendingPhoto = { error: 'This report has no photo waiting for review' };
+
+function reviewPhoto(session, code, action) {
+  return patchReport(session, code + '/photo', { action });
+}
+
+test('older photos without a review status are public', () => {
+  const report = { ...seeded.reports[0], authorId: resident.id, photo: '/uploads/old.jpg' };
+  assert.equal(publicReport(report).photo, report.photo);
+  assert.equal(publicReport(report, resident).photoStatus, 'approved');
+  assert.equal(publicReport(report, admin).photoStatus, 'approved');
+  assert.equal('photoStatus' in publicReport(report, otherResident), false);
+});
+
+test('only the author and admins see pending photos until approval', async () => {
+  const author = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(author, { photoStatus: 'approved' })
+    .attach('photo', jpeg, 'road.jpg').expect(201);
+  const { code, photo } = report;
+  assert.equal(report.photoStatus, 'pending');
+  assert.equal((await get('/admin/summary', staff)).body.photosToReview, 1);
+  const queue = await get('/admin/reports', staff).expect(200);
+  const pending = queue.body.reports.find(item => item.code === code);
+  assert.equal(pending.photo, photo);
+  assert.equal(pending.photoStatus, 'pending');
+
+  for (const session of [null, other, author, staff]) {
+    const canSee = session === author || session === staff;
+    for (const path of ['/reports', '/reports/' + code]) {
+      const { body } = await get(path, session).expect(200);
+      const item = body.report ?? body.reports.find(item => item.code === code);
+      assert.equal(item.photo, canSee ? photo : null);
+      assert.equal(item.photoStatus, canSee ? 'pending' : undefined);
+    }
+  }
+
+  const approved = await reviewPhoto(staff, code.toLowerCase(), 'approve').expect(200);
+  assert.equal(approved.body.report.photoStatus, 'approved');
+  assert.equal((await get('/admin/summary', staff)).body.photosToReview, 0);
+  for (const session of [null, other]) {
+    const { body } = await get('/reports/' + code, session).expect(200);
+    assert.equal(body.report.photo, photo);
+    assert.equal('photoStatus' in body.report, false);
+  }
+  await reviewPhoto(staff, code, 'remove').expect(400, noPendingPhoto);
+  await request(app).get(photo).expect(200);
+  assert.deepEqual((await readJson(dbFile)).notifications, seeded.notifications);
+});
+
+test('removal deletes the file and notifies only the author once', async () => {
+  const author = cookie(await login(otherResident));
+  const supporter = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'road.jpg').expect(201);
+  const { code, title, photo } = report;
+  await patchReport(staff, code, { status: 'in_progress', note: 'Work started' }).expect(200);
+  await supportReport(supporter, code).expect(200);
+
+  const results = await Promise.all([reviewPhoto(staff, code, 'remove'), reviewPhoto(staff, code, 'remove')]);
+  const [removed, repeat] = results.sort((a, b) => a.status - b.status);
+  assert.equal(removed.status, 200);
+  assert.equal(removed.body.report.photo, null);
+  assert.equal(removed.body.report.photoStatus, null);
+  assert.equal(repeat.status, 400);
+  assert.deepEqual(repeat.body, noPendingPhoto);
+  assert.equal((await get('/admin/summary', staff)).body.photosToReview, 0);
+  await request(app).get(photo).expect(404);
+  assert.deepEqual(await readdir(uploadsDir), []);
+  const { reports, notifications } = await readJson(dbFile);
+  assert.equal(reports[0].photo, null);
+  assert.equal('photoStatus' in reports[0], false);
+  assert.equal(reports[0].history.length, 2);
+  assert.equal(notifications.filter(item => item.code === code).length, 2);
+  const { body } = await get('/notifications', author).expect(200);
+  const [notice] = body.notifications;
+  assert.equal(body.unread, 2);
+  assert.ok(notice.id && Number.isFinite(Date.parse(notice.at)));
+  assert.deepEqual(notice, {
+    id: notice.id, code, title, status: 'in_progress', at: notice.at, read: false,
+    note: 'Your photo was removed because it did not show the problem.',
+  });
+});
+
+test('failed removal keeps the pending photo and inbox intact', async t => {
+  const author = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'road.jpg').expect(201);
+  const before = await readJson(dbFile);
+  t.mock.method(console, 'error', () => {});
+  // Block the temporary write so the store cannot commit the removal.
+  await mkdir(dbFile + '.tmp');
+  try {
+    await reviewPhoto(staff, report.code, 'remove').expect(500);
+  } finally {
+    await rmdir(dbFile + '.tmp');
+  }
+  assert.deepEqual(await readJson(dbFile), before);
+  await request(app).get(report.photo).expect(200);
+});
+
+test('photo review requires an admin, valid action, known code and pending photo', async () => {
+  const author = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'road.jpg').expect(201);
+  const before = await readJson(dbFile);
+  await reviewPhoto(null, report.code, 'approve').expect(401);
+  await reviewPhoto(author, report.code, 'approve').expect(403);
+  for (const action of ['reject', undefined, ['remove']]) {
+    await reviewPhoto(staff, report.code, action).expect(400, { error: 'Invalid photo action' });
+  }
+  await reviewPhoto(staff, 'CF-000000', 'approve').expect(404, { error: 'No report with this tracking code' });
+  await reviewPhoto(staff, seeded.reports[0].code, 'remove').expect(400, noPendingPhoto);
+  assert.deepEqual(await readJson(dbFile), before);
+});
 
 test('a public JPEG contains no EXIF location or owner from the upload', async () => {
   const session = cookie(await login(resident));
@@ -36,7 +153,7 @@ test('multipart reports use numeric coordinates and serve a UUID photo named by 
   assert.deepEqual(await readdir(uploadsDir), [name]);
   assert.deepEqual(await readFile(join(uploadsDir, name)), png);
   const tracking = await get('/reports/' + report.code).expect(200);
-  assert.equal(tracking.body.report.photo, report.photo);
+  assert.equal(tracking.body.report.photo, null);
   const image = await request(app).get(report.photo).expect(200)
     .expect('Content-Type', 'image/png')
     .expect('X-Content-Type-Options', 'nosniff')
@@ -133,7 +250,7 @@ test('marking fixed saves the after photo and reopening preserves both photos', 
   assert.deepEqual(image.body, webp);
   await patchReport(staff, report.code, { status: 'open', note: 'Reopened' }).expect(200);
   const tracking = await get('/reports/' + report.code).expect(200);
-  assert.equal(tracking.body.report.photo, report.photo);
+  assert.equal(tracking.body.report.photo, null);
   assert.equal(tracking.body.report.afterPhoto, afterPhoto);
 
   // Fixing again with a new after photo deletes the old file instead of leaving it public.

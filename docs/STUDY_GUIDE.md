@@ -480,3 +480,21 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 106. **How does high contrast work, and why apply it before the first paint?**  
    Tailwind reads the colors for muted text, borders and panels from CSS variables on `:root`. The `high-contrast` class on `<html>` changes those values, makes glass panels solid with light borders and thickens the focus ring. Map labels keep their own colors. A short script in `index.html` reads `cityfix-display` from local storage before the browser draws the page. With no saved contrast choice, it checks `prefers-contrast: more`. Applying both settings this early avoids a flash of the wrong colors and a jump in text size while React loads.  
    [client/tailwind.config.js](../client/tailwind.config.js) · `colors` • [client/src/index.css](../client/src/index.css) · `html.high-contrast` • [client/index.html](../client/index.html)
+
+## Meaningful text and photo review
+
+107. **What counts as meaningful report text?**  
+   After the length check, a title needs at least one word and a description needs at least three. A word is a run of two or more Unicode letters, so č, ć, š, ž and đ count. At least half of the non-space characters must be letters. Six or more copies of the same character in a row fail the check. “Rupa na cesti kod škole” passes all three checks. “1231231231” meets the description length limit but contains no words.  
+   [server/src/validation.js](../server/src/validation.js) · `meaningfulTextError` • [client/src/components/ReportDetails.jsx](../client/src/components/ReportDetails.jsx) · `invalidLength, meaningfulTextError, reportFieldError`
+
+108. **Why check the text on the server if the form already checks it?**  
+   The form gives immediate feedback and puts focus on the first invalid field. Anyone can skip the form and send a request directly to the API. The server checks the same rules before saving so every report has to pass them.  
+   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `submit` • [server/src/validation.js](../server/src/validation.js) · `reportError, meaningfulTextError`
+
+109. **Who can see a resident’s photo while it waits for review?**  
+   A new photo starts as `pending`. The server gives its URL only to the author and admins. Everyone else gets `photo: null`, so the report stays visible without a photo icon or image. Staff can approve the photo to make it public or confirm removal to delete it and notify the author through the bell. Older photos without a review status count as approved. Staff repair photos need no review.  
+   [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport` • [client/src/components/admin/PhotoReview.jsx](../client/src/components/admin/PhotoReview.jsx) · `PhotoReview` • [client/src/api.js](../client/src/api.js) · `reviewPhoto` • [client/src/components/NotificationBell.jsx](../client/src/components/NotificationBell.jsx) · `NotificationBell`
+
+110. **Why do staff review photos instead of using automatic image recognition?**  
+   A valid JPEG could show a perfectly good road. No simple rule can reliably tell whether the image shows the pothole described in the report. Staff can compare the photo with the report before publishing it. An external AI service would cost money and send residents’ photos to a third party. Image recognition was also outside the course.  
+   [client/src/components/admin/PhotoReview.jsx](../client/src/components/admin/PhotoReview.jsx) · `PhotoReview` • [client/src/components/ReportPhotos.jsx](../client/src/components/ReportPhotos.jsx) · `ReportPhotos`

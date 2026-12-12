@@ -19,6 +19,7 @@ test('admin summary returns counts for every category, status and role', async (
       byStatus: { open: 7, in_progress: 4, fixed: 5 },
       byCategory: { roads: 4, garbage: 4, streetlights: 4, accessibility: 4 },
     },
+    photosToReview: 0,
     users: { residents: 2, admins: 1 },
   });
 });

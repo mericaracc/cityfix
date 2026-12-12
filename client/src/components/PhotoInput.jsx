@@ -11,7 +11,7 @@ export function photoError(file) {
   return ''
 }
 
-export default function PhotoInput({ name, label, file, onChange, disabled }) {
+export default function PhotoInput({ name, label, hint, file, onChange, disabled }) {
   const t = useT()
   const input = useRef(null)
   const [preview, setPreview] = useState('')
@@ -49,8 +49,10 @@ export default function PhotoInput({ name, label, file, onChange, disabled }) {
         aria-describedby={name + '-help'}
         onChange={(event) => onChange(event.target.files[0] || null)}
       />
-      <p id={name + '-help'} role={error ? 'alert' : undefined} className={error ? 'text-red-300' : 'text-muted'}>
-        {error ? t(error) : t('JPEG, PNG or WebP up to 3 MB.')}
+      <p id={name + '-help'} className="text-muted">
+        {error
+          ? <span role="alert" className="text-red-300">{t(error)}</span>
+          : t('JPEG, PNG or WebP up to 3 MB.')} {hint}
       </p>
       {file && (
         <div className="flex flex-wrap items-center gap-3">

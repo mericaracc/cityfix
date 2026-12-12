@@ -3,6 +3,7 @@ import { mkdir, readdir, rmdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import { neighborhoods, nearestNeighborhood } from '../src/neighborhoods.js';
 import { readJson, replaceDatabase } from '../src/store.js';
+import { meaningfulTextError, reportError } from '../src/validation.js';
 import {
   admin, cookie, createReport, dbFile, get, jpeg, login, otherResident, problem,
   reportForm, resident, restartApp, seeded, supportReport, uploadsDir,
@@ -91,7 +92,7 @@ test('creating a report trims text and sets ownership, code, location and histor
   assert.ok(Number.isFinite(Date.parse(report.createdAt)));
   assert.deepEqual(report, {
     ...problem, id: report.id, code: report.code, createdAt: report.createdAt,
-    photo: null, afterPhoto: null,
+    photo: null, photoStatus: null, afterPhoto: null,
     status: 'open', neighborhood: 'Baščaršija', supporters: 0, supportedByMe: false, isMine: true,
     stillBroken: 0, stillBrokenByMe: false,
     history: [{ status: 'open', at: report.createdAt, note: 'Report received' }],
@@ -110,11 +111,42 @@ test('creating a report trims text and sets ownership, code, location and histor
 test('creation accepts inclusive text and Sarajevo boundaries', async () => {
   const session = cookie(await login(resident));
   await createReport(session, {
-    title: 'a'.repeat(5), description: 'b'.repeat(10), lat: 43.82, lng: 18.30,
+    title: 'Šahta', description: 'Led na tlu', lat: 43.82, lng: 18.30,
   }).expect(201);
   await createReport(session, {
-    title: 'a'.repeat(80), description: 'b'.repeat(1000), lat: 43.88, lng: 18.45,
+    title: 'Road '.repeat(15) + 'flood', description: 'Ice here. '.repeat(99) + 'Ice ahead.',
+    lat: 43.88, lng: 18.45,
   }).expect(201);
+});
+
+test('meaningful text counts Unicode words, letter share and repeated characters', () => {
+  const error = 'Describe the problem in words (at least 3 words)';
+  for (const text of ['1231231231', 'asd', 'aaaaaaaaaaaa', '12345 abc 678 999', 'Ice on a', 'Ice on road......']) {
+    assert.equal(meaningfulTextError(text, { minWords: 3 }), error);
+  }
+  assert.equal(meaningfulTextError('čć šž đć 123456', { minWords: 3 }), null);
+  assert.equal(meaningfulTextError('čć šž đć 1234567', { minWords: 3 }), error);
+  assert.equal(meaningfulTextError('Ice on road.....', { minWords: 3 }), null);
+});
+
+test('creation rejects meaningless titles and descriptions after length checks', async () => {
+  const session = cookie(await login(resident));
+  for (const title of ['1231231231', '!!!???', 'aaaaaaaaaaaa', '12345 abc 678 999', 'a b c']) {
+    await createReport(session, { title }).expect(400, { error: 'Use words in the title, not only numbers or symbols' });
+  }
+  for (const description of ['Two words!', 'Ice on road!!!!!!', '12345 abc 678 999']) {
+    await createReport(session, { description }).expect(400, { error: 'Describe the problem in words (at least 3 words)' });
+  }
+  await createReport(session, { title: '12345', description: 'asd' }).expect(400, {
+    error: 'Description must be between 10 and 1000 characters',
+  });
+});
+
+test('Bosnian and seeded English titles and descriptions pass report validation', () => {
+  const bosnian = { ...problem, title: 'Rupa na cesti kod škole', description: 'Rupa na cesti kod škole' };
+  for (const { title, description, category, lat, lng } of [bosnian, ...seeded.reports]) {
+    assert.equal(reportError(title, description, category, lat, lng), null, title);
+  }
 });
 
 test('creation rejects short, oversized, missing and non-text titles and descriptions', async () => {
