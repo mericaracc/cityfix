@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { Router } from 'express';
 import { requireAdmin, requireUser } from '../auth.js';
 import { publicReport, reportNotFound } from '../publicReport.js';
@@ -75,9 +77,11 @@ export function adminRoutes(dbFile, sessions, uploadsDir) {
     }
 
     const code = req.params.code.trim().toUpperCase();
-    const { report, unchanged } = await updateReportStatus(dbFile, code, req.user, { status, note, afterPhoto });
+    const { report, unchanged, replacedPhoto } = await updateReportStatus(dbFile, code, req.user, { status, note, afterPhoto });
     if (unchanged) return { status: 400, error: 'Report already has this status' };
     if (!report) return { status: 404, ...reportNotFound };
+    // The database now points at the new photo, so the old file is no longer used.
+    if (replacedPhoto) await rm(join(uploadsDir, basename(replacedPhoto)), { force: true });
     return { status: 200, report: publicReport(report, req.user) };
   }
 

@@ -939,6 +939,14 @@ test('marking fixed saves the after photo and reopening preserves both photos', 
   const tracking = await get('/reports/' + report.code).expect(200);
   assert.equal(tracking.body.report.photo, report.photo);
   assert.equal(tracking.body.report.afterPhoto, afterPhoto);
+
+  // Fixing again with a new after photo deletes the old file instead of leaving it public.
+  const refixed = await repairForm(staff, report.code).expect(200);
+  assert.notEqual(refixed.body.report.afterPhoto, afterPhoto);
+  await request(app).get(afterPhoto).expect(404);
+  const files = await readdir(uploadsDir);
+  assert.equal(files.includes(afterPhoto.split('/').pop()), false);
+  assert.equal(files.length, 2); // the before photo and the new after photo
 });
 
 test('public city status counts seeded reports and ranks unfinished problems by support', async () => {

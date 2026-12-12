@@ -42,6 +42,9 @@ export default function ReportQueue({ onUpdated }) {
     try {
       const { report } = await updateReportStatus(editingCode, changes)
       setReports((current) => current.map((item) => item.code === report.code ? report : item))
+      // The server owns the queue order (open, in progress, fixed), so ask for it again.
+      // If that fails, the list above still shows the saved change.
+      getAdminReports({ category }).then((data) => setReports(data.reports)).catch(() => {})
       // The previous status filter would hide the button that needs focus.
       setStatus('')
       setEditingCode(null)

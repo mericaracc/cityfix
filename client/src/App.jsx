@@ -24,7 +24,7 @@ export default function App() {
       <NavBar />
       <main id="main" tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<HomePage key={userId} />} />
           <Route path="/report" element={<ReportPage key={userId} />} />
           <Route path="/track" element={<TrackPage />} />
           <Route path="/track/:code" element={<TrackPage key={userId} />} />

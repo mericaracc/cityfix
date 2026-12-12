@@ -94,3 +94,17 @@ test('WebP rejects broken RIFF sizes, short headers, missing padding and missing
     assert.equal(stripMetadata(bytes, '.webp'), null);
   }
 });
+
+test('PNG with zero width or height is rejected', () => {
+  for (const [at, label] of [[16, 'width'], [20, 'height']]) {
+    const header = Buffer.from(pngHeader);
+    header.writeUInt32BE(0, at);
+    assert.equal(stripMetadata(Buffer.concat([header, pixels, iend]), '.png'), null, label);
+  }
+});
+
+test('WebP whose image chunk is too short to hold a picture is rejected', () => {
+  // One byte of "image data" used to pass because only length > 0 was checked.
+  assert.equal(stripMetadata(webp(Buffer.from('VP8L\x01\0\0\0a\0')), '.webp'), null);
+  assert.equal(stripMetadata(webp(Buffer.from('VP8 \x01\0\0\0a\0')), '.webp'), null);
+});

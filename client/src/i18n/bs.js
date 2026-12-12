@@ -96,7 +96,6 @@ export default {
   'Drag to rotate map, click to reset north': 'Povuci za okretanje karte ili klikni za usmjeravanje prema sjeveru',
   'Close popup': 'Zatvori prozor',
   'Toggle attribution': 'Prikaži ili sakrij izvore podataka',
-  'Map feedback': 'Pošalji komentar o karti',
 
   // Report form
   'Staff accounts cannot report or support. Sign out to use a resident account.': 'Osoblje ne može prijavljivati probleme ni podržavati prijave. Odjavi se da koristiš račun za građane.',

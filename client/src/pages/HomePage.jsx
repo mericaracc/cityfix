@@ -1,15 +1,15 @@
 import { useT } from '../i18n/LanguageProvider'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
 import { categories } from '../categories'
 import CategoryChip from '../components/CategoryChip'
-import MapLoading from '../map/MapLoading'
+import ReportCard from '../components/ReportCard'
+import StatsStrip from '../components/StatsStrip'
+import MapSlot from '../map/MapSlot'
 
 // Load the map in its own file: the list and header appear before the map code arrives.
 const CityMap = lazy(() => import('../components/CityMap'))
-import ReportCard from '../components/ReportCard'
-import StatsStrip from '../components/StatsStrip'
 
 export default function HomePage() {
   const t = useT()
@@ -73,9 +73,9 @@ export default function HomePage() {
         </div>
         <a href="#recent" className="skip-link">{t('Skip map to recent reports')}</a>
         <section className="map-region" aria-label={t('Sarajevo report map')} ref={mapSection}>
-          <Suspense fallback={<MapLoading />}>
+          <MapSlot message={t('Map unavailable — use the list.')}>
             <CityMap reports={visible} category={category} selected={selected} />
-          </Suspense>
+          </MapSlot>
         </section>
       </div>
       <section className="reports glass" aria-labelledby="recent">

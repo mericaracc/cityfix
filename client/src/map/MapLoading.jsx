@@ -1,7 +1,6 @@
 import { useT } from '../i18n/LanguageProvider'
 
-// Shown while the map code (MapLibre, about 1 MB) is still downloading.
-// The map is loaded as a separate file so pages without a map open faster.
+// Shown while the separately loaded map code is still downloading.
 export default function MapLoading({ className = 'h-full' }) {
   const t = useT()
   return (

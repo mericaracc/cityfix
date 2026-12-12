@@ -1,45 +1,9 @@
+import { lazy, useRef, useState } from 'react'
 import { useT } from '../i18n/LanguageProvider'
-import { useEffect, useRef, useState } from 'react'
-import { Marker } from 'maplibre-gl'
 import { insideSarajevo, neighborhoods } from '../neighborhoods'
-import BaseMap, { homeView } from '../map/BaseMap'
-import { createPin } from '../map/pins'
+import MapSlot from '../map/MapSlot'
 
-const pickerView = { center: homeView.center, zoom: 13, pitch: 0, maxPitch: 0 }
-
-function DraggablePin({ map, pin, category, placePin }) {
-  const t = useT()
-  // The form can re-render while someone drags. Keep the marker and use the
-  // latest callback when the drag ends.
-  const place = useRef(placePin)
-  useEffect(() => { place.current = placePin }, [placePin])
-
-  useEffect(() => {
-    const drop = ({ lngLat }) => place.current(lngLat)
-    map.on('click', drop)
-    return () => { map.off('click', drop) }
-  }, [map])
-
-  useEffect(() => {
-    if (pin) map.jumpTo({ center: pin, zoom: Math.max(15, map.getZoom()) })
-  }, [map, pin])
-
-  useEffect(() => {
-    if (!pin) return
-    const element = createPin(category, t)
-    element.addEventListener('click', (event) => {
-      // Recenter on the chosen point without dropping a new pin under the icon.
-      event.stopPropagation()
-      map.jumpTo({ center: pin })
-    })
-    const marker = new Marker({ element, draggable: true, anchor: 'bottom' })
-      .setLngLat(pin).addTo(map)
-    marker.on('dragend', () => place.current(marker.getLngLat()))
-    return () => { marker.remove() }
-  }, [map, pin, category, t])
-
-  return null
-}
+const PickerMap = lazy(() => import('./PickerMap'))
 
 export default function LocationPicker({ pin, category, onChange, error }) {
   const t = useT()
@@ -85,9 +49,9 @@ export default function LocationPicker({ pin, category, onChange, error }) {
       <h2 id="location-heading" className="section-title">{t('1. Choose a location')}</h2>
       <p className="text-sm text-slate-300">{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
       <div className="isolate h-72 overflow-hidden rounded-xl border border-edge lg:h-96">
-        <BaseMap view={pickerView} fallback={t('Map unavailable — choose a neighborhood below.')}>
-          {(map) => <DraggablePin map={map} pin={pin} category={category} placePin={placePin} />}
-        </BaseMap>
+        <MapSlot message={t('Map unavailable — choose a neighborhood below.')}>
+          <PickerMap pin={pin} category={category} placePin={placePin} />
+        </MapSlot>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-[1_1_12rem]">

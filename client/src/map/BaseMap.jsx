@@ -39,7 +39,6 @@ function LocalizedMap({ view, fallback, children, t }) {
           'NavigationControl.ZoomOut': t('Zoom out'),
           'NavigationControl.ResetBearing': t('Drag to rotate map, click to reset north'),
           'AttributionControl.ToggleAttribution': t('Toggle attribution'),
-          'AttributionControl.MapFeedback': t('Map feedback'),
           'Popup.Close': t('Close popup'),
         },
         attributionControl: { compact: false },

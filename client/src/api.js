@@ -34,14 +34,11 @@ export const login = (credentials) => request('/auth/login', credentials)
 export const logout = () => request('/auth/logout', {})
 export const getMe = () => request('/auth/me')
 export const getSummary = () => request('/admin/summary')
-export const getHealth = () => request('/health')
 export const getStatus = () => request('/status')
 
-export function getAdminReports({ status, category } = {}) {
-  const query = new URLSearchParams()
-  if (status) query.set('status', status)
-  if (category) query.set('category', category)
-  return request('/admin/reports' + (query.size ? '?' + query : ''))
+// The queue filters status tabs in the browser; only the category is sent.
+export function getAdminReports({ category } = {}) {
+  return request('/admin/reports' + (category ? '?category=' + encodeURIComponent(category) : ''))
 }
 
 export function updateReportStatus(code, { status, note, afterPhoto }) {
@@ -49,10 +46,8 @@ export function updateReportStatus(code, { status, note, afterPhoto }) {
   return request('/admin/reports/' + encodeURIComponent(code), body, 'PATCH')
 }
 
-export function getReports(category) {
-  const query = category ? '?category=' + encodeURIComponent(category) : ''
-  return request('/reports' + query)
-}
+// The home page filters by category itself, so it always loads every report.
+export const getReports = () => request('/reports')
 
 export function createReport({ photo, ...fields }) {
   return request('/reports', withPhoto(fields, 'photo', photo))

@@ -106,9 +106,11 @@ export function updateReportStatus(file, code, actor, change) {
     if (!report) return { report: null };
     // Check inside the queue so two admins cannot append the same change twice.
     if (report.status === change.status) return { unchanged: true };
+    // Remember the old after photo so the route can delete it once the new one is saved.
+    const replacedPhoto = change.afterPhoto && report.afterPhoto ? report.afterPhoto : null;
     applyStatusChange(data, report, actor, change);
     await save(file, data);
-    return { report };
+    return { report, replacedPhoto };
   });
 }
 

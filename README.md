@@ -63,7 +63,7 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | --- | --- |
 | `npm run install:all` | Installs dependencies in the root, server and client packages. |
 | `npm run seed` | Rebuilds the demo database, hashes passwords and shifts dates so the newest report is about an hour old. |
-| `npm run demo:reset` | Runs the seed and also deletes uploaded photos: the clean start for a demo. Works while the server runs. |
+| `npm run demo:reset` | Runs the seed and also deletes uploaded photos: the clean start for a demo. Stop the server first; the command refuses to run while it is listening. |
 | `npm run dev` | Runs Node in watch mode and Vite together using concurrently. |
 | `npm test` | Runs the server’s Node test suite with temporary data and uploads. |
 | `npm run lint` | Runs ESLint in the server and then the client. |
