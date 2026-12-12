@@ -10,6 +10,7 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "seed": "node scripts/seed.js",
+    "demo:reset": "node scripts/resetDemo.js",
     "test": "node --test",
     "lint": "eslint ."
   },

@@ -8,7 +8,7 @@ Follow one broken ramp from the first photo to the repair. Presenter A plays Amr
 - [ ] Rehearse once and save a backup screen recording locally. Check that it plays without Wi-Fi.
 - [ ] Put two matching photos in one easy-to-find folder. Name them `before.jpg` (broken ramp) and `after.jpg` (repaired ramp). Use real JPEG, PNG or WebP images under 3 MB each. Avoid faces, license plates and private details.
 - [ ] Close other apps and extra tabs. Clear browser storage, including cookies, for the local demo site. Start at 100% zoom and check that Tab reaches links and buttons.
-- [ ] After rehearsal, stop the server. In the project root, run `npm run seed` on the demo database, then `npm run dev`. Seeding replaces all accounts and reports in the runtime database. It leaves old uploads in place.
+- [ ] After rehearsal, run `npm run demo:reset` in the project root (the server can keep running). It restores the 16 seed reports, the demo accounts and Amra's two unread notifications, and deletes uploaded photos. Then sign out in every open browser tab.
 - [ ] Open [City status](http://localhost:5180/status). Check for 16 total reports and 5 fixed. Leave this page visible. Keep the [demo accounts](../README.md#demo-accounts) and a pen handy. Use **Sign out** before each change of account.
 
 All numbers below come from the course demo. They describe the sample data only. If you add context about Sarajevo itself, use [add a sourced figure].

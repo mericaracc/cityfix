@@ -10,6 +10,7 @@
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "seed": "npm --prefix server run seed",
+    "demo:reset": "npm --prefix server run demo:reset",
     "test": "npm --prefix server test",
     "lint": "npm --prefix server run lint && npm --prefix client run lint",
     "build": "npm --prefix client run build",
