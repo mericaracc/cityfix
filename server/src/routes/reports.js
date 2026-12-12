@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { requireResident, requireUser } from '../auth.js';
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.js';
@@ -7,8 +6,6 @@ import { avgDaysToFix, statusCounts } from '../reportStats.js';
 import { addReport, markStillBroken, readJson, setSupport } from '../store.js';
 import { withPhoto } from '../uploads.js';
 import { categories, reportError, reportLocationError } from '../validation.js';
-
-const hourMs = 60 * 60 * 1000;
 
 function newestFirst(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt);
@@ -20,7 +17,6 @@ function trimmed(value) {
 
 export function reportRoutes(dbFile, sessions, uploadsDir) {
   const router = Router();
-  const creations = new Map();
   router.use(sessions.loadUser);
 
   router.get('/', async (req, res, next) => {
@@ -49,41 +45,21 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
     const form = req.is('multipart/form-data');
     const lat = form ? Number(trimmed(req.body.lat)) : req.body.lat;
     const lng = form ? Number(trimmed(req.body.lng)) : req.body.lng;
-    const error = reportError(title, description, category, lat, lng);
+    const { requestId } = req.body;
+    const error = reportError(title, description, category, lat, lng, requestId);
     if (error) return { status: 400, error };
 
-    const authorId = req.user.id;
-    const now = Date.now();
-    // Only count this resident's reports from the last hour.
-    let count = 0;
-    for (const [id, entry] of creations) {
-      if (entry.at <= now - hourMs) creations.delete(id);
-      else if (entry.authorId === authorId) count++;
-    }
-    if (count >= 10) {
+    const { report, duplicate, limited } = await addReport(dbFile, {
+      title, description, category, lat, lng, photo, requestId,
+      authorId: req.user.id,
+      neighborhood: nearestNeighborhood(lat, lng),
+    });
+    if (limited) {
       return { status: 429, error: 'You can create up to 10 reports per hour' };
     }
-    // Reserve a slot before awaiting the write so simultaneous requests count too.
-    const id = randomUUID();
-    creations.set(id, { authorId, at: now });
-
-    try {
-      const createdAt = new Date(now).toISOString();
-      const report = await addReport(dbFile, {
-        id, title, description, category, lat, lng, authorId, createdAt,
-        photo, afterPhoto: null,
-        status: 'open',
-        neighborhood: nearestNeighborhood(lat, lng),
-        supporterIds: [],
-        stillBrokenIds: [],
-        history: [{ status: 'open', at: createdAt, note: 'Report received' }],
-      });
-      return { status: 201, report: publicReport(report, req.user) };
-    } catch (error) {
-      // A failed write should not cost the resident a report.
-      creations.delete(id);
-      throw error;
-    }
+    const result = publicReport(report, req.user);
+    if (duplicate) return { status: 200, report: result, duplicate: true };
+    return { status: 201, report: result };
   }
 
   router.post('/', requireUser, requireResident, withPhoto(uploadsDir, 'photo', createReport));

@@ -18,6 +18,7 @@ export default {
   'Sign out': 'Odjavi se',
   'Signing out…': 'Odjava…',
   'Checking your session…': 'Provjera sesije…',
+  'Your session has ended. Please sign in again.': 'Sesija je istekla. Prijavi se ponovo.',
   'Could not check your session. Refresh to try again.': 'Provjera sesije nije uspjela. Osvježi stranicu i pokušaj ponovo.',
   'CityFix is unavailable. Please try again later.': 'CityFix trenutno nije dostupan. Pokušaj ponovo kasnije.',
   'Page not found': 'Stranica nije pronađena',

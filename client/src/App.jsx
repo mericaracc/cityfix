@@ -1,5 +1,6 @@
 import { useT } from './i18n/LanguageProvider'
 import { Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth/AuthContext'
 import RequireAuth from './auth/RequireAuth'
 import NavBar from './components/NavBar'
 import ReportPage from './pages/ReportPage'
@@ -15,6 +16,8 @@ import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   const t = useT()
+  // If another tab switches accounts, discard the previous user's draft and report data.
+  const userId = useAuth().user?.id
   return (
     <>
       <a className="skip-link" href="#main">{t('Skip to content')}</a>
@@ -22,14 +25,14 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/report" element={<ReportPage />} />
+          <Route path="/report" element={<ReportPage key={userId} />} />
           <Route path="/track" element={<TrackPage />} />
-          <Route path="/track/:code" element={<TrackPage />} />
-          <Route path="/status" element={<StatusPage />} />
+          <Route path="/track/:code" element={<TrackPage key={userId} />} />
+          <Route path="/status" element={<StatusPage key={userId} />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/account" element={
-            <RequireAuth role="resident"><AccountPage /></RequireAuth>
+            <RequireAuth role="resident"><AccountPage key={userId} /></RequireAuth>
           } />
           <Route path="/admin/signin" element={<AdminSignInPage />} />
           <Route path="/admin" element={

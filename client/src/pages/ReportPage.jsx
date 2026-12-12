@@ -1,6 +1,6 @@
 import { useT } from '../i18n/LanguageProvider'
 import { lazy, Suspense, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { createReport } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { categories } from '../categories'
@@ -16,6 +16,8 @@ import ReportSuccess from '../components/ReportSuccess'
 
 function ReportForm({ onSuccess }) {
   const t = useT()
+  // Retries reuse this id. "Report another" mounts a fresh form.
+  const [requestId] = useState(() => crypto.randomUUID())
   const [pin, setPin] = useState(null)
   const [locationError, setLocationError] = useState('')
   const [category, setCategory] = useState('')
@@ -45,6 +47,7 @@ function ReportForm({ onSuccess }) {
     if (photoError(photo)) return form.elements.photo.focus()
 
     const report = {
+      requestId,
       title: details.title.trim(),
       description: details.description.trim(),
       category,
@@ -105,11 +108,12 @@ function ReportForm({ onSuccess }) {
 
 export default function ReportPage() {
   const t = useT()
-  const { user, loading, error } = useAuth()
+  const { user, loading, error, sessionEnded } = useAuth()
   const [code, setCode] = useState('')
 
   if (loading) return <p role="status" className="p-8">{t('Checking your session…')}</p>
   if (error) return <p role="alert" className="error-box m-8">{t(error)}</p>
+  if (sessionEnded) return <Navigate to="/signin?next=/report" replace />
   if (user?.role !== 'resident') {
     return (
       <section className="page-panel">

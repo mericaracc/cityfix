@@ -35,7 +35,7 @@ beforeEach(async () => {
 after(() => rm(directory, { recursive: true, force: true }));
 
 function checkResponse(res) {
-  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|stillBrokenIds|userId|fixedAt)"\s*:/);
+  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|stillBrokenIds|userId|fixedAt|requestId)"\s*:/);
   if (res.status >= 400) {
     assert.deepEqual(Object.keys(res.body), ['error']);
     assert.equal(typeof res.body.error, 'string');
@@ -449,6 +449,69 @@ test('ten creations per rolling hour are shared across sessions but separate for
   await createReport(session).expect(429);
 });
 
+test('a fresh app enforces the stored quota but still returns an earlier submission', async () => {
+  const session = cookie(await login(resident));
+  const requestId = 'Report-1';
+  const { body: { report } } = await createReport(session, { requestId }).expect(201);
+  for (let i = 0; i < 9; i++) await createReport(session).expect(201);
+
+  app = createApp({ dbFile, uploadsDir });
+  const newSession = cookie(await login(resident));
+  await createReport(newSession).expect(429, { error: 'You can create up to 10 reports per hour' });
+  await createReport(newSession, { requestId }).expect(200, { report, duplicate: true });
+  assert.equal((await readJson(dbFile)).reports.length, seeded.reports.length + 10);
+});
+
+test('only one of two parallel creates can take the last hourly slot', async () => {
+  const session = cookie(await login(resident));
+  for (let i = 0; i < 9; i++) await createReport(session).expect(201);
+  const results = await Promise.all([createReport(session), createReport(session)]);
+  assert.deepEqual(results.map(res => res.status).sort(), [201, 429]);
+  assert.equal((await readJson(dbFile)).reports.length, seeded.reports.length + 10);
+});
+
+test('a repeated requestId returns the original report and stays private', async () => {
+  const session = cookie(await login(resident));
+  const requestId = 'A'.repeat(64);
+  const { body: { report } } = await createReport(session, { requestId }).expect(201);
+  await createReport(session, { requestId }).expect(200, { report, duplicate: true });
+  const { reports } = await readJson(dbFile);
+  assert.equal(reports.length, seeded.reports.length + 1);
+  assert.equal(reports[0].requestId, requestId);
+  assert.equal(reports[0].id, report.id);
+  await get('/reports/' + report.code).expect(200);
+  await get('/reports').expect(200);
+  await get('/reports/mine').set('Cookie', session).expect(200);
+});
+
+test('parallel submissions with one requestId create just one report', async () => {
+  const session = cookie(await login(resident));
+  const submit = () => createReport(session, { requestId: 'same-form' });
+  const results = await Promise.all([submit(), submit()]);
+  const [retry, created] = results.sort((a, b) => a.status - b.status);
+  assert.equal(created.status, 201);
+  assert.equal(retry.status, 200);
+  assert.deepEqual(retry.body, { report: created.body.report, duplicate: true });
+  assert.equal((await readJson(dbFile)).reports.length, seeded.reports.length + 1);
+});
+
+test('different residents can use the same requestId independently', async () => {
+  const requestId = 'shared-id';
+  const first = await createReport(cookie(await login(resident)), { requestId }).expect(201);
+  const second = await createReport(cookie(await login(otherResident)), { requestId }).expect(201);
+  assert.notEqual(first.body.report.id, second.body.report.id);
+  assert.equal(second.body.report.isMine, true);
+});
+
+test('invalid request IDs are rejected without trimming or coercion', async () => {
+  const session = cookie(await login(resident));
+  for (const requestId of ['', '1234567', 'a'.repeat(65), 'bad_form', ' 12345678', 12345678, null, ['12345678']]) {
+    await createReport(session, { requestId }).expect(400, { error: 'Invalid request' });
+  }
+  await reportForm(session, { requestId: 'bad form' }).expect(400, { error: 'Invalid request' });
+  assert.deepEqual((await readJson(dbFile)).reports, seeded.reports);
+});
+
 test('a failed write leaves the database and the creation quota intact', async t => {
   const session = cookie(await login(resident));
   t.mock.method(console, 'error', () => {});
@@ -782,6 +845,16 @@ test('multipart reports use numeric coordinates and serve a UUID photo named by 
     .expect('Content-Type', 'image/png')
     .expect('X-Content-Type-Options', 'nosniff')
     .expect('Cache-Control', /max-age=31536000, immutable/);
+  assert.deepEqual(image.body, png);
+});
+
+test('a multipart retry discards the new upload and keeps the original photo', async () => {
+  const session = cookie(await login(resident));
+  const fields = { requestId: 'photo-retry' };
+  const { body: { report } } = await reportForm(session, fields).attach('photo', png, 'first.png').expect(201);
+  await reportForm(session, fields).attach('photo', jpeg, 'retry.jpg').expect(200, { report, duplicate: true });
+  assert.deepEqual(await readdir(uploadsDir), [report.photo.split('/').at(-1)]);
+  const image = await request(app).get(report.photo).expect(200);
   assert.deepEqual(image.body, png);
 });
 

@@ -25,13 +25,14 @@ function validate({ name, email, password }, registering) {
 
 export function AuthForm({ registering = false, portal = 'resident' }) {
   const t = useT()
-  const { signIn, loading } = useAuth()
+  const { signIn, loading, sessionEnded } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = params.get('next') || ''
   // Reject protocol-relative URLs and backslashes that browsers treat as slashes.
   const internal = next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/\s/.test(next)
-  const destination = internal && !registering ? next : '/account'
+  const fallback = portal === 'admin' ? '/admin' : '/account'
+  const destination = internal && !registering ? next : fallback
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
@@ -59,7 +60,7 @@ export function AuthForm({ registering = false, portal = 'resident' }) {
         ? await register({ name, email, password })
         : await login({ email, password, portal })
       signIn(user)
-      navigate(user.role === 'admin' ? '/admin' : destination, { replace: true })
+      navigate(destination, { replace: true })
     } catch (err) {
       setMessage(err.message)
     } finally {
@@ -69,6 +70,9 @@ export function AuthForm({ registering = false, portal = 'resident' }) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
+      {sessionEnded && !registering && (
+        <p role="status">{t('Your session has ended. Please sign in again.')}</p>
+      )}
       {message && <p className="error-box" role="alert">{t(message)}</p>}
       {registering && <Field name="name" label={t('Name')} autoComplete="name" error={errors.name} />}
       <Field name="email" label={t('Email')} type="email" autoComplete="username" error={errors.email} />

@@ -442,3 +442,27 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 98. **How did you check that CityFix is accessible?**  
    We measured instead of guessing. Lighthouse scored 100 on every public page. axe-core, the rule engine inside Lighthouse, found 0 WCAG 2.2 AA violations on 8 pages in both languages, including the notification panel, the form after an empty submit and the admin screens. A script focused all 204 focusable elements and confirmed each one shows a focus ring, and every page was checked at 320 px width. The audit found two real problems, which we fixed: the language buttons' spoken names did not match their visible text, and the category error was not linked to the category buttons. Automated tools find only part of the problems, so we also test with the keyboard and a screen reader.  
    [docs/ACCESSIBILITY.md](ACCESSIBILITY.md) • [client/src/components/NavBar.jsx](../client/src/components/NavBar.jsx) · `LanguageSwitch`
+
+## Report limits and retries
+
+99. **Why count stored reports inside the queued write?**  
+   Phase 7 replaces the in-memory counter described in question 35. Stored reports survive a restart, so the server can still count each resident’s reports from the last hour. If two requests arrive when the resident has nine reports, the queue lets the first save the tenth before the second counts. The second gets 429.  
+   [server/src/store.js](../server/src/store.js) · `enqueue, addReport`
+
+100. **What does idempotency mean, and how does `requestId` prevent duplicates?**  
+   An idempotent operation has the same effect whether we send it once or repeat it. The form reuses one `requestId` for every retry. Inside the queue, the server looks for a report with that ID and the same author. A match returns the saved report, uses no extra quota and discards any new upload.  
+   [server/src/store.js](../server/src/store.js) · `addReport` • [server/src/uploads.js](../server/src/uploads.js) · `withPhoto`
+
+101. **Why return 200 with `duplicate: true` instead of 409 on a retry?**  
+   The server may have saved the report even if the first response never reached the resident. A 409 would suggest a conflict the resident needs to resolve. A 200 lets the form show the original tracking code, and `duplicate: true` tells it the report already existed. Only the first submission gets 201.  
+   [server/src/routes/reports.js](../server/src/routes/reports.js) · `createReport`
+
+## Sessions across tabs
+
+102. **How does the client react to a 401?**  
+   The API helper fires `cityfix:session-ended` and still throws the error. It skips the event for `/auth/login` and `/auth/me`, so a wrong password or a failed session check won’t trigger an expiry notice. `AuthProvider` clears the user and sets `sessionEnded`. On a protected page, `RequireAuth` redirects to sign-in and saves the return address in `next`. The form announces the message with `role="status"`.  
+   [client/src/api.js](../client/src/api.js) · `request` • [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `AuthProvider` • [client/src/auth/RequireAuth.jsx](../client/src/auth/RequireAuth.jsx) · `RequireAuth` • [client/src/pages/SignInPage.jsx](../client/src/pages/SignInPage.jsx) · `AuthForm`
+
+103. **How do tabs stay in sync without polling for session changes?**  
+   After sign-in or sign-out, the tab sends just `'changed'` over `BroadcastChannel('cityfix-auth')`. Other tabs call `getMe()` with the shared session cookie to find out who is signed in. Each tab also checks when `visibilitychange` tells it that it’s visible again. This works even without `BroadcastChannel` and catches changes such as a server restart while the tab was hidden.  
+   [client/src/auth/AuthContext.jsx](../client/src/auth/AuthContext.jsx) · `changeUser, refresh, onVisibilityChange` • [client/src/api.js](../client/src/api.js) · `getMe`

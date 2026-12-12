@@ -11,6 +11,10 @@ async function request(path, body, method = body ? 'POST' : 'GET') {
   }).catch(() => { throw new Error(unavailable) })
 
   if (response.status === 204) return
+  // A failed login is a form error. A session check handles its own result.
+  if (response.status === 401 && path !== '/auth/login' && path !== '/auth/me') {
+    window.dispatchEvent(new Event('cityfix:session-ended'))
+  }
   const data = await response.json().catch(() => null)
   if (!data) throw new Error(unavailable)
   if (!response.ok) throw new Error(data.error)
