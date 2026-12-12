@@ -1,6 +1,6 @@
 import { Marker, Popup } from 'maplibre-gl'
 import { categories } from '../categories'
-import { statuses } from '../components/StatusChip'
+import { statuses } from '../statuses'
 
 // A real button gives every pin keyboard focus and native Enter/Space clicks.
 export function createPin(category, t) {
@@ -35,12 +35,12 @@ export function openReport(map, popup, report, t) {
   const content = document.createElement('div')
   const title = document.createElement('p')
   const status = document.createElement('span')
-  const { label, color } = statuses[report.status]
+  const { label, chip } = statuses[report.status]
   // A resident's title may contain markup. Always display it as plain text.
   title.textContent = report.title
   title.className = 'mb-2 text-base font-semibold leading-tight [overflow-wrap:anywhere]'
   status.textContent = t(label)
-  status.className = 'rounded-lg border px-2 py-0.5 text-sm font-semibold ' + color
+  status.className = 'rounded-lg border px-2 py-0.5 text-sm font-semibold ' + chip
   content.append(title, status)
   popup.remove().setLngLat(report).setDOMContent(content).addTo(map)
 }

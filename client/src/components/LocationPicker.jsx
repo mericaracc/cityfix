@@ -1,4 +1,4 @@
-import { lazy, useRef, useState } from 'react'
+import { lazy, useCallback, useRef, useState } from 'react'
 import { useT } from '../i18n/LanguageProvider'
 import { insideSarajevo, neighborhoods } from '../neighborhoods'
 import MapSlot from '../map/MapSlot'
@@ -11,7 +11,8 @@ export default function LocationPicker({ pin, category, onChange, error }) {
   const [neighborhood, setNeighborhood] = useState('')
   const request = useRef(0)
 
-  function placePin(point, name = '') {
+  // Keep the marker in place if the form re-renders during a drag.
+  const placePin = useCallback((point, name = '') => {
     // A manual choice takes priority over a pending geolocation request.
     request.current++
     setLocating(false)
@@ -21,7 +22,7 @@ export default function LocationPicker({ pin, category, onChange, error }) {
       return
     }
     onChange({ lat: point.lat, lng: point.lng }, '')
-  }
+  }, [onChange])
 
   function locate() {
     const id = ++request.current

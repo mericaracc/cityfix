@@ -1,7 +1,7 @@
 import { useT } from '../../i18n/LanguageProvider'
 import { useState } from 'react'
 import PhotoInput, { photoError } from '../PhotoInput'
-import { statuses } from '../StatusChip'
+import { statuses } from '../../statuses'
 import { suggestions } from '../../i18n/history'
 
 const nextStatus = { open: 'in_progress', in_progress: 'fixed', fixed: 'open' }

@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { categories } from '../../categories'
 import { useRelativeTime } from '../../relativeTime'
 import { CategoryIcon } from '../CategoryChip'
-import StatusChip, { statuses } from '../StatusChip'
+import { statuses } from '../../statuses'
+import StatusChip from '../StatusChip'
 import StatusUpdatePanel from './StatusUpdatePanel'
 
 export default function AdminReportRow({ report, editing, updated, saving, onToggle, onSave }) {

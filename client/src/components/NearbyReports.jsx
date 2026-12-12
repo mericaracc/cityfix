@@ -1,24 +1,15 @@
 import { useT } from '../i18n/LanguageProvider'
-import { useEffect, useState } from 'react'
+import useFetch from '../useFetch'
 import { getNearbyReports } from '../api'
 import ReportCard from './ReportCard'
 
 export default function NearbyReports({ pin, category }) {
   const t = useT()
-  const [reports, setReports] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    // Ignore a slow response if the resident moves the pin or changes category.
-    let active = true
-    getNearbyReports(pin, category)
-      .then((data) => { if (active) setReports(data.reports) })
-      .catch((err) => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [pin, category])
+  const { data, error, loading } = useFetch(() => getNearbyReports(pin, category), [pin, category])
 
   if (error) return <p className="error-box" role="alert">{t('Could not check nearby reports.')} {t(error)}</p>
-  if (!reports) return <p className="text-sm text-muted" role="status">{t('Checking nearby reports…')}</p>
+  if (loading) return <p className="text-sm text-muted" role="status">{t('Checking nearby reports…')}</p>
+  const { reports } = data
   if (!reports.length) return <p className="text-sm text-muted" role="status">{t('No similar reports within 150 m.')}</p>
 
   return (

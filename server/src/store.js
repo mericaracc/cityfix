@@ -99,11 +99,17 @@ function applyStatusChange(data, report, actor, { status, note, afterPhoto }) {
   notifyStatusChange(data, report, actor);
 }
 
-export function updateReportStatus(file, code, actor, change) {
+function withReport(file, code, change) {
   return enqueue(async () => {
     const data = await readJson(file);
     const report = data.reports.find(item => item.code === code);
     if (!report) return { report: null };
+    return change(data, report);
+  });
+}
+
+export function updateReportStatus(file, code, actor, change) {
+  return withReport(file, code, async (data, report) => {
     // Check inside the queue so two admins cannot append the same change twice.
     if (report.status === change.status) return { unchanged: true };
     // Remember the old after photo so the route can delete it once the new one is saved.
@@ -115,10 +121,7 @@ export function updateReportStatus(file, code, actor, change) {
 }
 
 export function markStillBroken(file, code, actor) {
-  return enqueue(async () => {
-    const data = await readJson(file);
-    const report = data.reports.find(item => item.code === code);
-    if (!report) return { report: null };
+  return withReport(file, code, async (data, report) => {
     if (report.status !== 'fixed') return { notFixed: true };
 
     // Older reports have no votes yet.
@@ -146,10 +149,7 @@ export function markNotificationsRead(file, userId) {
 }
 
 export function setSupport(file, code, userId, support) {
-  return enqueue(async () => {
-    const data = await readJson(file);
-    const report = data.reports.find(item => item.code === code);
-    if (!report) return { report: null };
+  return withReport(file, code, async (data, report) => {
     if (support && report.authorId === userId) return { forbidden: true };
 
     // Repeating a request leaves the count unchanged, even for parallel clicks.
