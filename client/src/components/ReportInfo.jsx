@@ -19,7 +19,7 @@ export default function ReportInfo({ report }) {
         <StatusChip status={report.status} />
       </div>
       <h1 ref={heading} tabIndex={-1} className="page-title">{report.title}</h1>
-      <p className="text-sm text-slate-300">
+      <p className="text-sm text-secondary">
         <span className={`font-semibold ${category.color}`}>{t(category.label)}</span> · {report.neighborhood}
       </p>
       <p className="whitespace-pre-wrap">{report.description}</p>

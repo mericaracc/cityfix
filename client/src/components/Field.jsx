@@ -16,7 +16,7 @@ export default function Field({ name, label, type = 'text', autoComplete, error,
         aria-describedby={error || hint ? name + '-help' : undefined}
       />
       {(error || hint) && (
-        <p role={error ? 'alert' : undefined} id={name + '-help'} className={`mt-2 text-sm ${error ? 'text-red-300' : 'text-muted'}`}>
+        <p role={error ? 'alert' : undefined} id={name + '-help'} className={`mt-2 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
           {error ? t(error) : hint}
         </p>
       )}

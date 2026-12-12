@@ -12,7 +12,7 @@ const groups = Object.values(statuses)
 
 function Overview({ data }) {
   const { t, locale } = useLanguage()
-  const tiles = [{ key: 'reports', label: 'Total reports', text: 'text-white' }, ...groups]
+  const tiles = [{ key: 'reports', label: 'Total reports', text: 'text-strong' }, ...groups]
   const { avgDaysToFix, fixedLast30Days, totals } = data
   return (
     <div className="space-y-4">

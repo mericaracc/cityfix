@@ -9,26 +9,83 @@ html.text-scale-2 { font-size: 112.5%; }
 html.text-scale-3 { font-size: 125%; }
 
 @layer base {
+  /* Pins and the heatmap key always match the dark map. */
+  :root, .city-pin, .map-region .bg-gradient-to-r {
+    --night: 11 18 32;
+    --coral: 255 90 95;
+    --cyan: 34 211 238;
+    --lime: 163 230 53;
+    --violet: 167 139 250;
+  }
+
   :root {
+    color-scheme: dark;
+    --glow: 16 38 62;
+    --light: 230 237 247;
+    --strong: 255 255 255;
+    --secondary: 203 213 225;
     --muted: 148 163 184;
     --panel: 17 26 46;
+    --surface: 51 65 85;
     --edge: 255 255 255;
     --edge-alpha: calc(20 / 255); /* The 14 in #ffffff14 is hexadecimal. */
+    --min-border-alpha: 0;
+    --on-accent: var(--night);
+    --coral-hover: 248 113 113;
+    --cyan-hover: var(--cyan);
+    --cyan-hover-alpha: 0.85;
+    --cyan-ink: var(--cyan);
+    --lime-ink: var(--lime);
+    --danger: 252 165 165;
+    --danger-ink: 254 226 226;
     --focus-width: 2px;
   }
 
+  html.light {
+    color-scheme: light;
+    --night: 245 247 251;
+    --glow: 240 246 255;
+    --light: 15 23 42;
+    --strong: var(--light);
+    --secondary: var(--muted);
+    --muted: 71 85 105;
+    --panel: 255 255 255;
+    --surface: 203 213 225;
+    --edge: 100 116 139;
+    --edge-alpha: 1;
+    --min-border-alpha: 0.8;
+    --coral: 196 43 49;
+    --cyan: 14 116 144;
+    --lime: 77 124 15;
+    --violet: 109 40 217;
+    --on-accent: 255 255 255;
+    --coral-hover: 166 31 38;
+    --cyan-hover: 12 96 120;
+    --cyan-hover-alpha: 1;
+    /* Tinted chips need darker lettering than the same accents on white. */
+    --cyan-ink: 8 83 104;
+    --lime-ink: 54 88 9;
+    --danger: 185 28 28;
+    --danger-ink: 153 27 27;
+  }
+
   html.high-contrast {
-    --muted: 230 237 247;
+    --muted: var(--light);
     --panel: 11 18 32;
     --edge: 148 163 184;
     --edge-alpha: 1;
     --focus-width: 3px;
   }
 
+  html.light.high-contrast {
+    --panel: 255 255 255;
+    --edge: var(--light);
+    --min-border-alpha: 1;
+  }
+
   body {
     @apply bg-night font-sans text-base text-light antialiased;
-    background-image: radial-gradient(ellipse at 85% 65%, #10263e, transparent 58%);
-    color-scheme: dark;
+    background-image: radial-gradient(ellipse at 85% 65%, rgb(var(--glow)), transparent 58%);
   }
 
   #root, main {
@@ -42,23 +99,23 @@ html.text-scale-3 { font-size: 125%; }
 
 @layer components {
   .primary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-coral px-4 py-2 text-[0.9375rem] font-bold text-night hover:bg-red-400 disabled:opacity-70;
+    @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-coral px-4 py-2 text-[0.9375rem] font-bold text-on-accent hover:bg-coral-hover disabled:opacity-70;
   }
 
   .nav-item {
-    @apply rounded-lg px-1 py-2 hover:bg-white/5 aria-[current=page]:bg-slate-700/60 sm:px-3;
+    @apply rounded-lg px-1 py-2 hover:bg-strong/5 aria-[current=page]:bg-surface/60 sm:px-3;
   }
 
   .header-button {
-    @apply grid h-10 w-10 place-items-center rounded-xl hover:bg-white/10 aria-expanded:bg-white/10;
+    @apply grid h-10 w-10 place-items-center rounded-xl hover:bg-strong/10 aria-expanded:bg-strong/10;
   }
 
   .secondary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-xl border border-muted/70 px-3 py-2 text-[0.9375rem] font-semibold hover:bg-white/10 disabled:opacity-70;
+    @apply inline-flex min-h-10 items-center justify-center rounded-xl border border-muted/70 px-3 py-2 text-[0.9375rem] font-semibold hover:bg-strong/10 disabled:opacity-70;
   }
 
   .form-input {
-    @apply w-full min-w-0 rounded-xl border border-muted/70 bg-night/80 px-3 py-2 text-base text-white;
+    @apply w-full min-w-0 rounded-xl border border-muted/70 bg-night/80 px-3 py-2 text-base text-strong;
   }
 
   .skip-link {
@@ -80,10 +137,10 @@ html.text-scale-3 { font-size: 125%; }
     overflow-wrap: anywhere;
   }
 
-  .page-title, .page-panel h1 { @apply text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-[1.75rem]; }
-  .section-title { @apply text-xl font-bold tracking-tight text-white; }
+  .page-title, .page-panel h1 { @apply text-2xl font-extrabold leading-tight tracking-tight text-strong sm:text-[1.75rem]; }
+  .section-title { @apply text-xl font-bold tracking-tight text-strong; }
   .text-link, .page-panel a:not(.primary, .secondary) { @apply font-semibold text-cyan underline-offset-4 hover:underline; }
-  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-sm text-red-100; }
+  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-sm text-danger-ink; }
 
   .intro { @apply px-[4vw] pb-4 pt-6; }
   .intro h1 { font-size: clamp(1.75rem, 2.4vw, 2.75rem); }
@@ -102,7 +159,7 @@ html.text-scale-3 { font-size: 125%; }
     box-shadow: 0 0 18px color-mix(in srgb, currentColor 24%, transparent);
   }
 
-  .category-chip[aria-pressed="true"] > * { @apply text-night; }
+  .category-chip[aria-pressed="true"] > * { @apply text-on-accent; }
 
   .map-region { @apply relative isolate h-[60vh] min-h-64; }
   .map-region > div { @apply absolute inset-0; }
@@ -116,9 +173,19 @@ html.text-scale-3 { font-size: 125%; }
     overflow-wrap: anywhere;
   }
 
+  html.light .glass, html.light .report-card {
+    @apply bg-panel bg-none;
+  }
+
   html.high-contrast .glass, html.high-contrast .report-card {
     @apply border-2 border-edge bg-panel bg-none shadow-none backdrop-blur-none;
   }
+
+  /* A faded accent would lose contrast against white while saving. */
+  html.light .primary:disabled { @apply bg-muted opacity-100; }
+  html.light .secondary:disabled { @apply text-muted opacity-100; }
+
+  html.light [role="progressbar"] { @apply bg-muted/20; }
 
   .category-badge {
     @apply mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full;
@@ -148,6 +215,7 @@ html.text-scale-3 { font-size: 125%; }
       scrollbar-width: thin;
       scrollbar-color: #94a3b866 transparent;
     }
+    html.light .report-list { scrollbar-color: rgb(var(--edge)) transparent; }
   }
 
   @media (max-width: 24rem) {
@@ -157,7 +225,8 @@ html.text-scale-3 { font-size: 125%; }
 }
 
 .maplibregl-map {
-  @apply bg-night font-sans text-light;
+  @apply font-sans text-light;
+  background-color: #0b1220;
 }
 
 .city-pin {
@@ -204,21 +273,25 @@ html.text-scale-3 { font-size: 125%; }
 }
 
 .maplibregl-map .maplibregl-ctrl-group, .map-reset {
-  @apply overflow-hidden rounded-xl border border-muted/60 bg-panel/95 text-white shadow-lg;
+  @apply overflow-hidden rounded-xl border border-muted/60 bg-panel/95 text-strong shadow-lg;
 }
 
 .maplibregl-map .maplibregl-ctrl-group button, .map-reset {
-  @apply grid h-10 w-10 place-items-center border-muted/40 hover:bg-slate-700;
+  @apply grid h-10 w-10 place-items-center border-muted/40 hover:bg-surface;
 }
 .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
+html.light .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: none; }
 .map-reset { @apply absolute left-[10px] top-36; }
 .maplibregl-map .maplibregl-popup-content {
   @apply rounded-xl border border-edge bg-panel py-3 pl-3 pr-8 text-light shadow-lg;
 }
 .maplibregl-map .maplibregl-popup-close-button { @apply h-8 w-8 text-xl text-light; }
-[class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip { @apply border-b-panel; }
-[class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip { @apply border-t-panel; }
-.maplibregl-map .maplibregl-ctrl-attrib { @apply bg-night/90 text-light; }
+.maplibregl-map [class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip { @apply border-b-panel; }
+.maplibregl-map [class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip { @apply border-t-panel; }
+.maplibregl-map .maplibregl-popup-anchor-left .maplibregl-popup-tip { @apply border-r-panel; }
+.maplibregl-map .maplibregl-popup-anchor-right .maplibregl-popup-tip { @apply border-l-panel; }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib { @apply bg-night/90 text-light; }
+html.light .maplibregl-map .maplibregl-ctrl-attrib { @apply bg-panel; }
 .maplibregl-map .maplibregl-ctrl-attrib a { @apply text-cyan; }
 
 .form-input[aria-invalid="true"] { @apply border-coral; }
@@ -230,6 +303,11 @@ html.text-scale-3 { font-size: 125%; }
 
 .maplibregl-map .maplibregl-ctrl-group button:focus-visible,
 .maplibregl-map canvas:focus-visible { outline-offset: -3px; }
+
+/* Keep focus visible against the dark tiles and the light controls. */
+html.light .maplibregl-map canvas:focus-visible { outline-color: #ff5a5f; }
+html.light .map-reset:focus-visible,
+html.light .maplibregl-popup-close-button:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

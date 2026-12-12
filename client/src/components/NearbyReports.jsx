@@ -15,7 +15,7 @@ export default function NearbyReports({ pin, category }) {
   return (
     <section className="space-y-3">
       <h2 className="section-title">{t('Already reported nearby?')}</h2>
-      <p className="text-sm text-slate-300" role="status">
+      <p className="text-sm text-secondary" role="status">
         {t('If you see the same problem within 150 m, select “Me too” to support it.')}
       </p>
       <ul className="space-y-3">

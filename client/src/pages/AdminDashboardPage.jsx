@@ -18,7 +18,7 @@ function SummaryCard({ title, counts, labels }) {
         {Object.entries(labels).map(([key, item]) => (
           <div key={key} className="flex justify-between gap-4 py-2.5">
             <dt>{t(item.label)}</dt>
-            <dd className="font-bold text-white">{counts[key] ?? 0}</dd>
+            <dd className="font-bold text-strong">{counts[key] ?? 0}</dd>
           </div>
         ))}
       </dl>

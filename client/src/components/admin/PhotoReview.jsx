@@ -77,8 +77,8 @@ export default function PhotoReview({ count, onUpdated }) {
             <div className="space-y-3 [overflow-wrap:anywhere]">
               <div className="space-y-1">
                 <Link to={'/track/' + code} className="text-link text-sm tracking-wide">{code}</Link>
-                <h3 className="font-semibold text-white">{title}</h3>
-                <p className="text-sm text-slate-300">{neighborhood}</p>
+                <h3 className="font-semibold text-strong">{title}</h3>
+                <p className="text-sm text-secondary">{neighborhood}</p>
               </div>
               {confirming === code ? (
                 <div className="space-y-2">

@@ -19,6 +19,8 @@
         const classes = document.documentElement.classList
         classes.add('text-scale-' + scale)
         classes.toggle('high-contrast', high)
+        classes.toggle('light', saved?.theme === 'light')
+        if (saved?.theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#F5F7FB'
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

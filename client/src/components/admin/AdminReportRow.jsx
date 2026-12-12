@@ -30,12 +30,12 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
           <Link to={'/track/' + report.code} className="text-link text-sm tracking-wide">
             {report.code}
           </Link>
-          <h3 className="text-base font-semibold leading-tight text-white">{report.title}</h3>
-          <p className="text-sm text-slate-300">{report.neighborhood}</p>
+          <h3 className="text-base font-semibold leading-tight text-strong">{report.title}</h3>
+          <p className="text-sm text-secondary">{report.neighborhood}</p>
         </div>
         <span className={`flex w-fit items-center gap-1.5 rounded-lg border border-current px-2 py-1 text-[0.9375rem] ${category.color}`}>
           <CategoryIcon category={category} />
-          <span className="font-semibold text-white">{t(category.label)}</span>
+          <span className="font-semibold text-strong">{t(category.label)}</span>
         </span>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm lg:flex-col">
           <span className="font-semibold">{t('+{count} me too', { count: report.supporters })}</span>

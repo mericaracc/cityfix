@@ -58,7 +58,7 @@ function TextField({ field, attempted, value, onChange }) {
         aria-describedby={name + '-count ' + name + '-help'}
       />
       <p id={name + '-help'} role={invalid ? 'alert' : undefined}
-        className={`mt-1 text-sm ${invalid ? 'text-red-300' : 'text-muted'}`}>
+        className={`mt-1 text-sm ${invalid ? 'text-danger' : 'text-muted'}`}>
         {invalid
           ? t(error, { label: t(label), min, max })
           : t('At least {min} characters.', { min })}

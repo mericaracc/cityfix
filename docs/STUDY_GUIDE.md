@@ -540,3 +540,26 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 119. **The staff password is in the public README. Isn't that a hole?**  
    It is a demo password for the class demo only, and the README says so. For a real installation you set `CITYFIX_ADMIN_PASSWORD` in `server/.env` (git-ignored) before seeding; the seed then uses it instead of the public one.  
    [server/scripts/seed.js](../server/scripts/seed.js) · `seedDatabase`
+
+## Report steps, loading, toasts, light theme and React tests (phase 15)
+
+120. **How does the step-by-step report form remember what you typed when you go back?**  
+   There is still one `<form>` and all values live in `ReportForm`'s state; only the visible step changes. Next checks just the current step with the same rules as before and focuses the first problem. The form's submit handler moves forward on steps 1–3 (so Enter in the title goes forward) and sends the report only on step 4.  
+   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `next, handleSubmit` • [client/src/components/ReportSteps.jsx](../client/src/components/ReportSteps.jsx) · `ReportSteps` • [client/src/components/ReportReview.jsx](../client/src/components/ReportReview.jsx) · `ReportReview`
+
+121. **Why do skeletons still contain the text "Loading reports…"?**  
+   The grey blocks are only for sighted users (`aria-hidden`). Screen readers would hear nothing, so the old sentence stays as hidden text inside `role="status"`. The pulse stops when the reader asks for reduced motion.  
+   [client/src/components/Skeleton.jsx](../client/src/components/Skeleton.jsx) · `ReportsSkeleton`
+
+122. **How do toasts reach screen-reader users without stealing focus?**  
+   One live region (`role="status"`, `aria-live="polite"`) is always on the page; new messages are added inside it, so they are read when the reader is free. Focus never moves. Each message hides after 4 seconds and has a close button.  
+   [client/src/components/Toast.jsx](../client/src/components/Toast.jsx) · `ToastProvider, useToast`
+
+123. **How does the light theme work without rewriting every component?**  
+   Tailwind's colours (`night`, `light`, `panel`, `muted`, accents, `on-accent`, `danger`) point to CSS variables. The `light` class on `<html>` swaps the variable values, so the same class names give the other theme. A small script in index.html sets the class before React loads, so there is no dark flash.  
+   [client/src/index.css](../client/src/index.css) · `html.light` • [client/tailwind.config.js](../client/tailwind.config.js) · `colors` • [client/src/components/DisplaySettings.jsx](../client/src/components/DisplaySettings.jsx) · `DisplaySettings`
+
+124. **How do you test React components?**  
+   Vitest runs the tests in jsdom (a browser imitation in Node) and Testing Library renders components and finds elements by role and label, the way a user or screen reader does. The API module is mocked with `vi.mock`, and the map is replaced by a small stand-in. 39 tests cover the report steps, the meaningful-text rule, Me too, toasts, translations, progress steps, display settings and home search. `npm test` runs server and client tests; CI runs them on every push.  
+   [client/src/pages/ReportPage.test.jsx](../client/src/pages/ReportPage.test.jsx) • [client/src/test/setup.js](../client/src/test/setup.js) • [client/vite.config.js](../client/vite.config.js) · `test`
+

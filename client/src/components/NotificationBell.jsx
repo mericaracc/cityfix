@@ -67,7 +67,7 @@ export default function NotificationBell() {
           <path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.5 2.5 0 0 0 4 0" />
         </svg>
         {unread > 0 && (
-          <span className="absolute -right-1 -top-0.5 min-w-5 rounded-full bg-coral px-1 text-xs font-bold leading-5 text-night">
+          <span className="absolute -right-1 -top-0.5 min-w-5 rounded-full bg-coral px-1 text-xs font-bold leading-5 text-on-accent">
             {unread}
           </span>
         )}
@@ -82,8 +82,8 @@ export default function NotificationBell() {
           <ul className="divide-y divide-edge [overflow-wrap:anywhere]">
             {notifications?.map(({ id, code, title, status, note, at }) => (
               <li key={id}>
-                <Link to={'/track/' + code} className="block space-y-2 rounded-lg px-2 py-3 hover:bg-white/5">
-                  <h3 className="text-base font-semibold text-white">{title}</h3>
+                <Link to={'/track/' + code} className="block space-y-2 rounded-lg px-2 py-3 hover:bg-strong/5">
+                  <h3 className="text-base font-semibold text-strong">{title}</h3>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusChip status={status} />
                     <time dateTime={at} className="text-muted">{relativeTime(at)}</time>

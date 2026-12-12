@@ -7,7 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-1 text-lg font-extrabold tracking-tight text-white sm:gap-2 sm:text-xl">
+    <Link to="/" className="flex items-center gap-1 text-lg font-extrabold tracking-tight text-strong sm:gap-2 sm:text-xl">
       <svg width="26" height="30" viewBox="0 0 32 36" className="fill-coral" aria-hidden="true">
         <path fillRule="evenodd" d="M16 1a15 15 0 0 1 6 28H10A15 15 0 0 1 16 1Zm0 7a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15Z" />
         <path d="M9 31h14l-3 3h-8Z" />
@@ -19,7 +19,7 @@ function Logo() {
 
 function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage()
-  const style = 'rounded-lg px-1 py-2 sm:px-2 font-semibold text-muted hover:text-white aria-pressed:text-coral aria-pressed:underline underline-offset-4'
+  const style = 'rounded-lg px-1 py-2 sm:px-2 font-semibold text-muted hover:text-strong aria-pressed:text-coral aria-pressed:underline underline-offset-4'
   return (
     <div className="flex items-center" role="group" aria-label={t('Language')}>
       {/* The spoken name starts with the visible "EN", so voice control users can say it. */}
@@ -48,7 +48,7 @@ export default function NavBar() {
     <header className="border-b border-muted/25 bg-night/90">
       <div className="flex flex-wrap items-center gap-x-1 mx-[3vw] py-2 text-[0.9375rem] sm:gap-x-4 sm:gap-y-2 xl:gap-x-5">
         <Logo />
-        <nav aria-label={t('Main')} className="order-last flex w-full flex-wrap items-center justify-between font-semibold text-white sm:justify-start sm:gap-2 xl:order-none xl:w-auto xl:border-l xl:border-muted/30 xl:pl-4">
+        <nav aria-label={t('Main')} className="order-last flex w-full flex-wrap items-center justify-between font-semibold text-strong sm:justify-start sm:gap-2 xl:order-none xl:w-auto xl:border-l xl:border-muted/30 xl:pl-4">
           <NavLink to="/" className="nav-item">{t('Map')}</NavLink>
           <NavLink to="/report" className="nav-item">{t('Report')}</NavLink>
           <NavLink to="/track" className="nav-item">{t('Track')}</NavLink>

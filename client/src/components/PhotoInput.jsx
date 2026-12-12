@@ -43,7 +43,7 @@ export default function PhotoInput({ name, label, hint, file, onChange, disabled
         id={name}
         name={name}
         accept={types.join(',')}
-        className="form-input block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-700 file:px-3 file:py-2 file:font-semibold file:text-white"
+        className="form-input block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-strong"
         disabled={disabled}
         aria-invalid={Boolean(error)}
         aria-describedby={name + '-help'}
@@ -51,7 +51,7 @@ export default function PhotoInput({ name, label, hint, file, onChange, disabled
       />
       <p id={name + '-help'} className="text-muted">
         {error
-          ? <span role="alert" className="text-red-300">{t(error)}</span>
+          ? <span role="alert" className="text-danger">{t(error)}</span>
           : t('JPEG, PNG or WebP up to 3 MB.')} {hint}
       </p>
       {file && (

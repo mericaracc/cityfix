@@ -9,7 +9,7 @@ import { addReportPin, createPopup, openReport } from '../map/pins'
 // and two touch targets on top of each other break WCAG 2.5.8 on small screens.
 function MapViewControl({ heatmap, setHeatmap }) {
   const t = useT()
-  const button = 'min-h-9 rounded-lg px-3 text-sm font-semibold hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night'
+  const button = 'min-h-9 rounded-lg px-3 text-sm font-semibold hover:bg-strong/10 aria-pressed:bg-cyan aria-pressed:text-on-accent'
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-b border-edge bg-panel px-2 py-1.5">
