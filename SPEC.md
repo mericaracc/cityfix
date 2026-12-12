@@ -748,3 +748,23 @@ client and its tests keep working between phases.
 - Behaviour, text, accessibility and the HTTP calls stay the same. All 39 client tests keep their intent
   (rename to .test.tsx, adapt to removed features: e.g. no MapSlot mock needed).
 - Acceptance: `npx tsc -b`, `npx oxlint`, `npx vitest run`, `npx vite build` all pass.
+
+## Phase 18 — Global CSS + CSS Modules (no Tailwind)
+The course (lecture 6, "Basic styling") shows two tools, and CityFix uses exactly those:
+- **Global CSS** — `src/index.css`, imported once in `main.tsx`: the colour variables (dark, light and
+  high-contrast themes, `html.light`, text scale), element defaults (body, headings, links, focus ring,
+  `prefers-reduced-motion`), and the few classes shared by many components (`.form-input`, buttons,
+  `.visually-hidden`, MapLibre overrides, `.city-pin`, the toast animation). Keep this file short and grouped
+  with comments.
+- **CSS Modules** — every component that needs its own styles gets `Name.module.css` next to it, imported as
+  `import styles from './Name.module.css'` and used as `className={styles.card}`. Class names describe the
+  thing (`card`, `header`, `statusChip`), not the look. Combine with a template string
+  (`` `${styles.chip} ${styles.active}` ``) — no classnames library.
+- Tailwind, PostCSS and autoprefixer are removed (packages and config files). No other CSS tooling.
+- **The app must look the same** (colours, spacing, breakpoints at 640/1024 px as `@media`, dark/light,
+  high contrast, text scale 100/112.5/125 %, 320 px with no horizontal scroll). Accessibility unchanged:
+  visible focus, 24 px minimum targets, contrast.
+- Status/category colours that came from Tailwind class strings in `statuses.ts` / `categories.ts`
+  become plain data (a colour variable name or a key the module maps to a class).
+- Acceptance: `tsc -b`, `oxlint`, `vitest run`, `vite build` pass; no `tailwind` anywhere in client/.
+  Claude compares screenshots against the phase 17 build side by side.
