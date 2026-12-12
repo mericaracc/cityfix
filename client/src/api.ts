@@ -1,0 +1,111 @@
+import { unavailable } from './errors'
+import type {
+  AdminSummary, Category, CityStatus, NewReport, Notification, PhotoAction, Point,
+  PublicReport, PublicUser, ReportStats, Role, StatusChange, Support,
+} from './types'
+
+type Fields = Record<string, string | number>
+type Credentials = { email: string; password: string }
+type ReportList = { reports: PublicReport[] }
+type ReportResult = { report: PublicReport }
+
+function requestLanguage() {
+  try {
+    const saved = localStorage.getItem('cityfix.language')
+    if (saved === 'bs' || saved === 'en') return saved
+  } catch {
+    // The language switch still works when storage is blocked.
+  }
+  return document.documentElement.lang === 'bs' ? 'bs' : 'en'
+}
+
+async function request<T>(path: string, body?: Fields | FormData, method = body ? 'POST' : 'GET'): Promise<T> {
+  // The browser adds the multipart boundary when it sends FormData.
+  const headers: Record<string, string> = { 'Accept-Language': requestLanguage() }
+  const json = body !== undefined && !(body instanceof FormData)
+  if (json) headers['Content-Type'] = 'application/json'
+  const response = await fetch('/api' + path, {
+    credentials: 'include',
+    method,
+    headers,
+    body: json ? JSON.stringify(body) : body,
+  }).catch(() => { throw new Error(unavailable) })
+
+  // A failed login is a form error. A session check handles its own result.
+  if (response.status === 401 && path !== '/auth/login' && path !== '/auth/me') {
+    window.dispatchEvent(new Event('cityfix:session-ended'))
+  }
+
+  // Logout has no response body. Other endpoints return JSON.
+  const data: unknown = response.status === 204 ? undefined : await response.json().catch(() => null)
+  if (data === null) throw new Error(unavailable)
+  if (!response.ok) {
+    if (typeof data === 'object' && 'error' in data && typeof data.error === 'string') {
+      throw new Error(data.error)
+    }
+    throw new Error(unavailable)
+  }
+  return data as T
+}
+
+function withPhoto(fields: Fields, name: string, file: File | null) {
+  if (!file) return fields
+  const form = new FormData()
+  for (const [key, value] of Object.entries(fields)) form.append(key, String(value))
+  form.append(name, file)
+  return form
+}
+
+export function register(details: Credentials & { name: string }) {
+  return request<{ user: PublicUser }>('/auth/register', details)
+}
+
+export function login(credentials: Credentials & { portal: Role }) {
+  return request<{ user: PublicUser }>('/auth/login', credentials)
+}
+
+export const logout = () => request<void>('/auth/logout', {})
+export const getMe = () => request<{ user: PublicUser | null }>('/auth/me')
+export const getSummary = () => request<AdminSummary>('/admin/summary')
+export const getStatus = () => request<CityStatus>('/status')
+
+// The queue filters status tabs in the browser. Only the category is sent.
+export function getAdminReports({ category }: { category?: Category | '' } = {}) {
+  return request<ReportList>('/admin/reports' + (category ? '?category=' + encodeURIComponent(category) : ''))
+}
+
+export function updateReportStatus(code: string, { status, note, afterPhoto }: StatusChange) {
+  const body = withPhoto({ status, note }, 'afterPhoto', afterPhoto)
+  return request<ReportResult>('/admin/reports/' + encodeURIComponent(code), body, 'PATCH')
+}
+
+export function reviewPhoto(code: string, action: PhotoAction) {
+  return request<ReportResult>('/admin/reports/' + encodeURIComponent(code) + '/photo', { action }, 'PATCH')
+}
+
+// The home page filters by category itself, so it always loads every report.
+export const getReports = () => request<ReportList & { stats: ReportStats }>('/reports')
+
+export function createReport({ photo, ...fields }: NewReport) {
+  return request<ReportResult & { duplicate?: true }>('/reports', withPhoto(fields, 'photo', photo))
+}
+
+export const getMyReports = () => request<ReportList>('/reports/mine')
+export const getReport = (code: string) => request<ReportResult>('/reports/' + encodeURIComponent(code))
+
+export function getNearbyReports({ lat, lng }: Point, category: Category) {
+  const query = new URLSearchParams({ lat: String(lat), lng: String(lng), category })
+  return request<ReportList>('/reports/nearby?' + query)
+}
+
+export function setSupport(code: string, supported: boolean) {
+  const path = '/reports/' + encodeURIComponent(code) + '/support'
+  return request<Support>(path, undefined, supported ? 'POST' : 'DELETE')
+}
+
+export const getNotifications = () => request<{ notifications: Notification[]; unread: number }>('/notifications')
+export const markNotificationsRead = () => request<{ unread: number }>('/notifications/read', undefined, 'POST')
+
+export function markStillBroken(code: string) {
+  return request<ReportResult>('/reports/' + encodeURIComponent(code) + '/still-broken', undefined, 'POST')
+}
