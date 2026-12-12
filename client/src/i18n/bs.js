@@ -283,4 +283,26 @@ export default {
   'No reports match.': 'Nema odgovarajućih prijava.',
   'Clear filters': 'Ukloni filtere',
   'Sarajevo': 'Sarajevo',
+
+  // Phase 15b — Lane C
+  'Close message': 'Zatvori poruku',
+  'Support added': 'Podrška je dodana',
+  'Support removed': 'Podrška je uklonjena',
+  'Signed out': 'Odjava je uspješna',
+
+  // Phase 15a — Lane B
+  'Step {n} of 4': 'Korak {n} od 4',
+  'Location': 'Lokacija',
+  'Photo and review': 'Fotografija i pregled',
+  '4. Photo and review': '4. Fotografija i pregled',
+  'Back': 'Nazad',
+  'Next': 'Dalje',
+  'Photo': 'Fotografija',
+  'No photo': 'Bez fotografije',
+  'Edit': 'Uredi',
+  'Edit location': 'Uredi lokaciju',
+  'Edit category': 'Uredi kategoriju',
+  'Edit title': 'Uredi naslov',
+  'Edit description': 'Uredi opis',
+  'Edit photo': 'Uredi fotografiju',
 }

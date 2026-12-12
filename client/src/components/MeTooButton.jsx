@@ -3,11 +3,13 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { setSupport } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { useToast } from './Toast'
 
 const style = 'inline-flex items-center gap-2 rounded-lg border border-muted/70 px-2.5 py-1 text-sm font-semibold enabled:hover:bg-white/10 aria-pressed:bg-cyan aria-pressed:text-night enabled:aria-pressed:hover:bg-cyan/85'
 
 export default function MeTooButton({ report, onSupportChange }) {
   const t = useT()
+  const showToast = useToast()
   const { user, loading } = useAuth()
   const { pathname } = useLocation()
   const [sending, setSending] = useState(false)
@@ -39,6 +41,7 @@ export default function MeTooButton({ report, onSupportChange }) {
       const result = await setSupport(report.code, !supportedByMe)
       setChange(onSupportChange ? null : result)
       onSupportChange?.(report.code, result)
+      showToast(result.supportedByMe ? t('Support added') : t('Support removed'))
     } catch (err) {
       setChange(change)
       setError(err.message)

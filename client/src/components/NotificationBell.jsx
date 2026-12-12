@@ -5,6 +5,7 @@ import { useT } from '../i18n/LanguageProvider'
 import { historyNote } from '../i18n/history'
 import { useRelativeTime } from '../relativeTime'
 import StatusChip from './StatusChip'
+import { NotificationsSkeleton } from './Skeleton'
 import usePanel from './usePanel'
 
 export default function NotificationBell() {
@@ -76,7 +77,7 @@ export default function NotificationBell() {
           className="glass header-panel">
           <h2 id="notification-title" className="px-2 py-1 text-base font-bold">{t('Notifications')}</h2>
           {error && <p role="alert" className="error-box">{t(error)}</p>}
-          {!error && !notifications && <p className="p-2" role="status">{t('Loading…')}</p>}
+          {!error && !notifications && <NotificationsSkeleton label={t('Loading…')} />}
           {!error && notifications?.length === 0 && <p className="p-2 text-muted">{t('No notifications yet')}</p>}
           <ul className="divide-y divide-edge [overflow-wrap:anywhere]">
             {notifications?.map(({ id, code, title, status, note, at }) => (

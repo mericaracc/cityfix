@@ -5,11 +5,14 @@ import { getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
 import { statuses } from '../../statuses'
 import AdminReportRow from './AdminReportRow'
+import { useToast } from '../Toast'
+import { QueueSkeleton } from '../Skeleton'
 
 const tabs = { '': { label: 'All' }, ...statuses }
 
 export default function ReportQueue({ onUpdated }) {
   const t = useT()
+  const showToast = useToast()
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
   const { data: reports, error, loading, setData: setReports } = useFetch(
@@ -43,6 +46,7 @@ export default function ReportQueue({ onUpdated }) {
       setStatus('')
       setEditingCode(null)
       setUpdatedCode(report.code)
+      showToast(t('{code} moved to {status}', { code: report.code, status: t(statuses[report.status].label) }))
       onUpdated(report)
     } finally {
       setSaving(false)
@@ -93,7 +97,7 @@ export default function ReportQueue({ onUpdated }) {
         </div>
       </div>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
-      {loading && <p role="status">{t('Loading reports…')}</p>}
+      {loading && <QueueSkeleton label={t('Loading reports…')} />}
       {visible?.length === 0 && <p role="status" className="glass p-5">{t('No reports match these filters.')}</p>}
       {visible?.length > 0 && (
         <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-edge lg:rounded-2xl lg:border lg:border-edge lg:bg-panel/80">

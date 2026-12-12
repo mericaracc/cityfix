@@ -6,6 +6,7 @@ import { categories } from '../categories'
 import { statuses } from '../statuses'
 import { CategoryIcon } from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
+import { CityStatusSkeleton } from '../components/Skeleton'
 
 const groups = Object.values(statuses)
 
@@ -134,7 +135,7 @@ export default function StatusPage() {
     <div className="mx-auto my-6 w-[94%] max-w-6xl space-y-5 tabular-nums">
       <h1 className="page-title">{t('How Sarajevo is doing')}</h1>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      {loading && <p role="status">{t('Loading city status…')}</p>}
+      {loading && <CityStatusSkeleton label={t('Loading city status…')} />}
       {data && (
         <>
           <Overview data={data} />

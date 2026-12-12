@@ -68,10 +68,8 @@ function TextField({ field, attempted, value, onChange }) {
 }
 
 export default function ReportDetails({ details, onChange, attempted }) {
-  const t = useT()
   return (
-    <section className="space-y-3">
-      <h2 className="section-title">{t('3. Describe the problem')}</h2>
+    <section className="space-y-3" aria-labelledby="step-heading">
       {reportFields.map((field) => (
         <TextField
           key={field.name}

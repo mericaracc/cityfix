@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { categories } from '../../categories'
 import { useRelativeTime } from '../../relativeTime'
 import { CategoryIcon } from '../CategoryChip'
-import { statuses } from '../../statuses'
 import StatusChip from '../StatusChip'
 import StatusUpdatePanel from './StatusUpdatePanel'
 
@@ -57,9 +56,6 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
           </button>
         </div>
       </div>
-      <p role="status" aria-live="polite" className="text-sm font-semibold text-lime">
-        {updated && <span className="mt-3 block">{t('{code} moved to {status}', { code: report.code, status: t(statuses[report.status].label) })}</span>}
-      </p>
       {editing && (
         <StatusUpdatePanel report={report} saving={saving} onSave={onSave} onCancel={cancel} />
       )}

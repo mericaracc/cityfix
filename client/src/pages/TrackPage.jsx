@@ -9,6 +9,7 @@ import MeTooButton from '../components/MeTooButton'
 import ReportHistory from '../components/ReportHistory'
 import ReportInfo from '../components/ReportInfo'
 import ReportPhotos from '../components/ReportPhotos'
+import { TrackingSkeleton } from '../components/Skeleton'
 import StillBroken from '../components/StillBroken'
 import MapSlot from '../map/MapSlot'
 
@@ -53,7 +54,7 @@ function ReportDetail({ code }) {
   )
 
   if (error) return <TrackingForm message={t(error)} />
-  if (loading) return <p className="p-8" role="status">{t('Looking up report…')}</p>
+  if (loading) return <TrackingSkeleton label={t('Looking up report…')} />
 
   return (
     <article className="mx-auto my-8 grid w-[92%] max-w-5xl items-start gap-5 [overflow-wrap:anywhere] md:grid-cols-[3fr_2fr]">
