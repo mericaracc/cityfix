@@ -13,6 +13,7 @@ export default {
   'City status': 'Stanje u gradu',
   'Report a problem': 'Prijavi problem',
   'Admin': 'Administracija',
+  'My account ({name})': 'Moj račun ({name})',
   'Loading…': 'Učitavanje…',
   'Sign in': 'Prijavi se',
   'Sign out': 'Odjavi se',
@@ -23,6 +24,16 @@ export default {
   'CityFix is unavailable. Please try again later.': 'CityFix trenutno nije dostupan. Pokušaj ponovo kasnije.',
   'Page not found': 'Stranica nije pronađena',
   'Back to the Sarajevo map': 'Nazad na kartu Sarajeva',
+
+  // Display settings
+  'Display settings': 'Postavke prikaza',
+  'Text size': 'Veličina teksta',
+  'Normal': 'Normalna',
+  'Large': 'Velika',
+  'Extra large': 'Vrlo velika',
+  'Contrast': 'Kontrast',
+  'Standard': 'Standardni',
+  'High': 'Visoki',
 
   // Sign-in, registration and account
   'Staff portal': 'Portal za osoblje',

@@ -2,7 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Keep dynamically named classes outside Tailwind's layers so they survive the build.
+   Percentages respect the reader's default font size. */
+html.text-scale-1 { font-size: 100%; }
+html.text-scale-2 { font-size: 112.5%; }
+html.text-scale-3 { font-size: 125%; }
+
 @layer base {
+  :root {
+    --muted: 148 163 184;
+    --panel: 17 26 46;
+    --edge: 255 255 255;
+    --edge-alpha: calc(20 / 255); /* The 14 in #ffffff14 is hexadecimal. */
+    --focus-width: 2px;
+  }
+
+  html.high-contrast {
+    --muted: 230 237 247;
+    --panel: 11 18 32;
+    --edge: 148 163 184;
+    --edge-alpha: 1;
+    --focus-width: 3px;
+  }
+
   body {
     @apply bg-night font-sans text-base text-light antialiased;
     background-image: radial-gradient(ellipse at 85% 65%, #10263e, transparent 58%);
@@ -24,7 +46,11 @@
   }
 
   .nav-item {
-    @apply rounded-lg px-1.5 py-2 hover:bg-white/5 aria-[current=page]:bg-slate-700/60 sm:px-3;
+    @apply rounded-lg px-1 py-2 hover:bg-white/5 aria-[current=page]:bg-slate-700/60 sm:px-3;
+  }
+
+  .header-button {
+    @apply grid h-10 w-10 place-items-center rounded-xl hover:bg-white/10 aria-expanded:bg-white/10;
   }
 
   .secondary {
@@ -45,6 +71,10 @@
     box-shadow: inset 0 1px 1px #ffffff14, 0 14px 40px #0002;
   }
 
+  .header-panel {
+    @apply absolute right-0 top-full z-50 mt-2 max-h-[65dvh] w-[min(22rem,94vw)] overflow-y-auto bg-panel p-3 text-sm shadow-xl;
+  }
+
   .page-panel {
     @apply glass mx-auto my-8 w-[92%] max-w-md space-y-5 p-5 text-[0.9375rem] sm:my-14 sm:p-7;
     overflow-wrap: anywhere;
@@ -60,7 +90,8 @@
   .filters { @apply mb-3 mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap; }
 
   .category-chip {
-    @apply flex min-h-10 items-center justify-center gap-1.5 rounded-xl border-2 border-current px-1 py-1.5 text-[0.9375rem] sm:px-3;
+    @apply flex min-h-10 flex-wrap items-center justify-center gap-1.5 rounded-xl border-2 border-current px-1 py-1.5 text-[0.9375rem] sm:px-3;
+    overflow-wrap: anywhere;
     background: color-mix(in srgb, currentColor 9%, transparent);
   }
 
@@ -83,6 +114,10 @@
     background-image: linear-gradient(145deg, #9cb6e127, #91afdf08 78%);
     box-shadow: inset 0 1px 1px #ffffff0a, 0 6px 16px #0002;
     overflow-wrap: anywhere;
+  }
+
+  html.high-contrast .glass, html.high-contrast .report-card {
+    @apply border-2 border-edge bg-panel bg-none shadow-none backdrop-blur-none;
   }
 
   .category-badge {
@@ -189,7 +224,7 @@
 .form-input[aria-invalid="true"] { @apply border-coral; }
 
 :focus-visible, .maplibregl-map :focus-visible {
-  outline: 2px solid theme(colors.coral);
+  outline: var(--focus-width) solid theme(colors.coral);
   outline-offset: 2px;
 }
 
