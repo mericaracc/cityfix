@@ -1,16 +1,13 @@
 import { useLanguage, useT } from '../i18n/LanguageProvider'
-import { useEffect, useState } from 'react'
+import useFetch from '../useFetch'
 import { formatDays } from '../relativeTime'
 import { getStatus } from '../api'
 import { categories } from '../categories'
+import { statuses } from '../statuses'
 import { CategoryIcon } from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
 
-const groups = [
-  { key: 'open', label: 'Open', background: 'bg-coral', text: 'text-coral' },
-  { key: 'inProgress', label: 'In progress', background: 'bg-cyan', text: 'text-cyan' },
-  { key: 'fixed', label: 'Fixed', background: 'bg-lime', text: 'text-lime' },
-]
+const groups = Object.values(statuses)
 
 function Overview({ data }) {
   const { t, locale } = useLanguage()
@@ -29,7 +26,7 @@ function Overview({ data }) {
       <dl className="flex flex-wrap gap-x-8 gap-y-2 text-[0.9375rem]">
         <div className="flex flex-wrap gap-2">
           <dt>{t('Fixed in the last 30 days')}</dt>
-          <dd className="font-bold text-lime">{fixedLast30Days}</dd>
+          <dd className={'font-bold ' + statuses.fixed.text}>{fixedLast30Days}</dd>
         </div>
         <div className="flex flex-wrap gap-2">
           <dt>{t('Average time to fix')}</dt>
@@ -131,22 +128,13 @@ function NeighborhoodTable({ rows }) {
 
 export default function StatusPage() {
   const t = useT()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    getStatus()
-      .then((result) => { if (active) setData(result) })
-      .catch((err) => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [])
+  const { data, error, loading } = useFetch(getStatus, [])
 
   return (
     <div className="mx-auto my-6 w-[94%] max-w-6xl space-y-5 tabular-nums">
       <h1 className="page-title">{t('How Sarajevo is doing')}</h1>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      {!data && !error && <p role="status">{t('Loading city status…')}</p>}
+      {loading && <p role="status">{t('Loading city status…')}</p>}
       {data && (
         <>
           <Overview data={data} />

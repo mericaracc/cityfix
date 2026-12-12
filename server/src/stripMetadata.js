@@ -7,6 +7,22 @@ export function stripMetadata(bytes, extension) {
   return null;
 }
 
+function isFrameMarker(marker) {
+  return marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+}
+
+// Escaped FF bytes and restart markers belong to the compressed scan.
+// The next real marker may start another header in a progressive JPEG.
+function findScanEnd(bytes, start) {
+  let end = bytes.indexOf(0xff, start);
+  while (end !== -1) {
+    const next = bytes[end + 1];
+    if (next !== 0 && (next < 0xd0 || next > 0xd7)) break;
+    end = bytes.indexOf(0xff, end + 2);
+  }
+  return end;
+}
+
 function stripJpeg(bytes) {
   const clean = Buffer.alloc(bytes.length);
   let written = bytes.copy(clean, 0, 0, 2); // Start of Image
@@ -30,23 +46,16 @@ function stripJpeg(bytes) {
     let end = offset + length;
     if (length < 2 || end > bytes.length) return null;
     // Frame and scan headers list their color components.
-    if (marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+    if (isFrameMarker(marker)) {
       if (length < 11 || length !== 8 + 3 * bytes[offset + 7]) return null;
       hasFrame = true;
     }
     if (marker === 0xda) { // Start of Scan
       if (!hasFrame || length < 8 || length !== 6 + 2 * bytes[offset + 2]) return null;
-      hasScan = true;
-      // Copy each scan intact. Escaped FF bytes and restart markers belong
-      // to the scan. A progressive JPEG can have more headers between scans.
       const scanStart = end;
-      end = bytes.indexOf(0xff, end);
-      while (end !== -1) {
-        const next = bytes[end + 1];
-        if (next !== 0 && (next < 0xd0 || next > 0xd7)) break;
-        end = bytes.indexOf(0xff, end + 2);
-      }
+      end = findScanEnd(bytes, scanStart);
       if (end <= scanStart) return null;
+      hasScan = true;
     }
     // Keep APP0 (JFIF), skip APP1–APP15 and comments.
     const privateApp = marker >= 0xe1 && marker <= 0xef;

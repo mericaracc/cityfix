@@ -18,7 +18,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 4. **Which parts survive a restart?**  
    Saved users and reports live in a JSON file. Photo files live on disk. Session IDs and expiry times live in a process-local Map and disappear on restart.  
-   [server/src/store.js](../server/src/store.js) · `save` • [server/src/uploads.js](../server/src/uploads.js) · `withPhoto` • [server/src/auth.js](../server/src/auth.js) · `createSessions`
+   [server/src/store.js](../server/src/store.js) · `save` • [server/src/uploads.js](../server/src/uploads.js) · `saveCleanPhoto` • [server/src/auth.js](../server/src/auth.js) · `createSessions`
 
 ## Server and Express
 
@@ -58,7 +58,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 13. **Why serialize writes if JavaScript runs one callback at a time?**  
    Two requests can both read the same old file while waiting for I/O. The later save could erase the first change. The promise queue runs each complete read, change and save in order within one process.  
-   [server/src/store.js](../server/src/store.js) · `enqueue, setSupport`
+   [server/src/store.js](../server/src/store.js) · `enqueue, withReport, setSupport`
 
 14. **Can a failed write block every later request?**  
    The caller receives the failed promise. The queue keeps a separate promise with a catch handler so the next task can still run.  
@@ -192,11 +192,11 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 45. **What does the citizen see from a staff update?**  
    A public note needs 3–200 characters after trimming. History records the status, timestamp and note. The tracking page displays them in order without adding a staff name.  
-   [server/src/routes/admin.js](../server/src/routes/admin.js) · `changeStatus` • [server/src/store.js](../server/src/store.js) · `updateReportStatus` • [client/src/pages/TrackPage.jsx](../client/src/pages/TrackPage.jsx) · `Timeline`
+   [server/src/routes/admin.js](../server/src/routes/admin.js) · `changeStatus` • [server/src/store.js](../server/src/store.js) · `updateReportStatus` • [client/src/components/ReportHistory.jsx](../client/src/components/ReportHistory.jsx) · `ReportHistory`
 
 46. **What happens if the repair fails and staff reopen the report?**  
    The store removes `fixedAt` and keeps the history and after photo. The public API still includes the photo path. The tracking page hides the after photo until the report is fixed again.  
-   [server/src/store.js](../server/src/store.js) · `updateReportStatus` • [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport` • [client/src/pages/TrackPage.jsx](../client/src/pages/TrackPage.jsx) · `ReportDetail`
+   [server/src/store.js](../server/src/store.js) · `updateReportStatus` • [server/src/publicReport.js](../server/src/publicReport.js) · `publicReport` • [client/src/components/ReportPhotos.jsx](../client/src/components/ReportPhotos.jsx) · `ReportPhotos`
 
 47. **Why does saving return the queue to All?**  
    The updated row might disappear under the previous status filter. Returning to All keeps the row available so its Update button can regain focus and a polite message can announce the change.  
@@ -218,7 +218,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 51. **How does an uploaded file get its public name?**  
    Multer allows one file up to 3 MB and starts it under a hidden dot-prefixed UUID. After the signature check the server renames it with the detected extension and returns a path under `/uploads/`.  
-   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, save`
+   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, saveCleanPhoto`
 
 52. **What if an admin attaches an after photo to an In progress update?**  
    The route returns 400 with “An after photo can only be added when marking fixed”. The upload helper removes the file in its `finally` block when no report was saved.  
@@ -226,7 +226,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 53. **Why can the browser cache photos for a year?**  
    Each new file gets a unique URL. Express marks these files immutable for a year and sets `X-Content-Type-Options` to `nosniff`. Anyone with the URL can request the photo.  
-   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto` • [server/src/app.js](../server/src/app.js) · `createApp`
+   [server/src/uploads.js](../server/src/uploads.js) · `saveCleanPhoto` • [server/src/app.js](../server/src/app.js) · `createApp`
 
 ## City status
 
@@ -266,7 +266,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 62. **How do we avoid showing a slow result for an old pin?**  
    The form keys the nearby component by coordinates and category. The effect cleanup marks the old request inactive, so its response cannot replace the new suggestions.  
-   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `ReportForm` • [client/src/components/NearbyReports.jsx](../client/src/components/NearbyReports.jsx) · `NearbyReports`
+   [client/src/pages/ReportPage.jsx](../client/src/pages/ReportPage.jsx) · `ReportForm` • [client/src/components/NearbyReports.jsx](../client/src/components/NearbyReports.jsx) · `NearbyReports` • [client/src/useFetch.js](../client/src/useFetch.js) · `useFetch`
 
 63. **How do the character counters agree with submission checks?**  
    The title and description share field definitions. The counter and validation both use trimmed text length. An invalid submit focuses the first missing or invalid field.  
@@ -302,7 +302,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 69. **How do clusters and HTML markers stay in sync?**  
    The same filtered reports feed the cards and a GeoJSON source. MapLibre groups nearby points and draws a circle and count for each cluster. After each render we check the loaded points, reuse one HTML button per visible unclustered report ID and remove buttons that no longer belong on screen.  
-   [client/src/map/clusters.js](../client/src/map/clusters.js) · `addReportLayers, syncReports`
+   [client/src/map/clusters.js](../client/src/map/clusters.js) · `addReportLayers, syncReports, reportsToGeoJSON, syncMarkers`
 
    **What does Show on map do?**  
    Home selects the report and scrolls to the map. The camera moves to its coordinates at zoom 16, where clusters have split into pins. The popup opens when movement ends. Recenter restores the Sarajevo view at zoom 14.3.  
@@ -368,23 +368,23 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 81. **Why do tests use `createApp` instead of importing the listening server?**  
    Supertest can exercise a fresh Express app with temporary database and upload paths. It avoids relying on the running demo at port 4000 and gives each test new session and rate-limit state.  
-   [server/src/app.js](../server/src/app.js) · `createApp` • [server/test/api.test.js](../server/test/api.test.js) · `beforeEach`
+   [server/src/app.js](../server/src/app.js) · `createApp` • [server/test/helpers.js](../server/test/helpers.js) · `beforeEach`
 
 82. **How are test data isolated?**  
    The suite seeds a temporary database once. Before each test it restores that data, clears the temporary uploads and creates a fresh app. The final hook removes the temporary directory.  
-   [server/test/api.test.js](../server/test/api.test.js) · `before, beforeEach, after`
+   [server/test/helpers.js](../server/test/helpers.js) · `before, beforeEach, after`
 
 83. **How can a test check an eight-hour expiry without waiting eight hours?**  
    Node’s mock timers control Date. The test signs in, advances the clock eight hours, replays the cookie and expects a null user.  
-   [server/test/api.test.js](../server/test/api.test.js) · `test, login, cookie`
+   [server/test/helpers.js](../server/test/helpers.js) · `login, cookie` • [server/test/auth.test.js](../server/test/auth.test.js) · `test`
 
 84. **How do tests catch accidental leaks of private fields?**  
    A shared response check searches the response text for forbidden keys such as `passwordHash`, `authorId` and `supporterIds`. It also checks that an error body has one nonempty error string.  
-   [server/test/api.test.js](../server/test/api.test.js) · `checkResponse`
+   [server/test/helpers.js](../server/test/helpers.js) · `checkResponse`
 
 85. **How would you demonstrate that two support requests cannot count twice?**  
    The support test sends two POST requests for the same user and code with `Promise.all`. Both must return the same single increase. Repeated DELETE requests must preserve another resident’s support.  
-   [server/test/api.test.js](../server/test/api.test.js) · `supportReport, test` • [server/src/store.js](../server/src/store.js) · `setSupport`
+   [server/test/helpers.js](../server/test/helpers.js) · `supportReport` • [server/test/reports.test.js](../server/test/reports.test.js) · `test` • [server/src/store.js](../server/src/store.js) · `setSupport`
 
 ## Tooling, lint and build
 
@@ -429,11 +429,11 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 95. **Why does CityFix strip EXIF from photos?**  
    A phone can record the exact GPS position, time, phone model and owner's name inside a photo. Anyone who downloads a public report or repair photo could read those details. The server removes EXIF before saving the file. The report's map pin stays public.  
-   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, save` • [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripMetadata`
+   [server/src/uploads.js](../server/src/uploads.js) · `withPhoto, saveCleanPhoto` • [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripMetadata`
 
 96. **How does the JPEG marker walk work?**  
    After the opening marker, we read each header's marker and two-byte length. The length includes its own two bytes, so we know where the header ends. We skip APP1 through APP15 and comments, keep APP0 and the image headers, and copy each compressed scan unchanged. A progressive JPEG can have several scans with headers between them.  
-   [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripJpeg`
+   [server/src/stripMetadata.js](../server/src/stripMetadata.js) · `stripJpeg, isFrameMarker, findScanEnd`
 
 97. **Why can we do this without an image library?**  
    The formats store metadata in labeled sections with known lengths. Node's `Buffer` can read those lengths and copy the sections we keep without decoding or recompressing the pixels. For WebP we also update the file size and clear the EXIF and XMP flags.  

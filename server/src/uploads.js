@@ -19,6 +19,26 @@ function imageExtension(header) {
   return null;
 }
 
+async function saveCleanPhoto(uploadsDir, bytes) {
+  const extension = imageExtension(bytes);
+  if (!extension) return null;
+  const clean = stripMetadata(bytes, extension);
+  if (!clean) return null;
+
+  // Express ignores dotfiles. Publish the photo only once the write finishes.
+  const name = randomUUID() + extension;
+  const temporary = join(uploadsDir, '.' + name);
+  const path = join(uploadsDir, name);
+  try {
+    await writeFile(temporary, clean);
+    await rename(temporary, path);
+  } catch (error) {
+    await rm(temporary, { force: true });
+    throw error;
+  }
+  return { path, url: '/uploads/' + name };
+}
+
 // Both routes return a status and a report or error. Clean up before sending
 // the response so even a failed database write cannot leave an unused photo.
 export function withPhoto(uploadsDir, field, saveReport) {
@@ -28,32 +48,19 @@ export function withPhoto(uploadsDir, field, saveReport) {
   const receive = multer({ storage, limits: { fileSize: 3 * 1024 * 1024, files: 1 } }).single(field);
 
   async function save(req, uploadError) {
-    let result;
-    let uploadPath;
-    try {
-      if (uploadError) return invalidPhoto;
-      // Multer skips JSON requests. A multipart form can also omit the photo.
-      let photo = null;
-      if (req.file) {
-        const extension = imageExtension(req.file.buffer);
-        if (!extension) return invalidPhoto;
-        const clean = stripMetadata(req.file.buffer, extension);
-        if (!clean) return invalidPhoto;
+    if (uploadError) return invalidPhoto;
+    // Multer skips JSON requests. A multipart form can also omit the photo.
+    if (!req.file) return saveReport(req, null);
+    const photo = await saveCleanPhoto(uploadsDir, req.file.buffer);
+    if (!photo) return invalidPhoto;
 
-        // Express ignores dotfiles. Publish the photo only once the write finishes.
-        const name = randomUUID() + extension;
-        uploadPath = join(uploadsDir, '.' + name);
-        await writeFile(uploadPath, clean);
-        const path = join(uploadsDir, name);
-        await rename(uploadPath, path);
-        uploadPath = path;
-        photo = '/uploads/' + name;
-      }
-      result = await saveReport(req, photo);
+    let result;
+    try {
+      result = await saveReport(req, photo.url);
       return result;
     } finally {
       // A duplicate returns the original report, which already has its own photo.
-      if (uploadPath && (!result?.report || result.duplicate)) await rm(uploadPath, { force: true });
+      if (!result?.report || result.duplicate) await rm(photo.path, { force: true });
     }
   }
 

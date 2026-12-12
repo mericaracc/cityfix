@@ -11,7 +11,7 @@
     "start": "node src/index.js",
     "seed": "node scripts/seed.js",
     "demo:reset": "node scripts/resetDemo.js",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "lint": "eslint ."
   },
   "dependencies": {

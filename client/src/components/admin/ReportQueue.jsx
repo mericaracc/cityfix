@@ -1,8 +1,9 @@
 import { useT } from '../../i18n/LanguageProvider'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import useFetch from '../../useFetch'
 import { getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
-import { statuses } from '../StatusChip'
+import { statuses } from '../../statuses'
 import AdminReportRow from './AdminReportRow'
 
 const tabs = { '': { label: 'All' }, ...statuses }
@@ -11,21 +12,12 @@ export default function ReportQueue({ onUpdated }) {
   const t = useT()
   const [category, setCategory] = useState('')
   const [status, setStatus] = useState('')
-  const [reports, setReports] = useState(null)
-  const [error, setError] = useState('')
+  const { data: reports, error, loading, setData: setReports } = useFetch(
+    async () => (await getAdminReports({ category })).reports, [category],
+  )
   const [editingCode, setEditingCode] = useState(null)
   const [updatedCode, setUpdatedCode] = useState(null)
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    setReports(null)
-    setError('')
-    getAdminReports({ category })
-      .then((data) => { if (active) setReports(data.reports) })
-      .catch((err) => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [category])
 
   // Keep all statuses for this category so the tab counts match the list.
   function reportsFor(key) {
@@ -41,10 +33,12 @@ export default function ReportQueue({ onUpdated }) {
     setSaving(true)
     try {
       const { report } = await updateReportStatus(editingCode, changes)
-      setReports((current) => current.map((item) => item.code === report.code ? report : item))
-      // The server owns the queue order (open, in progress, fixed), so ask for it again.
-      // If that fails, the list above still shows the saved change.
-      getAdminReports({ category }).then((data) => setReports(data.reports)).catch(() => {})
+      const saved = reports.map((item) => item.code === report.code ? report : item)
+      setReports(saved)
+      // Refresh the server's sort order unless another save or filter replaced this list.
+      getAdminReports({ category })
+        .then((data) => setReports((current) => current === saved ? data.reports : current))
+        .catch(() => {}) // Keep the saved row if the refresh fails.
       // The previous status filter would hide the button that needs focus.
       setStatus('')
       setEditingCode(null)
@@ -87,6 +81,7 @@ export default function ReportQueue({ onUpdated }) {
             disabled={saving}
             onChange={(event) => {
               edit(null)
+              setReports(null)
               setCategory(event.target.value)
             }}
           >
@@ -98,7 +93,7 @@ export default function ReportQueue({ onUpdated }) {
         </div>
       </div>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
-      {!reports && !error && <p role="status">{t('Loading reports…')}</p>}
+      {loading && <p role="status">{t('Loading reports…')}</p>}
       {visible?.length === 0 && <p role="status" className="glass p-5">{t('No reports match these filters.')}</p>}
       {visible?.length > 0 && (
         <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-edge lg:rounded-2xl lg:border lg:border-edge lg:bg-panel/80">

@@ -160,7 +160,7 @@ cityfix/
 │   ├── data/db.json                   Generated runtime database
 │   ├── scripts/seed.js                Hash demo passwords and shift dates
 │   ├── uploads/                       Uploaded photos
-│   ├── test/api.test.js               API integration tests
+│   ├── test/*.test.js                 API integration and metadata tests
 │   └── src/
 │       ├── index.js                   Load environment and start listening
 │       ├── app.js                     Build Express app and serve static files

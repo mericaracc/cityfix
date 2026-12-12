@@ -1,8 +1,9 @@
 import { useT } from '../i18n/LanguageProvider'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import useFetch from '../useFetch'
 import { getSummary } from '../api'
 import { categories } from '../categories'
-import { statuses } from '../components/StatusChip'
+import { statuses } from '../statuses'
 import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
 
@@ -25,24 +26,8 @@ function SummaryCard({ title, counts, labels }) {
 
 export default function AdminDashboardPage() {
   const t = useT()
-  const [summary, setSummary] = useState(null)
-  const [error, setError] = useState('')
   const [lastUpdate, setLastUpdate] = useState(null)
-
-  useEffect(() => {
-    // A slow response from before a save must not overwrite newer totals.
-    let active = true
-    setError('')
-    getSummary()
-      .then((data) => { if (active) setSummary(data) })
-      .catch((err) => {
-        if (active) {
-          setSummary(null)
-          setError(err.message)
-        }
-      })
-    return () => { active = false }
-  }, [lastUpdate])
+  const { data: summary, error, loading } = useFetch(getSummary, [lastUpdate])
 
   const users = { residents: { label: 'Residents' }, admins: { label: 'Admins' } }
 
@@ -53,7 +38,7 @@ export default function AdminDashboardPage() {
         <SignOutButton mobile />
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      {!summary && !error && <p role="status">{t('Loading summary…')}</p>}
+      {loading && <p role="status">{t('Loading summary…')}</p>}
       {summary && (
         <div className="grid gap-5 md:grid-cols-3">
           <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />

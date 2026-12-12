@@ -1,5 +1,5 @@
 import { useT } from '../i18n/LanguageProvider'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { createReport } from '../api'
 import { useAuth } from '../auth/AuthContext'
@@ -25,10 +25,10 @@ function ReportForm({ onSuccess }) {
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
 
-  function chooseLocation(point, error) {
+  const chooseLocation = useCallback((point, error) => {
     setPin(point)
     setLocationError(error)
-  }
+  }, [])
 
   async function submit(event) {
     event.preventDefault()

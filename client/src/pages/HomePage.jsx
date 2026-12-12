@@ -1,7 +1,8 @@
 import { useT } from '../i18n/LanguageProvider'
-import { lazy, useEffect, useRef, useState } from 'react'
+import { lazy, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
+import useFetch from '../useFetch'
 import { categories } from '../categories'
 import CategoryChip from '../components/CategoryChip'
 import ReportCard from '../components/ReportCard'
@@ -13,22 +14,11 @@ const CityMap = lazy(() => import('../components/CityMap'))
 
 export default function HomePage() {
   const t = useT()
-  const { user, loading } = useAuth()
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
+  const { loading: checkingSession } = useAuth()
+  const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports, [checkingSession])
   const [category, setCategory] = useState(null)
   const [selected, setSelected] = useState(null)
   const mapSection = useRef(null)
-
-  useEffect(() => {
-    if (loading) return
-    let active = true
-    setError('')
-    getReports()
-      .then((result) => { if (active) setData(result) })
-      .catch((err) => { if (active) setError(err.message) })
-    return () => { active = false }
-  }, [loading, user?.id])
 
   // Keep support counts when category filters unmount and restore cards.
   function updateSupport(code, support) {
@@ -83,7 +73,7 @@ export default function HomePage() {
           {t('Recent reports')}
         </h2>
         {error && <p className="error-box m-3" role="alert">{t(error)}</p>}
-        {!data && !error && <p className="p-3" role="status">{t('Loading reports…')}</p>}
+        {loading && <p className="p-3" role="status">{t('Loading reports…')}</p>}
         <p className={visible.length ? 'sr-only' : 'px-3'} role="status">
           {data && !visible.length && t('No reports to show.')}
           {visible.length === 1 && t('1 report shown')}

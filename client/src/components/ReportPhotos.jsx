@@ -1,0 +1,33 @@
+import { useT } from '../i18n/LanguageProvider'
+
+function ReportPhoto({ src, title, caption }) {
+  const t = useT()
+  return (
+    <figure>
+      {caption && <figcaption className="mb-1.5 text-sm font-semibold">{caption}</figcaption>}
+      <img
+        src={src}
+        alt={t('Photo of: {title}', { title })}
+        loading="lazy"
+        width="640"
+        height="480"
+        className="aspect-[4/3] w-full rounded-xl border border-edge bg-night object-contain"
+      />
+    </figure>
+  )
+}
+
+export default function ReportPhotos({ report }) {
+  const t = useT()
+  const { photo, title } = report
+  // A reopened report can still have an after photo on the server.
+  const afterPhoto = report.status === 'fixed' && report.afterPhoto
+  if (!photo && !afterPhoto) return null
+
+  return (
+    <div className={photo && afterPhoto ? 'grid gap-3 sm:grid-cols-2' : ''}>
+      {photo && <ReportPhoto src={photo} title={title} caption={afterPhoto && t('Before')} />}
+      {afterPhoto && <ReportPhoto src={afterPhoto} title={title} caption={t('After')} />}
+    </div>
+  )
+}
