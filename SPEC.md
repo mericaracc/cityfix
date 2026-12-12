@@ -522,3 +522,62 @@ text that people type later (new reports, admin notes) stays in the language it 
 - STUDY_GUIDE: one Q&A "Why is the sample data in two languages but new reports are not?"
   (real users write in their own language; automatic translation would need an external service;
   the sample data is bilingual so the demo works in both languages).
+
+## Phase 13 — UI for the demo: progress steps, before/after slider, impact card, heatmap, list filters
+
+No new dependencies. Every new text in bs.js. Keyboard and screen reader friendly (same standard as
+docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and in high contrast / large text.
+
+### 1. Progress steps on the tracking page (`ReportHistory.jsx` + new `ReportProgress.jsx`)
+- Above the history: three steps like a parcel tracker — **Received → In progress → Fixed** — as an
+  `<ol>` with connecting lines. Done steps: filled circle with a check, colored by `statuses.js`;
+  current step: `aria-current="step"`, ring; future steps: muted outline.
+- Under each reached step: its date (numeric, current locale) — the latest history entry that reached it.
+- A report reopened after "fixed" (status `open` and an earlier `fixed` entry) shows a small coral line
+  under the steps: "Reopened on {date}" so the timeline does not lie.
+- Report skipped "in progress" (open → fixed): that step shows as done without a date.
+- The full history list stays below with a heading "All updates" (unchanged content).
+
+### 2. Before/after slider (`ReportPhotos.jsx`)
+- When the report has both a visible `photo` and an `afterPhoto`: one comparison box (aspect 4/3,
+  `object-cover`) — the after image on top, clipped with `clip-path: inset(0 0 0 {p}%)`; a vertical
+  handle line at p %; labels "Before" (left top) and "After" (right top).
+- Control is a real `<input type="range" min=0 max=100>` laid over the box (full size, transparent,
+  `aria-label` "Compare before and after photos", `aria-valuetext` "{n} % after"), so mouse drag,
+  touch and arrow keys all work. Start at 50. Visible focus ring on the handle.
+- Below the box: links "Open before photo" / "Open after photo" (full size in a new tab).
+- Only one photo → today's layout. High contrast: labels on solid background.
+
+### 3. Impact card on My reports (`AccountPage.jsx`, new `ImpactCard.jsx`)
+- At the top of the account page (only when the resident has ≥ 1 report): heading "Your impact" and
+  four numbers in a row (2×2 on mobile): **Reports sent**, **Fixed**, **Neighbours who agreed**
+  (sum of `supporters` on own reports), **Average days to fix** (own fixed reports: first `fixed`
+  history entry − `createdAt`, rounded; "—" if none).
+- One sentence under it: "When the city answers, people report again — thank you for helping {city}."
+  with city "Sarajevo". Computed in the client from `/api/reports/mine` — no server change.
+
+### 4. Heatmap on the home map (`CityMap.jsx`, `map/clusters.js`)
+- A small segmented control in the top-right corner of the home map: **Pins | Heatmap**
+  (two buttons, `aria-pressed`, translated). Default Pins.
+- Heatmap: a second, **non-clustered** GeoJSON source with the same filtered reports and a MapLibre
+  `heatmap` layer; weight = 1 + supporters/10 (max 5); colors from transparent → cyan → lime → coral
+  (night palette); radius grows with zoom. While heatmap is on, clusters and pin markers are hidden;
+  a short legend under the control: "Fewer → More reports".
+- Uses the same filtered list as the pins (category, status, search below).
+
+### 5. Filter, sort and search the home list (`HomePage.jsx`)
+- Above "Recent reports": a search box (label "Search reports", placeholder "Street, neighbourhood or problem"),
+  status chips **All / Open / In progress / Fixed** with counts (counts respect category + search),
+  and a sort select **Newest first / Most supported**.
+- Search matches title, description and neighborhood, case- and accent-insensitive
+  (`normalize('NFD')` and remove marks, so "cevabdzinica" finds "ćevabdžinica").
+- The same filtered list feeds the map and the list. A polite live region says "{n} reports shown".
+- No result: "No reports match. Clear filters" button that resets search, status and category.
+- Filters live in component state (reset on reload). Category chips keep working as today.
+
+### Demo photos
+- Two seed photos for the fixed report CF-3CYQ9B (loose handrail): `server/data/seed-photos/handrail-before.jpg`
+  and `handrail-after.jpg` (same camera angle; ≤ 300 KB each, no EXIF). `seedDatabase` copies them into the
+  uploads folder and the seed report points `photo` (approved) / `afterPhoto` at them. `demo:reset` restores them.
+- STUDY_GUIDE: Q&A for the progress steps (how the current step is computed), the slider (why a range input),
+  the heatmap (why a second non-clustered source) and the search normalisation.
