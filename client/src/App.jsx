@@ -1,4 +1,4 @@
-import { useT } from './i18n/LanguageProvider'
+import { useLanguage } from './i18n/LanguageProvider'
 import { Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import RequireAuth from './auth/RequireAuth'
@@ -15,7 +15,7 @@ import AdminDashboardPage from './pages/AdminDashboardPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
-  const t = useT()
+  const { language, t } = useLanguage()
   // If another tab switches accounts, discard the previous user's draft and report data.
   const userId = useAuth().user?.id
   return (
@@ -23,7 +23,7 @@ export default function App() {
       <a className="skip-link" href="#main">{t('Skip to content')}</a>
       <NavBar />
       <main id="main" tabIndex={-1}>
-        <Routes>
+        <Routes key={language}>
           <Route path="/" element={<HomePage key={userId} />} />
           <Route path="/report" element={<ReportPage key={userId} />} />
           <Route path="/track" element={<TrackPage />} />

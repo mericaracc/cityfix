@@ -30,7 +30,7 @@ export function statusRoutes(dbFile, sessions) {
         .filter(report => report.status === 'open' || report.status === 'in_progress')
         .sort((a, b) => b.supporterIds.length - a.supporterIds.length)
         .slice(0, 5)
-        .map(report => publicReport(report, req.user));
+        .map(report => publicReport(report, req.user, req.language));
 
       res.json({
         totals: { reports: reports.length, ...statusCounts(reports) },

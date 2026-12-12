@@ -1,4 +1,4 @@
-import { useLanguage, useT } from '../i18n/LanguageProvider'
+import { useLanguage } from '../i18n/LanguageProvider'
 import { Link, NavLink } from 'react-router-dom'
 import DisplaySettings from './DisplaySettings'
 import SignOutButton from './SignOutButton'
@@ -37,7 +37,7 @@ function LanguageSwitch() {
 }
 
 export default function NavBar() {
-  const t = useT()
+  const { language, t } = useLanguage()
   const { user, loading } = useAuth()
   const accountPath = user?.role === 'admin' ? '/admin' : '/account'
   const guest = loading
@@ -71,7 +71,7 @@ export default function NavBar() {
         <div className="relative ml-auto flex items-center gap-1 sm:gap-2 md:ml-0 md:border-l md:border-muted/30 md:pl-3">
           <LanguageSwitch />
           <DisplaySettings />
-          {user && <NotificationBell key={user.id} />}
+          {user && <NotificationBell key={user.id + language} />}
           <div className="sm:hidden">
             {user ? (
               <Link className="header-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>

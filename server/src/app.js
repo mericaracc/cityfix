@@ -31,6 +31,12 @@ export function createApp({ dbFile = defaultDbFile, uploadsDir = defaultUploadsD
   app.disable('x-powered-by');
   app.use(express.json());
   app.use(cookieParser());
+  app.use('/api', (req, res, next) => {
+    // Without a header Express would pick the first offered language.
+    req.language = req.get('Accept-Language') && req.acceptsLanguages('bs', 'en') === 'bs' ? 'bs' : 'en';
+    res.vary('Accept-Language');
+    next();
+  });
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes(dbFile, sessions));

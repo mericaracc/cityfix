@@ -25,7 +25,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
       const reports = data.reports.filter(report => !category || report.category === category);
       reports.sort(newestFirst);
       res.json({
-        reports: reports.map(report => publicReport(report, req.user)),
+        reports: reports.map(report => publicReport(report, req.user, req.language)),
         stats: { total: reports.length, ...statusCounts(reports), avgDaysToFix: avgDaysToFix(reports) ?? 0 },
       });
     } catch (error) {
@@ -53,7 +53,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
     if (limited) {
       return { status: 429, error: 'You can create up to 10 reports per hour' };
     }
-    const result = publicReport(report, req.user);
+    const result = publicReport(report, req.user, req.language);
     if (duplicate) return { status: 200, report: result, duplicate: true };
     return { status: 201, report: result };
   }
@@ -75,7 +75,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
         (report.status === 'open' || report.status === 'in_progress') &&
         distanceMeters(lat, lng, report) <= 150
       );
-      res.json({ reports: reports.map(report => publicReport(report, req.user)) });
+      res.json({ reports: reports.map(report => publicReport(report, req.user, req.language)) });
     } catch (error) {
       next(error);
     }
@@ -86,7 +86,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
       const data = await readJson(dbFile);
       const reports = data.reports.filter(report => report.authorId === req.user.id);
       reports.sort(newestFirst);
-      res.json({ reports: reports.map(report => publicReport(report, req.user)) });
+      res.json({ reports: reports.map(report => publicReport(report, req.user, req.language)) });
     } catch (error) {
       next(error);
     }
@@ -98,7 +98,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
       const { reports } = await readJson(dbFile);
       const report = reports.find(item => item.code === code);
       if (!report) return res.status(404).json(reportNotFound);
-      res.json({ report: publicReport(report, req.user) });
+      res.json({ report: publicReport(report, req.user, req.language) });
     } catch (error) {
       next(error);
     }
@@ -112,7 +112,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
         return res.status(400).json({ error: 'Only fixed reports can be marked as still broken' });
       }
       if (!report) return res.status(404).json(reportNotFound);
-      res.json({ report: publicReport(report, req.user) });
+      res.json({ report: publicReport(report, req.user, req.language) });
     } catch (error) {
       next(error);
     }
@@ -127,7 +127,7 @@ export function reportRoutes(dbFile, sessions, uploadsDir) {
         return res.status(403).json({ error: 'You cannot support your own report' });
       }
       if (!report) return res.status(404).json(reportNotFound);
-      const { supporters, supportedByMe } = publicReport(report, req.user);
+      const { supporters, supportedByMe } = publicReport(report, req.user, req.language);
       res.json({ supporters, supportedByMe });
     } catch (error) {
       next(error);

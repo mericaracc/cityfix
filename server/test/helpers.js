@@ -57,8 +57,12 @@ beforeEach(async () => {
 
 after(() => rm(directory, { recursive: true, force: true }));
 
+export function englishHistory(report) {
+  return report.history.map(({ status, at, note }) => ({ status, at, note }));
+}
+
 function checkResponse(res) {
-  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|stillBrokenIds|userId|fixedAt|requestId)"\s*:/);
+  assert.doesNotMatch(res.text, /"(passwordHash|password|salt|authorId|supporterIds|stillBrokenIds|userId|fixedAt|requestId|translations)"\s*:/);
   if (res.status >= 400) {
     assert.deepEqual(Object.keys(res.body), ['error']);
     assert.equal(typeof res.body.error, 'string');
