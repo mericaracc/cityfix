@@ -380,3 +380,40 @@ name. Reports are public, so CityFix removes this metadata before a photo is sto
   after upload the served file contains none of the marker strings ("Exif", "GPS",
   the fake owner name) and still starts with the right magic bytes and is decodable
   structure-wise (JPEG ends with FFD9, PNG chunks walk to IEND, RIFF size matches).
+
+## Phase 7 — Robustness fixes from the code review + dependency upgrade
+Dependencies (done by Claude): react-router-dom 7, Vite 8, @vitejs/plugin-react 6 → `npm audit` 0.
+
+### 1. Hourly report limit survives restarts (server)
+- Remove the in-memory creations Map. Count the resident's own stored reports with
+  `createdAt` in the last hour. The count and the insert happen inside the **same**
+  queued store write, so two parallel requests cannot both pass at 9/10.
+  Same 429 message as before.
+
+### 2. A retried submit never creates a duplicate (server + client)
+- `POST /reports` accepts an optional `requestId` (JSON field or multipart field):
+  8–64 chars of `A–Z a–z 0–9 -`, otherwise 400 `"Invalid request"`.
+- Stored on the report as `requestId` (never in the public shape). Inside the queued
+  write: if this author already has a report with the same `requestId`, return
+  **200** `{ report, duplicate: true }` with that report and do not create a new one
+  (no quota use, a newly uploaded photo is deleted). Otherwise 201 as before.
+- Client: the report form creates one id with `crypto.randomUUID()` when the form
+  opens and keeps it for every retry of that form; a successful submit + "Report another"
+  makes a new one.
+
+### 3. Expired session → signed out in the client
+- `api.js`: when any request except `/auth/login` and `/auth/me` gets **401**, it fires
+  `window.dispatchEvent(new Event('cityfix:session-ended'))` and still throws.
+- `AuthContext` listens: sets the user to null and remembers `sessionEnded = true`.
+  Protected pages then redirect to `/signin?next=…` (existing RequireAuth) and the
+  sign-in page shows "Your session has ended. Please sign in again." (role="status").
+
+### 4. Other tabs follow sign-in / sign-out (client)
+- `AuthContext` uses `BroadcastChannel('cityfix-auth')`: after sign-in or sign-out it
+  posts `'changed'`; other tabs then call `getMe()` and update.
+- When a tab becomes visible again (`visibilitychange`), it also calls `getMe()`
+  (covers a server restart or a sign-out made elsewhere). No polling.
+- Browsers without BroadcastChannel just skip that part.
+
+### Docs
+README "Known limitations" loses these four items; STUDY_GUIDE gets Q&A 99–103.
