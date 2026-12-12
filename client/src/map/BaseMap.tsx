@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Map, NavigationControl, type ErrorEvent } from 'maplibre-gl'
+// The map CSS travels with the map code, so it is only downloaded on pages with a map.
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { useLanguage, type Translate } from '../i18n/useLanguage'
+import { applyNightStyle } from './nightStyle'
+import type { MapView } from './view'
+
+function mapCredit(t: Translate) {
+  const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`
+  return t('{tiles} {copyright} Data from {osm}', {
+    tiles: link('https://openfreemap.org', 'OpenFreeMap'),
+    copyright: link('https://www.openmaptiles.org/', '&copy; OpenMapTiles'),
+    osm: link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'),
+  })
+}
+
+type BaseMapProps = {
+  view: MapView
+  fallback: string
+  // Children draw on the map once its style has loaded.
+  children: (map: Map) => ReactNode
+}
+
+export default function BaseMap(props: BaseMapProps) {
+  const { language, t } = useLanguage()
+  // MapLibre reads its control labels only when the map is created.
+  return <LocalizedMap key={language} t={t} {...props} />
+}
+
+function LocalizedMap({ view, fallback, children, t }: BaseMapProps & { t: Translate }) {
+  // Refs hold the map's DOM element and the first view; changing them must not re-render.
+  const container = useRef<HTMLDivElement>(null)
+  const initialView = useRef(view)
+  const [map, setMap] = useState<Map | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  // MapLibre owns the canvas and observes the container's size. Changing pins
+  // or typing in the report form should never create a second map.
+  useEffect(() => {
+    let instance: Map
+    try {
+      instance = new Map({
+        container: container.current!,
+        style: 'https://tiles.openfreemap.org/styles/dark',
+        // The tile server writes its credit line in English. Keep the same links
+        // (the credit is required) but translate the words around them.
+        transformStyle: (_previous, style) => {
+          const tiles = style.sources.openmaptiles
+          if (tiles.type === 'vector') tiles.attribution = mapCredit(t)
+          return style
+        },
+        locale: {
+          'Map.Title': t('Map'),
+          'NavigationControl.ZoomIn': t('Zoom in'),
+          'NavigationControl.ZoomOut': t('Zoom out'),
+          'NavigationControl.ResetBearing': t('Drag to rotate map, click to reset north'),
+          'AttributionControl.ToggleAttribution': t('Toggle attribution'),
+          'Popup.Close': t('Close popup'),
+        },
+        attributionControl: { compact: false },
+        ...initialView.current,
+      })
+    } catch {
+      // A browser without WebGL can still use the list or neighborhood select.
+      setFailed(true)
+      return
+    }
+
+    instance.addControl(new NavigationControl({
+      showCompass: (initialView.current.pitch ?? 0) > 0,
+      visualizePitch: true,
+    }), 'top-left')
+    instance.on('error', (event: ErrorEvent & { sourceId?: string }) => {
+      // A missing icon or font alone does not make the map unusable.
+      if (!instance.getStyle() || event.sourceId === 'openmaptiles' || !navigator.onLine) {
+        setFailed(true)
+      }
+    })
+    instance.on('sourcedata', (event) => {
+      if (event.sourceId === 'openmaptiles' && event.tile?.state === 'loaded') setFailed(false)
+    })
+    instance.once('style.load', () => {
+      applyNightStyle(instance)
+      setMap(instance)
+    })
+    return () => instance.remove()
+  }, [t])
+
+  return (
+    <div className="relative h-full w-full bg-night">
+      <div ref={container} className="h-full w-full" />
+      {map && children(map)}
+      {failed && (
+        <p className="pointer-events-none absolute inset-x-3 bottom-12 rounded-xl bg-night p-3 text-center text-sm" role="alert">
+          {fallback}
+        </p>
+      )}
+    </div>
+  )
+}
