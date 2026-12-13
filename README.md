@@ -16,7 +16,7 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 - **Switch language** between English and Bosnian (EN | BS in the top bar). The browser remembers your choice.
 - **Check City status** for totals, recent fixes, average repair time, category and neighborhood breakdowns, and the five most supported unfinished reports.
 
-### Night map — design reference
+### Screenshots
 
 ![CityFix home page in the dark theme: a 3D night map of central Sarajevo with category pins, and the list of recent reports](docs/screenshots/home-dark.png)
 
