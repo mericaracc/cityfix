@@ -644,8 +644,9 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
   coral #C42B31, cyan #0E7490, lime #4D7C0F, violet #6D28D9 (all ≥ 4.5:1 on white).
 - Replace hard-coded dark-only classes (`white/…` overlays, `text-red-300`, `slate-…`, `text-night` on
   accent fills) with the variable colours so both themes work. High contrast works in both themes.
-- The map stays dark in both themes: the neon pins are designed for a dark map and the map is
-  an image of the city, not text. Map popups and controls follow the theme.
+- The map follows the theme (changed 2026-12-13 at the user's request): light theme uses OpenFreeMap
+  Positron with light-grey 3D buildings, dark theme the night style. Pins keep their neon colours with a
+  dark centre in both. Map popups and controls follow the theme.
 - Acceptance: Lighthouse accessibility 100 and axe 0 violations in light theme (EN, normal and high
   contrast) on home, track, status, report, account, admin.
 

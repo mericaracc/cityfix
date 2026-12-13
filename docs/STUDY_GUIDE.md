@@ -294,10 +294,10 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 68. **What is a vector map?**  
    A tile describes features such as road lines and building outlines. The browser draws them using style rules. CityFix can recolor major roads and use each building’s height to draw it in 3D.  
-   [client/src/map/nightStyle.ts](../client/src/map/nightStyle.ts) · `applyNightStyle`
+   [client/src/map/mapStyle.ts](../client/src/map/mapStyle.ts) · `applyMapStyle, addBuildings`
 
    **Why MapLibre and OpenFreeMap?**  
-   MapLibre draws the map in the browser. OpenFreeMap provides a free dark style and vector tiles without an API key. We keep the credits for OpenFreeMap, OpenMapTiles and OpenStreetMap visible.  
+   MapLibre draws the map in the browser. OpenFreeMap provides free light (Positron) and dark styles and vector tiles without an API key. We keep the credits for OpenFreeMap, OpenMapTiles and OpenStreetMap visible.  
    [client/src/map/BaseMap.tsx](../client/src/map/BaseMap.tsx) · `BaseMap`
 
 69. **How do clusters and HTML markers stay in sync?**  
@@ -331,7 +331,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 ## Global CSS and CSS Modules
 
 73. **How do category buttons and map pins stay consistent?**  
-   Each category has a `glyph` for the SVG path and a `tone` for its color. The chip sets `data-tone` in JSX. The pin sets `button.dataset.tone`. The same CSS rules read both. Pins keep the dark map palette in light mode.  
+   Each category has a `glyph` for the SVG path and a `tone` for its color. The chip sets `data-tone` in JSX. The pin sets `button.dataset.tone`. The same CSS rules read both. Pins keep their neon palette with a dark centre in both themes, so they stand out on the light map too.  
    [client/src/categories.ts](../client/src/categories.ts) · `categories` • [client/src/components/CategoryChip.tsx](../client/src/components/CategoryChip.tsx) · `CategoryIcon, CategoryChip` • [client/src/map/pins.ts](../client/src/map/pins.ts) · `createPin` • [client/src/index.css](../client/src/index.css)
 
 74. **What changes between a desktop and a smaller screen?**  
@@ -557,8 +557,8 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/components/Toast.tsx](../client/src/components/Toast.tsx) · `ToastProvider, showToast` • [client/src/components/useToast.ts](../client/src/components/useToast.ts) · `useToast`
 
 123. **How does the light theme work without rewriting every component?**  
-   Shared CSS variables set the page, panel, text and accent colors. `html.light` changes their values. The startup script applies the saved class before the first paint. Map tiles and pins keep their dark palette.  
-   [client/src/index.css](../client/src/index.css) · `html.light` • [client/index.html](../client/index.html) • [client/src/components/DisplaySettings.tsx](../client/src/components/DisplaySettings.tsx) · `DisplaySettings`
+   Shared CSS variables set the page, panel, text and accent colors. `html.light` changes their values. The startup script applies the saved class before the first paint. The map follows too: `usePageTheme` in `BaseMap` watches the `<html>` class with a `MutationObserver` and builds a new map with the light Positron style or the dark style.  
+   [client/src/index.css](../client/src/index.css) · `html.light` • [client/index.html](../client/index.html) • [client/src/components/DisplaySettings.tsx](../client/src/components/DisplaySettings.tsx) · `DisplaySettings` • [client/src/map/BaseMap.tsx](../client/src/map/BaseMap.tsx) · `usePageTheme`
 
 124. **How do you test React components?**  
    Vitest runs the tests in jsdom. Testing Library finds controls by role and label. The report form test replaces the API and location picker with stand-ins. It checks that retrying sends the same request ID. The root `npm test` runs the server suite first, then the client suite.  

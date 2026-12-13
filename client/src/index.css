@@ -3,7 +3,7 @@ html.text-scale-1 { font-size: 100%; }
 html.text-scale-2 { font-size: 112.5%; }
 html.text-scale-3 { font-size: 125%; }
 
-/* Pins keep the dark map palette even in light mode. */
+/* Pins keep their neon colours and dark centre in both themes, so they stand out on either map. */
 :root, .city-pin {
   --night: 11 18 32;
   --coral: 255 90 95;

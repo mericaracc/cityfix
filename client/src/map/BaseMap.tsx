@@ -5,7 +5,7 @@ import { Map, NavigationControl, setWorkerUrl, type ErrorEvent } from 'maplibre-
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useLanguage, type Translate } from '../i18n/useLanguage'
-import { applyNightStyle } from './nightStyle'
+import { applyMapStyle, styleUrl, type MapTheme } from './mapStyle'
 import type { MapView } from './view'
 import styles from './BaseMap.module.css'
 
@@ -27,13 +27,28 @@ type BaseMapProps = {
   children: (map: Map) => ReactNode
 }
 
-export default function BaseMap(props: BaseMapProps) {
-  const { language, t } = useLanguage()
-  // MapLibre reads its control labels only when the map is created.
-  return <LocalizedMap key={language} t={t} {...props} />
+// The display settings switch the theme by changing the class on <html>.
+// Watch that class so the map can follow the theme.
+function usePageTheme(): MapTheme {
+  const read = (): MapTheme => document.documentElement.classList.contains('light') ? 'light' : 'dark'
+  const [theme, setTheme] = useState(read)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(read()))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+  return theme
 }
 
-function LocalizedMap({ view, fallback, children, t }: BaseMapProps & { t: Translate }) {
+export default function BaseMap(props: BaseMapProps) {
+  const { language, t } = useLanguage()
+  const theme = usePageTheme()
+  // MapLibre reads its control labels and style only when the map is created,
+  // so a new language or theme builds a new map.
+  return <LocalizedMap key={language + theme} t={t} theme={theme} {...props} />
+}
+
+function LocalizedMap({ view, fallback, children, t, theme }: BaseMapProps & { t: Translate; theme: MapTheme }) {
   // Refs hold the map's DOM element and the first view; changing them must not re-render.
   const container = useRef<HTMLDivElement>(null)
   const initialView = useRef(view)
@@ -47,7 +62,7 @@ function LocalizedMap({ view, fallback, children, t }: BaseMapProps & { t: Trans
     try {
       instance = new Map({
         container: container.current!,
-        style: 'https://tiles.openfreemap.org/styles/dark',
+        style: styleUrl(theme),
         // The tile server writes its credit line in English. Keep the same links
         // (the credit is required) but translate the words around them.
         transformStyle: (_previous, style) => {
@@ -86,11 +101,11 @@ function LocalizedMap({ view, fallback, children, t }: BaseMapProps & { t: Trans
       if (event.sourceId === 'openmaptiles' && event.tile?.state === 'loaded') setFailed(false)
     })
     instance.once('style.load', () => {
-      applyNightStyle(instance)
+      applyMapStyle(instance, theme)
       setMap(instance)
     })
     return () => instance.remove()
-  }, [t])
+  }, [t, theme])
 
   return (
     <div className={styles.frame}>

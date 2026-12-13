@@ -27,8 +27,8 @@ theme (standard and high contrast) and dark theme (standard and high contrast): 
 Lighthouse accessibility on the 7 public pages in the default dark theme: **100 / 100**.
 Light-theme colour pairs (Lighthouse cannot switch the theme, so these were calculated and then
 checked by axe in the browser): body text 16.6:1, muted text 7.1:1, accents 5.0–7.1:1 on white,
-error text 6.0:1, borders ≥ 3.3:1, focus rings ≥ 3.2:1. The map stays dark in both themes on
-purpose: its neon pins are designed for a dark map, and every report is also in the text list.
+error text 6.0:1, borders ≥ 3.3:1, focus rings ≥ 3.2:1. Since 13 December the map follows the theme
+(light Positron map in light theme); the pins keep their dark centres, and every report is also in the text list.
 
 ## Final measurement after the course-stack migration (phases 16–18)
 
