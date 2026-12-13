@@ -18,7 +18,13 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ### Night map — design reference
 
-![CityFix design reference showing the Sarajevo night map and recent reports](docs/design/codex-D-night-dashboard.png)
+![CityFix home page in the dark theme: a 3D night map of central Sarajevo with category pins, and the list of recent reports](docs/screenshots/home-dark.png)
+
+| Light theme | Phone |
+|---|---|
+| ![CityFix home page in the light theme with the light map and the same report pins](docs/screenshots/home-light.png) | ![CityFix home page on a phone: header, category buttons and the night map with pins](docs/screenshots/phone-dark.png) |
+
+Screenshots of the running app with the demo data (`npm run seed`).
 
 ## Run locally
 
