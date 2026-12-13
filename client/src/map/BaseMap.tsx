@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Map, NavigationControl, type ErrorEvent } from 'maplibre-gl'
+import { Map, NavigationControl, setWorkerUrl, type ErrorEvent } from 'maplibre-gl'
+// MapLibre looks for its worker file next to its own code. The build bundles that code, so the
+// worker would be missing; `?url` makes Vite copy the file and give us its address.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useLanguage, type Translate } from '../i18n/useLanguage'
 import { applyNightStyle } from './nightStyle'
 import type { MapView } from './view'
 import styles from './BaseMap.module.css'
+
+setWorkerUrl(workerUrl)
 
 function mapCredit(t: Translate) {
   const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`
