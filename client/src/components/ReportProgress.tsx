@@ -1,6 +1,7 @@
 import type { HistoryEntry } from '../types'
 import { useLanguage } from '../i18n/useLanguage'
 import { statuses, statusKeys as steps } from '../statuses'
+import styles from './ReportProgress.module.css'
 
 type ReportProgressProps = { history: HistoryEntry[] }
 
@@ -17,29 +18,27 @@ export default function ReportProgress({ history }: ReportProgressProps) {
 
   return (
     <div>
-      <ol className="-mx-3 grid grid-cols-3 text-center text-sm">
+      <ol className={styles.steps}>
         {steps.map((status, index) => {
-          const { background, text, label } = statuses[status]
+          const { tone, label } = statuses[status]
           const reached = index <= current
           const entry = reached && cycle.findLast(item => item.status === status)
           return (
             <li key={status} aria-current={index === current ? 'step' : undefined}
-              className={`relative ${reached ? text : 'text-muted'}`}>
+              data-tone={reached ? tone : undefined}>
               {index < steps.length - 1 && (
-                <span aria-hidden="true" className={`absolute left-1/2 top-4 h-0.5 w-full ${index < current ? background : 'bg-muted/50'}`} />
+                <span aria-hidden="true" className={styles.line} />
               )}
-              <span aria-hidden="true" className={`relative mx-auto mb-2 grid h-8 w-8 place-items-center rounded-full font-bold
-                ${reached ? background : 'border-2 border-muted bg-panel'}
-                ${index === current ? 'ring-2 ring-current ring-offset-2 ring-offset-panel' : ''}`}>
-                {reached && <span className="text-on-accent">✓</span>}
+              <span aria-hidden="true" className={styles.marker}>
+                {reached && <span>✓</span>}
               </span>
-              <span className="block font-semibold">{t(status === 'open' ? 'Received' : label)}</span>
-              {entry && <time className="block text-xs text-muted" dateTime={entry.at}>{date(entry.at)}</time>}
+              <span className={styles.label}>{t(status === 'open' ? 'Received' : label)}</span>
+              {entry && <time dateTime={entry.at}>{date(entry.at)}</time>}
             </li>
           )
         })}
       </ol>
-      {reopened && <p className="mt-3 text-sm text-coral">{t('Reopened on {date}', { date: date(latest.at) })}</p>}
+      {reopened && <p className={styles.reopened}>{t('Reopened on {date}', { date: date(latest.at) })}</p>}
     </div>
   )
 }

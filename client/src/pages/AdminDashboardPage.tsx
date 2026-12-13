@@ -9,6 +9,7 @@ import PhotoReview from '../components/admin/PhotoReview'
 import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
 import { SummarySkeleton } from '../components/Skeleton'
+import styles from './AdminDashboardPage.module.css'
 
 type SummaryCardProps = {
   title: string
@@ -19,13 +20,13 @@ type SummaryCardProps = {
 function SummaryCard({ title, counts, labels }: SummaryCardProps) {
   const t = useT()
   return (
-    <section className="glass p-5">
-      <h2 className="mb-2 text-base font-semibold">{title}</h2>
-      <dl className="divide-y divide-edge text-sm">
+    <section className={`glass ${styles.card}`}>
+      <h2>{title}</h2>
+      <dl className={styles.counts}>
         {Object.entries(labels).map(([key, item]) => (
-          <div key={key} className="flex justify-between gap-4 py-2.5">
+          <div key={key}>
             <dt>{t(item.label)}</dt>
-            <dd className="font-bold text-strong">{counts[key] ?? 0}</dd>
+            <dd>{counts[key] ?? 0}</dd>
           </div>
         ))}
       </dl>
@@ -41,15 +42,15 @@ export default function AdminDashboardPage() {
   const users = { residents: { label: 'Residents' }, admins: { label: 'Admins' } }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-5">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div className={styles.dashboard}>
+      <div className={styles.heading}>
         <h1 className="page-title">{t('Admin dashboard')}</h1>
         <SignOutButton mobile />
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
       {loading && <SummarySkeleton label={t('Loading summary…')} />}
       {summary && (
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className={styles.summary}>
           <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
           <SummaryCard title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
           <SummaryCard title={t('Users')} counts={summary.users} labels={users} />

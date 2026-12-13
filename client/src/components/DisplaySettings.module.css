@@ -1,0 +1,17 @@
+.trigger { font-weight: 700; }
+.panel > fieldset + fieldset { margin-top: 1rem; }
+.legend { margin-bottom: 0.5rem; font-weight: 700; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+
+.option {
+  flex: auto;
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.option[aria-pressed="true"] {
+  border-color: rgb(var(--coral));
+  background: rgb(var(--coral));
+  color: rgb(var(--on-accent));
+}

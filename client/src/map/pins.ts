@@ -10,7 +10,8 @@ export function createPin(category: Category | '', t: Translate) {
   const item = category ? categories[category] : undefined
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'city-pin ' + (item?.color ?? 'text-coral')
+  button.className = 'city-pin'
+  button.dataset.tone = item?.tone ?? 'coral'
   button.setAttribute('aria-label', (item ? t(item.label) + ' — ' : '') + t('Problem location'))
 
   const span = document.createElement('span')
@@ -41,12 +42,13 @@ export function openReport(map: Map, popup: Popup, report: PublicReport, t: Tran
   const content = document.createElement('div')
   const title = document.createElement('p')
   const status = document.createElement('span')
-  const { label, chip } = statuses[report.status]
+  const { label, tone } = statuses[report.status]
   // A resident's title may contain markup. Always display it as plain text.
   title.textContent = report.title
-  title.className = 'mb-2 text-base font-semibold leading-tight [overflow-wrap:anywhere]'
+  title.className = 'popup-title'
   status.textContent = t(label)
-  status.className = 'rounded-lg border px-2 py-0.5 text-sm font-semibold ' + chip
+  status.className = 'status-chip'
+  status.dataset.tone = tone
   content.append(title, status)
   popup.remove().setLngLat(report).setDOMContent(content).addTo(map)
 }

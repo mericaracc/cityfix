@@ -1,0 +1,32 @@
+.review { margin-top: 2rem; }
+.review > * + * { margin-top: 1rem; }
+.list > li + li, .details > * + * { margin-top: 0.75rem; }
+
+.item {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.photo {
+  width: 100%;
+  max-height: 12rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--edge-color);
+  background: rgb(var(--night));
+  object-fit: contain;
+}
+
+.details { overflow-wrap: anywhere; }
+.info > * + * { margin-top: 0.25rem; }
+.info a, .info p, .confirmation p { font-size: 0.875rem; line-height: 1.25rem; }
+.info a { letter-spacing: 0.025em; }
+.info h3 { font-weight: 600; color: rgb(var(--strong)); }
+.info p { color: rgb(var(--secondary)); }
+.confirmation p { margin-bottom: 0.5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+@media (min-width: 640px) {
+  .item { grid-template-columns: 14rem minmax(0, 1fr); padding: 1.25rem; }
+}

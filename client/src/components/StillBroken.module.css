@@ -1,0 +1,25 @@
+.prompt, .thanks { font-size: 0.875rem; line-height: 1.25rem; }
+.prompt {
+  padding: 1rem;
+  border: 1px solid var(--edge-color);
+  border-radius: 0.75rem;
+  background: rgb(var(--night) / 0.6);
+}
+.prompt > * + * { margin-top: 0.5rem; }
+.title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: rgb(var(--strong));
+}
+.count { color: rgb(var(--secondary)); }
+
+.button[aria-pressed="true"] {
+  border-color: rgb(var(--cyan));
+  background: rgb(var(--cyan) / 0.1);
+  color: rgb(var(--cyan-ink));
+}
+.thanks { font-weight: 600; color: rgb(var(--lime)); }
+.thanks:empty { display: none; }
+.thanks span { display: block; }
+.signIn { display: inline-block; }

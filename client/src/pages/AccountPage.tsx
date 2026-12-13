@@ -7,6 +7,7 @@ import ImpactCard from '../components/ImpactCard'
 import ReportCard from '../components/ReportCard'
 import { ImpactSkeleton, ReportsSkeleton } from '../components/Skeleton'
 import SignOutButton from '../components/SignOutButton'
+import styles from './AccountPage.module.css'
 
 export default function AccountPage() {
   const t = useT()
@@ -16,7 +17,7 @@ export default function AccountPage() {
   if (!user) return null
 
   return (
-    <section className="mx-auto my-8 w-[92%] max-w-2xl space-y-5 [overflow-wrap:anywhere]">
+    <section className={styles.account}>
       <h1 className="page-title">{t('Hi, {name}', { name: user.name })}</h1>
       <SignOutButton mobile />
       {loading && <ImpactSkeleton />}
@@ -25,13 +26,13 @@ export default function AccountPage() {
       {error && <p role="alert" className="error-box">{t(error)}</p>}
       {loading && <ReportsSkeleton label={t('Loading your reports…')} />}
       {reports?.length === 0 && (
-        <div className="glass space-y-4 p-5">
+        <div className={`glass ${styles.empty}`}>
           <p>{t('You haven’t reported any problems yet.')}</p>
           <Link className="primary" to="/report">{t('Report a problem')}</Link>
         </div>
       )}
       {reports && reports.length > 0 && (
-        <ul className="space-y-3">
+        <ul className={styles.reports}>
           {reports.map((report) => <ReportCard key={report.id} report={report} />)}
         </ul>
       )}

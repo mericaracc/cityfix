@@ -4,11 +4,12 @@ import DisplaySettings from './DisplaySettings'
 import SignOutButton from './SignOutButton'
 import NotificationBell from './NotificationBell'
 import { useAuth } from '../auth/AuthContext'
+import styles from './NavBar.module.css'
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-1 text-lg font-extrabold tracking-tight text-strong sm:gap-2 sm:text-xl">
-      <svg width="26" height="30" viewBox="0 0 32 36" className="fill-coral" aria-hidden="true">
+    <Link to="/" className={styles.logo}>
+      <svg width="26" height="30" viewBox="0 0 32 36" className={styles.mark} aria-hidden="true">
         <path fillRule="evenodd" d="M16 1a15 15 0 0 1 6 28H10A15 15 0 0 1 16 1Zm0 7a7.5 7.5 0 1 0 0 15 7.5 7.5 0 1 0 0-15Z" />
         <path d="M9 31h14l-3 3h-8Z" />
       </svg>
@@ -19,18 +20,17 @@ function Logo() {
 
 function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage()
-  const style = 'rounded-lg px-1 py-2 sm:px-2 font-semibold text-muted hover:text-strong aria-pressed:text-coral aria-pressed:underline underline-offset-4'
   return (
-    <div className="flex items-center" role="group" aria-label={t('Language')}>
+    <div className={styles.languages} role="group" aria-label={t('Language')}>
       {/* The spoken name starts with the visible "EN", so voice control users can say it. */}
-      <button type="button" lang="en" className={style}
+      <button type="button" lang="en" className={styles.language}
         aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
-        EN<span className="sr-only"> (English)</span>
+        EN<span className="visually-hidden"> (English)</span>
       </button>
-      <span className="text-muted" aria-hidden="true">|</span>
-      <button type="button" lang="bs" className={style}
+      <span className={styles.separator} aria-hidden="true">|</span>
+      <button type="button" lang="bs" className={styles.language}
         aria-pressed={language === 'bs'} onClick={() => setLanguage('bs')}>
-        BS<span className="sr-only"> (Bosanski)</span>
+        BS<span className="visually-hidden"> (Bosanski)</span>
       </button>
     </div>
   )
@@ -41,40 +41,40 @@ export default function NavBar() {
   const { user, loading } = useAuth()
   const accountPath = user?.role === 'admin' ? '/admin' : '/account'
   const guest = loading
-    ? <span role="status" className="text-muted">{t('Loading…')}</span>
-    : <Link className="font-semibold hover:underline" to="/signin">{t('Sign in')}</Link>
+    ? <span role="status" className={styles.loading}>{t('Loading…')}</span>
+    : <Link className={styles.signIn} to="/signin">{t('Sign in')}</Link>
 
   return (
-    <header className="border-b border-muted/25 bg-night/90">
-      <div className="flex flex-wrap items-center gap-x-1 mx-[3vw] py-2 text-[0.9375rem] sm:gap-x-4 sm:gap-y-2 xl:gap-x-5">
+    <header className={styles.header}>
+      <div className={styles.bar}>
         <Logo />
-        <nav aria-label={t('Main')} className="order-last flex w-full flex-wrap items-center justify-between font-semibold text-strong sm:justify-start sm:gap-2 xl:order-none xl:w-auto xl:border-l xl:border-muted/30 xl:pl-4">
-          <NavLink to="/" className="nav-item">{t('Map')}</NavLink>
-          <NavLink to="/report" className="nav-item">{t('Report')}</NavLink>
-          <NavLink to="/track" className="nav-item">{t('Track')}</NavLink>
-          <NavLink to="/status" className="nav-item">{t('City status')}</NavLink>
+        <nav aria-label={t('Main')} className={styles.navigation}>
+          <NavLink to="/" className={styles.link}>{t('Map')}</NavLink>
+          <NavLink to="/report" className={styles.link}>{t('Report')}</NavLink>
+          <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
+          <NavLink to="/status" className={styles.link}>{t('City status')}</NavLink>
         </nav>
-        <div className="order-1 ml-auto hidden w-full min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 font-semibold sm:flex md:order-none md:w-auto">
+        <div className={styles.account}>
           {user ? (
             <>
-              <Link className="max-w-40 truncate hover:underline" to={accountPath}>{user.name}</Link>
-              {user.role === 'admin' && <NavLink className="text-cyan hover:underline" to="/admin">{t('Admin')}</NavLink>}
+              <Link className={styles.name} to={accountPath}>{user.name}</Link>
+              {user.role === 'admin' && <NavLink className={styles.admin} to="/admin">{t('Admin')}</NavLink>}
               <SignOutButton />
             </>
           ) : guest}
-          <Link className="primary gap-2" to="/report">
-            <span aria-hidden="true" className="text-xl leading-none">+</span>{t('Report a problem')}
+          <Link className={`primary ${styles.report}`} to="/report">
+            <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
           </Link>
         </div>
         {/* Anchor both panels to the end of the row, even when the bell has a button after it.
-            From md the account buttons share the row, so only they push right and these follow them. */}
-        <div className="relative ml-auto flex items-center gap-1 sm:gap-2 md:ml-0 md:border-l md:border-muted/30 md:pl-3">
+            From 768px the account buttons share the row, so only they push right and these follow them. */}
+        <div className={styles.tools}>
           <LanguageSwitch />
           <DisplaySettings />
           {user && <NotificationBell key={user.id + language} />}
-          <div className="sm:hidden">
+          <div className={styles.mobile}>
             {user ? (
-              <Link className="header-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>
+              <Link className="icon-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />

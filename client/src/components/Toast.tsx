@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useT } from '../i18n/useLanguage'
 import { ToastContext } from './useToast'
+import styles from './Toast.module.css'
 
 type Message = { id: number; text: string }
 type ToastProps = Message & { dismiss: (id: number) => void }
@@ -12,9 +13,9 @@ function Toast({ id, text, dismiss }: ToastProps) {
   const t = useT()
 
   return (
-    <div className="toast pointer-events-auto flex items-center gap-3 rounded-xl border border-muted/70 bg-panel py-2 pl-4 pr-2 text-sm font-semibold text-light shadow-xl">
-      <span className="flex-1 [overflow-wrap:anywhere]">{text}</span>
-      <button type="button" className="header-button shrink-0 text-xl"
+    <div className={styles.toast}>
+      <span className={styles.message}>{text}</span>
+      <button type="button" className={`icon-button ${styles.close}`}
         aria-label={t('Close message')} onClick={() => dismiss(id)}>×</button>
     </div>
   )
@@ -39,7 +40,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       {/* Announce only the addition, even when older messages are still visible. */}
       <div role="status" aria-live="polite" aria-atomic="false"
-        className="pointer-events-none fixed inset-x-3 bottom-4 z-[1000] mx-auto grid max-w-sm gap-2 sm:left-auto sm:right-4 sm:w-full">
+        className={styles.region}>
         {toasts.map(({ id, text }) => (
           <Toast key={id} id={id} text={text} dismiss={dismiss} />
         ))}

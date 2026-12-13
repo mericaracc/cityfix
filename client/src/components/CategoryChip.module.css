@@ -1,0 +1,32 @@
+.icon { width: 1.4em; height: 1.4em; flex-shrink: 0; }
+
+.chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.25rem;
+  border: 2px solid currentColor;
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.label { font-weight: 600; color: rgb(var(--strong)); }
+.chip:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
+.chip[aria-pressed="true"] {
+  background: currentColor;
+  box-shadow: 0 0 18px color-mix(in srgb, currentColor 24%, transparent);
+}
+.chip[aria-pressed="true"] > * { color: rgb(var(--on-accent)); }
+
+@media (max-width: 24rem) {
+  .chip { flex-direction: column; gap: 0.25rem; }
+}
+
+@media (min-width: 640px) {
+  .chip { padding-inline: 0.75rem; }
+}

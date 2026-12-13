@@ -8,6 +8,7 @@ import { statuses } from '../../statuses'
 import AdminReportRow from './AdminReportRow'
 import { useToast } from '../useToast'
 import { QueueSkeleton } from '../Skeleton'
+import styles from './ReportQueue.module.css'
 
 const tabs = { '': { label: 'All' }, ...statuses }
 
@@ -60,15 +61,15 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
 
   const visible = reportsFor(status)
   return (
-    <section className="mt-8 space-y-4" aria-labelledby="queue-title">
+    <section className={styles.queue} aria-labelledby="queue-title">
       <h2 className="section-title" id="queue-title" tabIndex={-1}>{t('Report queue')}</h2>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
+      <div className={styles.filters}>
+        <div className={styles.tabs} role="group" aria-label={t('Filter by status')}>
           {Object.entries(tabs).map(([key, tab]) => (
             <button
               key={key}
               type="button"
-              className="secondary gap-2 aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-on-accent"
+              className={`secondary ${styles.tab}`}
               aria-pressed={status === key}
               disabled={saving}
               onClick={() => {
@@ -77,12 +78,12 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
               }}
             >
               {t(tab.label)}
-              {reports && <span className="text-sm tabular-nums">({reportsFor(key).length})</span>}
+              {reports && <span>({reportsFor(key).length})</span>}
             </button>
           ))}
         </div>
-        <div className="flex w-full items-center gap-3 sm:w-auto">
-          <label htmlFor="queue-category" className="text-sm font-semibold">{t('Category')}</label>
+        <div className={styles.category}>
+          <label htmlFor="queue-category">{t('Category')}</label>
           <select
             id="queue-category"
             className="form-input"
@@ -103,9 +104,9 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
       </div>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
       {loading && <QueueSkeleton label={t('Loading reports…')} />}
-      {reports && visible.length === 0 && <p role="status" className="glass p-5">{t('No reports match these filters.')}</p>}
+      {reports && visible.length === 0 && <p role="status" className={`glass ${styles.empty}`}>{t('No reports match these filters.')}</p>}
       {visible.length > 0 && (
-        <ul className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-edge lg:rounded-2xl lg:border lg:border-edge lg:bg-panel/80">
+        <ul className={styles.list}>
           {visible.map((report) => (
             <AdminReportRow
               key={report.code}

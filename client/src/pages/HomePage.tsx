@@ -7,13 +7,15 @@ import useFetch from '../useFetch'
 import { categories, categoryKeys } from '../categories'
 import { statuses } from '../statuses'
 import CategoryChip from '../components/CategoryChip'
+import chipStyles from '../components/CategoryChip.module.css'
 import ReportCard from '../components/ReportCard'
 import { ReportsSkeleton } from '../components/Skeleton'
 import StatsStrip from '../components/StatsStrip'
 import CityMap from '../components/CityMap'
 import { neighborhoods } from '../neighborhoods'
+import styles from './HomePage.module.css'
 
-const statusFilters = { '': { label: 'All', text: 'text-light' }, ...statuses }
+const statusFilters = { '': { label: 'All', tone: 'light' }, ...statuses }
 
 function searchText(text: string) {
   // Unlike č or ć, đ does not split into a letter and a mark.
@@ -83,13 +85,13 @@ export default function HomePage() {
   }
 
   return (
-    <div className="dashboard">
-      <div className="flex min-w-0 flex-col">
-        <div className="intro">
-          <h1 className="font-extrabold leading-[1.08] tracking-[-0.035em] text-strong">
-            {t('Report it.')} <span className="block text-coral">{t('Track it. Fix it together.')}</span>
+    <div className={styles.dashboard}>
+      <div className={styles.mapColumn}>
+        <div className={styles.intro}>
+          <h1 className={styles.title}>
+            {t('Report it.')} <span className={styles.tagline}>{t('Track it. Fix it together.')}</span>
           </h1>
-          <div className="filters" role="group" aria-label={t('Filter reports by category. Select again to show all.')}>
+          <div className={styles.categories} role="group" aria-label={t('Filter reports by category. Select again to show all.')}>
             {categoryKeys.map(key => (
               <CategoryChip
                 key={key}
@@ -101,21 +103,21 @@ export default function HomePage() {
           </div>
           {data && <StatsStrip stats={data.stats} />}
         </div>
-        <a href="#report-search" className="skip-link">{t('Skip map to recent reports')}</a>
-        <section className="map-region" aria-label={t('Sarajevo report map')} id="report-map">
+        <a href="#report-search" className="visually-hidden">{t('Skip map to recent reports')}</a>
+        <section className={styles.mapRegion} aria-label={t('Sarajevo report map')} id="report-map">
           <CityMap reports={visible} category={category} selected={selected}
             focused={Boolean(query || status)} place={place} />
         </section>
       </div>
-      <section className="reports glass" aria-labelledby="recent">
-        <div className="space-y-3 px-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-semibold">{t('Search reports')}</span>
+      <section className={`glass ${styles.reports}`} aria-labelledby="recent">
+        <div className={styles.filters}>
+          <label className={styles.search}>
+            <span className={styles.label}>{t('Search reports')}</span>
             <input
               id="report-search"
               ref={searchInput}
               type="search"
-              className="form-input placeholder:text-muted"
+              className="form-input"
               placeholder={t('Street, neighbourhood or problem')}
               value={search}
               onChange={(event) => {
@@ -124,51 +126,52 @@ export default function HomePage() {
               }}
             />
           </label>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Filter by status')}>
+          <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
               const count = key ? matches.filter((report) => report.status === key).length : matches.length
               return (
                 <button
                   key={key}
                   type="button"
-                  className={'category-chip text-sm sm:px-1 ' + item.text}
+                  className={chipStyles.chip}
+                  data-tone={item.tone}
                   aria-pressed={status === key}
                   onClick={() => {
                     setStatus(key)
                     setSelected(null)
                   }}
                 >
-                  <span className="font-semibold text-strong">{t(item.label)}</span>
-                  {data && <span className="tabular-nums text-strong">({count.toLocaleString(locale)})</span>}
+                  <span className={styles.statusLabel}>{t(item.label)}</span>
+                  {data && <span className={styles.count}>({count.toLocaleString(locale)})</span>}
                 </button>
               )
             })}
           </div>
-          <label className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">{t('Sort by')}</span>
-            <select className="form-input flex-1 basis-44" value={sort} onChange={(event) => setSort(event.target.value)}>
+          <label className={styles.sort}>
+            <span className={styles.label}>{t('Sort by')}</span>
+            <select className={`form-input ${styles.sortOrder}`} value={sort} onChange={(event) => setSort(event.target.value)}>
               <option value="newest">{t('Newest first')}</option>
               <option value="support">{t('Most supported')}</option>
             </select>
           </label>
         </div>
-        <h2 id="recent" tabIndex={-1} className="section-title px-3">
+        <h2 id="recent" tabIndex={-1} className={`section-title ${styles.recent}`}>
           {t('Recent reports')}
         </h2>
-        {error && <p className="error-box m-3" role="alert">{t(error)}</p>}
-        {loading && <ReportsSkeleton home label={t('Loading reports…')} />}
-        <p className="sr-only" role="status" aria-live="polite">
+        {error && <p className={`error-box ${styles.error}`} role="alert">{t(error)}</p>}
+        {loading && <ReportsSkeleton className={styles.list} label={t('Loading reports…')} />}
+        <p className="visually-hidden" role="status" aria-live="polite">
           {data && (visible.length === 1
             ? t('1 report shown')
             : t('{count} reports shown', { count: visible.length.toLocaleString(locale) }))}
         </p>
         {data && !visible.length && (
-          <div className="flex flex-wrap items-center gap-3 px-3">
+          <div className={styles.empty}>
             <p>{place ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
             <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
           </div>
         )}
-        <ul key={[category, status, sort, query].join(':')} className="report-list">
+        <ul key={[category, status, sort, query].join(':')} className={styles.list}>
           {visible.map((report) => (
             <ReportCard key={report.id} report={report} onShowMap={() => showOnMap(report)} onSupportChange={updateSupport} />
           ))}

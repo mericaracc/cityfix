@@ -1,0 +1,25 @@
+.progress > * + * { margin-top: 0.75rem; }
+.stepNumber, .steps { font-size: 0.875rem; line-height: 1.25rem; }
+.stepNumber { font-weight: 600; }
+.bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(var(--muted) / 0.3);
+}
+:global(html.light) .bar { background: rgb(var(--muted) / 0.2); }
+.completed { height: 100%; background: rgb(var(--coral)); }
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.step { display: flex; align-items: flex-start; gap: 0.5rem; color: rgb(var(--muted)); }
+.step[aria-current="step"] { color: rgb(var(--light)); font-weight: 700; }
+.reached { color: rgb(var(--coral)); font-weight: 700; }
+.heading { padding-top: 0.5rem; }
+
+@media (min-width: 640px) {
+  .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

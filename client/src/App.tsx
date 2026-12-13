@@ -20,7 +20,7 @@ export default function App() {
   const userId = useAuth().user?.id
   return (
     <>
-      <a className="skip-link" href="#main">{t('Skip to content')}</a>
+      <a className="visually-hidden" href="#main">{t('Skip to content')}</a>
       <NavBar />
       <main id="main" tabIndex={-1}>
         <Routes key={language}>

@@ -7,6 +7,7 @@ import { useRelativeTime } from '../../relativeTime'
 import { CategoryIcon } from '../CategoryChip'
 import StatusChip from '../StatusChip'
 import StatusUpdatePanel from './StatusUpdatePanel'
+import styles from './AdminReportRow.module.css'
 
 type AdminReportRowProps = {
   report: PublicReport
@@ -35,35 +36,35 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
   }
 
   return (
-    <li className="p-4 max-lg:glass sm:p-5">
-      <div className="grid items-center gap-3 lg:grid-cols-[minmax(0,1fr)_10rem_7rem_14rem]">
-        <div className="space-y-1 [overflow-wrap:anywhere]">
-          <Link to={'/track/' + report.code} className="text-link text-sm tracking-wide">
+    <li className={styles.row}>
+      <div className={styles.summary}>
+        <div className={styles.details}>
+          <Link to={'/track/' + report.code} className="text-link">
             {report.code}
           </Link>
-          <h3 className="text-base font-semibold leading-tight text-strong">{report.title}</h3>
-          <p className="text-sm text-secondary">{report.neighborhood}</p>
+          <h3>{report.title}</h3>
+          <p>{report.neighborhood}</p>
         </div>
-        <span className={`flex w-fit items-center gap-1.5 rounded-lg border border-current px-2 py-1 text-[0.9375rem] ${category.color}`}>
+        <span className={styles.category} data-tone={category.tone}>
           <CategoryIcon category={category} />
-          <span className="font-semibold text-strong">{t(category.label)}</span>
+          <span>{t(category.label)}</span>
         </span>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm lg:flex-col">
-          <span className="font-semibold">{t('+{count} me too', { count: report.supporters })}</span>
-          <time className="text-muted" dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
+        <div className={styles.support}>
+          <span>{t('+{count} me too', { count: report.supporters })}</span>
+          <time dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={styles.actions}>
           <StatusChip status={report.status} />
           <button
             ref={updateButton}
             type="button"
-            className="secondary aria-expanded:border-coral aria-expanded:bg-coral/10"
+            className={`secondary ${styles.update}`}
             disabled={saving}
             aria-expanded={editing}
             aria-controls={editing ? 'update-' + report.code : undefined}
             onClick={onToggle}
           >
-            {t('Update')}<span className="sr-only"> {report.code}</span>
+            {t('Update')}<span className="visually-hidden"> {report.code}</span>
           </button>
         </div>
       </div>

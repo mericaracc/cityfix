@@ -1,6 +1,7 @@
 import { useT } from '../i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import styles from './ReportSuccess.module.css'
 
 type ReportSuccessProps = { code: string; hasPhoto: boolean; onReset: () => void }
 
@@ -31,14 +32,14 @@ export default function ReportSuccess({ code, hasPhoto, onReset }: ReportSuccess
       <h1 ref={heading} tabIndex={-1}>{t('Report received')}</h1>
       {hasPhoto && <p>{t('Your photo will be public after a staff member checks it.')}</p>}
       <p>{t('Save your tracking code to check for updates.')}</p>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-night/70 p-4">
-        <strong className="select-all font-mono text-2xl text-strong sm:text-[1.75rem]">{code}</strong>
+      <div className={styles.code}>
+        <strong>{code}</strong>
         <button type="button" className="secondary" onClick={copyCode}>
           <span role="status">{copied ? t('Copied') : t('Copy')}</span>
         </button>
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      <div className="flex flex-wrap items-center gap-4">
+      <div className={styles.actions}>
         <Link className="primary" to={'/track/' + code}>{t('Track this report')}</Link>
         <Link to="/report" onClick={onReset}>{t('Report another')}</Link>
       </div>

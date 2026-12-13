@@ -1,0 +1,20 @@
+.review {
+  padding-inline: 1rem;
+  border: 1px solid var(--edge-color);
+  border-radius: 0.75rem;
+  background: rgb(var(--night) / 0.5);
+}
+.review > div { padding-block: 0.75rem; }
+.review > div + div { border-top: 1px solid var(--edge-color); }
+.review dt {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+.review button { padding-block: 0.25rem; }
+.review dd { white-space: pre-wrap; overflow-wrap: anywhere; }

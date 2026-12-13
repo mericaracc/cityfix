@@ -7,6 +7,7 @@ import { login, register } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import Button from './Button'
 import Field from './Field'
+import styles from './AuthForm.module.css'
 
 type Fields = { name: string; email: string; password: string }
 type Errors = { name?: string; email?: string; password?: string }
@@ -77,7 +78,7 @@ export default function AuthForm({ registering = false, portal = 'resident' }: A
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit} className={styles.form}>
       {sessionEnded && !registering && (
         <p role="status">{t('Your session has ended. Please sign in again.')}</p>
       )}

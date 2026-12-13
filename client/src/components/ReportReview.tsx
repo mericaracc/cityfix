@@ -2,6 +2,7 @@ import type { Category, Point, ReportText } from '../types'
 import { categories } from '../categories'
 import { useT } from '../i18n/useLanguage'
 import { neighborhoods } from '../neighborhoods'
+import styles from './ReportReview.module.css'
 
 // Match the server's nearest center, including pins placed directly on the map.
 function nearestNeighborhood({ lat, lng }: Point) {
@@ -40,17 +41,17 @@ export default function ReportReview({ pin, category, details, photo, onEdit, di
   ]
 
   return (
-    <dl className="divide-y divide-edge rounded-xl border border-edge bg-night/50 px-4">
+    <dl className={styles.review}>
       {rows.map(({ label, value, edit, step }) => (
-        <div key={label} className="py-3">
-          <dt className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+        <div key={label}>
+          <dt>
             {t(label)}
-            <button type="button" className="text-link py-1" aria-label={t(edit)}
+            <button type="button" className="text-link" aria-label={t(edit)}
               disabled={disabled} onClick={() => onEdit(step)}>
               {t('Edit')}
             </button>
           </dt>
-          <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>

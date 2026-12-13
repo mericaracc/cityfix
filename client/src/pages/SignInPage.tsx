@@ -9,7 +9,7 @@ export default function SignInPage() {
       <h1>{t('Resident sign in')}</h1>
       <AuthForm />
       <p>{t('New to CityFix?')} <Link to="/register">{t('Create an account')}</Link></p>
-      <Link className="inline-block" to="/admin/signin">{t('Staff portal')}</Link>
+      <Link to="/admin/signin">{t('Staff portal')}</Link>
     </section>
   )
 }

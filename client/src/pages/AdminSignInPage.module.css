@@ -1,0 +1,11 @@
+.portal { border-top: 4px solid rgb(var(--cyan)); }
+:global(html.high-contrast) .portal { border-top: var(--glass-border); }
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid rgb(var(--cyan) / max(var(--min-border-alpha), 0.6));
+  border-radius: 0.5rem;
+  background: rgb(var(--cyan) / 0.1);
+  color: rgb(var(--cyan-ink));
+  font-weight: 600;
+}

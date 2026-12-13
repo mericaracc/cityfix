@@ -1,242 +1,308 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Keep dynamically named classes outside Tailwind's layers so they survive the build.
-   Percentages respect the reader's default font size. */
+/* Percentages respect the reader's default font size. */
 html.text-scale-1 { font-size: 100%; }
 html.text-scale-2 { font-size: 112.5%; }
 html.text-scale-3 { font-size: 125%; }
 
-@layer base {
-  /* Pins and the heatmap key always match the dark map. */
-  :root, .city-pin, .map-region .bg-gradient-to-r {
-    --night: 11 18 32;
-    --coral: 255 90 95;
-    --cyan: 34 211 238;
-    --lime: 163 230 53;
-    --violet: 167 139 250;
-  }
-
-  :root {
-    color-scheme: dark;
-    --glow: 16 38 62;
-    --light: 230 237 247;
-    --strong: 255 255 255;
-    --secondary: 203 213 225;
-    --muted: 148 163 184;
-    --panel: 17 26 46;
-    --surface: 51 65 85;
-    --edge: 255 255 255;
-    --edge-alpha: calc(20 / 255); /* The 14 in #ffffff14 is hexadecimal. */
-    --min-border-alpha: 0;
-    --on-accent: var(--night);
-    --coral-hover: 248 113 113;
-    --cyan-hover: var(--cyan);
-    --cyan-hover-alpha: 0.85;
-    --cyan-ink: var(--cyan);
-    --lime-ink: var(--lime);
-    --danger: 252 165 165;
-    --danger-ink: 254 226 226;
-    --focus-width: 2px;
-  }
-
-  html.light {
-    color-scheme: light;
-    --night: 245 247 251;
-    --glow: 240 246 255;
-    --light: 15 23 42;
-    --strong: var(--light);
-    --secondary: var(--muted);
-    --muted: 71 85 105;
-    --panel: 255 255 255;
-    --surface: 203 213 225;
-    --edge: 100 116 139;
-    --edge-alpha: 1;
-    --min-border-alpha: 0.8;
-    --coral: 196 43 49;
-    --cyan: 14 116 144;
-    --lime: 77 124 15;
-    --violet: 109 40 217;
-    --on-accent: 255 255 255;
-    --coral-hover: 166 31 38;
-    --cyan-hover: 12 96 120;
-    --cyan-hover-alpha: 1;
-    /* Tinted chips need darker lettering than the same accents on white. */
-    --cyan-ink: 8 83 104;
-    --lime-ink: 54 88 9;
-    --danger: 185 28 28;
-    --danger-ink: 153 27 27;
-  }
-
-  html.high-contrast {
-    --muted: var(--light);
-    --panel: 11 18 32;
-    --edge: 148 163 184;
-    --edge-alpha: 1;
-    --focus-width: 3px;
-  }
-
-  html.light.high-contrast {
-    --panel: 255 255 255;
-    --edge: var(--light);
-    --min-border-alpha: 1;
-  }
-
-  body {
-    @apply bg-night font-sans text-base text-light antialiased;
-    background-image: radial-gradient(ellipse at 85% 65%, rgb(var(--glow)), transparent 58%);
-  }
-
-  #root, main {
-    @apply flex flex-col;
-  }
-
-  #root { min-height: 100dvh; }
-  main { flex: 1; }
-  button:disabled { cursor: not-allowed; }
+/* Pins keep the dark map palette even in light mode. */
+:root, .city-pin {
+  --night: 11 18 32;
+  --coral: 255 90 95;
+  --cyan: 34 211 238;
+  --lime: 163 230 53;
+  --violet: 167 139 250;
 }
 
-@layer components {
-  .primary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-xl bg-coral px-4 py-2 text-[0.9375rem] font-bold text-on-accent hover:bg-coral-hover disabled:opacity-70;
-  }
-
-  .nav-item {
-    @apply rounded-lg px-1 py-2 hover:bg-strong/5 aria-[current=page]:bg-surface/60 sm:px-3;
-  }
-
-  .header-button {
-    @apply grid h-10 w-10 place-items-center rounded-xl hover:bg-strong/10 aria-expanded:bg-strong/10;
-  }
-
-  .secondary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-xl border border-muted/70 px-3 py-2 text-[0.9375rem] font-semibold hover:bg-strong/10 disabled:opacity-70;
-  }
-
-  .form-input {
-    @apply w-full min-w-0 rounded-xl border border-muted/70 bg-night/80 px-3 py-2 text-base text-strong;
-  }
-
-  .skip-link {
-    @apply sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[2000] focus:rounded-lg focus:bg-night focus:p-3;
-  }
-
-  .glass {
-    @apply rounded-2xl border border-edge bg-panel/80 backdrop-blur-xl;
-    background-image: linear-gradient(145deg, #c4d5ff1c, transparent 32%, #4684be0a 70%, #c4d5ff0d);
-    box-shadow: inset 0 1px 1px #ffffff14, 0 14px 40px #0002;
-  }
-
-  .header-panel {
-    @apply absolute right-0 top-full z-50 mt-2 max-h-[65dvh] w-[min(22rem,94vw)] overflow-y-auto bg-panel p-3 text-sm shadow-xl;
-  }
-
-  .page-panel {
-    @apply glass mx-auto my-8 w-[92%] max-w-md space-y-5 p-5 text-[0.9375rem] sm:my-14 sm:p-7;
-    overflow-wrap: anywhere;
-  }
-
-  .page-title, .page-panel h1 { @apply text-2xl font-extrabold leading-tight tracking-tight text-strong sm:text-[1.75rem]; }
-  .section-title { @apply text-xl font-bold tracking-tight text-strong; }
-  .text-link, .page-panel a:not(.primary, .secondary) { @apply font-semibold text-cyan underline-offset-4 hover:underline; }
-  .error-box { @apply rounded-xl border border-coral/70 bg-coral/10 p-3 text-sm text-danger-ink; }
-
-  .intro { @apply px-[4vw] pb-4 pt-6; }
-  .intro h1 { font-size: clamp(1.75rem, 2.4vw, 2.75rem); }
-  .filters { @apply mb-3 mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap; }
-
-  .category-chip {
-    @apply flex min-h-10 flex-wrap items-center justify-center gap-1.5 rounded-xl border-2 border-current px-1 py-1.5 text-[0.9375rem] sm:px-3;
-    overflow-wrap: anywhere;
-    background: color-mix(in srgb, currentColor 9%, transparent);
-  }
-
-  .category-chip:hover { background: color-mix(in srgb, currentColor 17%, transparent); }
-
-  .category-chip[aria-pressed="true"] {
-    background: currentColor;
-    box-shadow: 0 0 18px color-mix(in srgb, currentColor 24%, transparent);
-  }
-
-  .category-chip[aria-pressed="true"] > * { @apply text-on-accent; }
-
-  .map-region { @apply relative isolate h-[60vh] min-h-64; }
-  .map-region > div { @apply absolute inset-0; }
-  .reports { @apply mx-[3vw] my-5 flex min-w-0 flex-col gap-4 px-1 pb-2 pt-5 sm:px-2; }
-  .report-list { @apply space-y-3 p-1.5; }
-
-  .report-card {
-    @apply relative flex w-full items-start gap-3 rounded-2xl border border-muted/25 bg-panel/80 p-3 text-left hover:border-muted/70 focus-within:border-muted/70;
-    background-image: linear-gradient(145deg, #9cb6e127, #91afdf08 78%);
-    box-shadow: inset 0 1px 1px #ffffff0a, 0 6px 16px #0002;
-    overflow-wrap: anywhere;
-  }
-
-  html.light .glass, html.light .report-card {
-    @apply bg-panel bg-none;
-  }
-
-  html.high-contrast .glass, html.high-contrast .report-card {
-    @apply border-2 border-edge bg-panel bg-none shadow-none backdrop-blur-none;
-  }
-
-  /* A faded accent would lose contrast against white while saving. */
-  html.light .primary:disabled { @apply bg-muted opacity-100; }
-  html.light .secondary:disabled { @apply text-muted opacity-100; }
-
-  html.light [role="progressbar"] { @apply bg-muted/20; }
-
-  .category-badge {
-    @apply mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full;
-    background: color-mix(in srgb, currentColor 16%, transparent);
-  }
-
-  @media (min-width: 64rem) and (min-height: 40rem) {
-    /* On desktop the map page fits exactly in the window: the map fills the
-       height and only the reports list scrolls. Without a fixed height the grid
-       row grows with the long list and stretches the map thousands of pixels. */
-    #root:has(.dashboard) { height: 100dvh; }
-    main:has(.dashboard) { min-height: 0; }
-
-    .dashboard {
-      @apply grid min-h-0 flex-1 gap-3 pr-3;
-      grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
-      grid-template-rows: minmax(0, 1fr);
-    }
-    .dashboard > * { min-height: 0; }
-
-    .intro { @apply pl-[3vw] pr-2 pt-[1.8vw]; }
-    .map-region { @apply h-auto min-h-64 flex-1; }
-    .reports { @apply mx-0 my-5 gap-3 pt-5; }
-    .reports h2 { @apply px-3; }
-    .report-list {
-      @apply h-0 flex-1 overflow-y-auto;
-      scrollbar-width: thin;
-      scrollbar-color: #94a3b866 transparent;
-    }
-    html.light .report-list { scrollbar-color: rgb(var(--edge)) transparent; }
-  }
-
-  @media (max-width: 24rem) {
-    .category-chip { @apply flex-col gap-1; }
-    .category-badge { @apply h-8 w-8 text-sm; }
-  }
+:root {
+  color-scheme: dark;
+  --edge-color: rgb(var(--edge) / var(--edge-alpha));
+  --control-border: rgb(var(--muted) / max(var(--min-border-alpha), 0.7));
+  --panel-shadow: 0 20px 25px -5px #0000001a, 0 8px 10px -6px #0000001a;
+  --map-shadow: 0 10px 15px -3px #0000001a, 0 4px 6px -4px #0000001a;
+  --glow: 16 38 62;
+  --light: 230 237 247;
+  --strong: 255 255 255;
+  --secondary: 203 213 225;
+  --muted: 148 163 184;
+  --panel: 17 26 46;
+  --surface: 51 65 85;
+  --edge: 255 255 255;
+  --edge-alpha: calc(20 / 255); /* The 14 in #ffffff14 is hexadecimal. */
+  --min-border-alpha: 0;
+  --on-accent: var(--night);
+  --coral-hover: 248 113 113;
+  --cyan-hover: var(--cyan);
+  --cyan-hover-alpha: 0.85;
+  --cyan-ink: var(--cyan);
+  --lime-ink: var(--lime);
+  --danger: 252 165 165;
+  --danger-ink: 254 226 226;
+  --focus-width: 2px;
 }
 
+html.light {
+  color-scheme: light;
+  --night: 245 247 251;
+  --glow: 240 246 255;
+  --light: 15 23 42;
+  --strong: var(--light);
+  --secondary: var(--muted);
+  --muted: 71 85 105;
+  --panel: 255 255 255;
+  --surface: 203 213 225;
+  --edge: 100 116 139;
+  --edge-alpha: 1;
+  --min-border-alpha: 0.8;
+  --coral: 196 43 49;
+  --cyan: 14 116 144;
+  --lime: 77 124 15;
+  --violet: 109 40 217;
+  --on-accent: 255 255 255;
+  --coral-hover: 166 31 38;
+  --cyan-hover: 12 96 120;
+  --cyan-hover-alpha: 1;
+  /* Tinted chips need darker lettering than the same accents on white. */
+  --cyan-ink: 8 83 104;
+  --lime-ink: 54 88 9;
+  --danger: 185 28 28;
+  --danger-ink: 153 27 27;
+}
+
+html.high-contrast {
+  --muted: var(--light);
+  --panel: 11 18 32;
+  --edge: 148 163 184;
+  --edge-alpha: 1;
+  --focus-width: 3px;
+}
+
+html.light.high-contrast {
+  --panel: 255 255 255;
+  --edge: var(--light);
+  --min-border-alpha: 1;
+}
+
+/* Reset the elements used by the app. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body, h1, h2, h3, p, figure, dl, dd, ol, ul, fieldset { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+fieldset { padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; }
+h1, h2, h3 { font: inherit; }
+a { color: inherit; text-decoration: none; }
+img, svg, canvas { display: block; vertical-align: middle; }
+img { max-width: 100%; height: auto; }
+table { border-collapse: collapse; }
+
+button, input, select, textarea {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: 0;
+}
+
+button { background: transparent; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+textarea { resize: vertical; }
+
+body {
+  font: 1rem/1.5rem Inter, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: rgb(var(--light));
+  background-color: rgb(var(--night));
+  background-image: radial-gradient(ellipse at 85% 65%, rgb(var(--glow)), transparent 58%);
+}
+
+#root, main { display: flex; flex-direction: column; }
+#root { min-height: 100dvh; }
+main { flex: 1; }
+
+/* Shared controls */
+.primary, .secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.primary {
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  color: rgb(var(--on-accent));
+  background: rgb(var(--coral));
+}
+
+.secondary {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--control-border);
+  font-weight: 600;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+}
+
+.primary:hover { background: rgb(var(--coral-hover)); }
+.secondary:hover, .icon-button:hover, .icon-button[aria-expanded="true"] { background: rgb(var(--strong) / 0.1); }
+.primary:disabled, .secondary:disabled { opacity: 0.7; }
+
+/* A faded accent would lose contrast against white while saving. */
+html.light .primary:disabled { background: rgb(var(--muted)); opacity: 1; }
+html.light .secondary:disabled { color: rgb(var(--muted)); opacity: 1; }
+
+.form-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.75rem;
+  background: rgb(var(--night) / 0.8);
+  color: rgb(var(--strong));
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.form-input[aria-invalid="true"] { border-color: rgb(var(--coral)); }
+
+.error-box {
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(var(--coral) / max(var(--min-border-alpha), 0.7));
+  background: rgb(var(--coral) / 0.1);
+  color: rgb(var(--danger-ink));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* Queue rows use the same panel only on narrow screens. */
+:root {
+  --glass-border: 1px solid var(--edge-color);
+  --glass-background: linear-gradient(145deg, #c4d5ff1c, transparent 32%, #4684be0a 70%, #c4d5ff0d) rgb(var(--panel) / 0.8);
+  --glass-shadow: inset 0 1px 1px #ffffff14, 0 14px 40px #0002;
+  --glass-filter: blur(24px);
+}
+
+html.light, html.high-contrast { --glass-background: rgb(var(--panel)); }
+html.high-contrast {
+  --glass-border: 2px solid var(--edge-color);
+  --glass-shadow: none;
+  --glass-filter: none;
+}
+
+.glass, .page-panel {
+  border-radius: 1rem;
+  border: var(--glass-border);
+  background: var(--glass-background);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+}
+
+.page-panel {
+  width: 92%;
+  max-width: 28rem;
+  margin: 2rem auto;
+  padding: 1.25rem;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.page-panel > * + * { margin-top: 1.25rem; }
+.page-panel form ~ a { display: inline-block; }
+
+.page-title, .page-panel h1 {
+  color: rgb(var(--strong));
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.section-title {
+  color: rgb(var(--strong));
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 640px) {
+  .page-panel { margin-block: 3.5rem; padding: 1.75rem; }
+  .page-title, .page-panel h1 { font-size: 1.75rem; }
+}
+
+.text-link, .page-panel a:not(.primary, .secondary) {
+  font-weight: 600;
+  color: rgb(var(--cyan));
+  text-underline-offset: 4px;
+}
+
+.text-link:hover, .page-panel a:not(.primary, .secondary):hover { text-decoration: underline; }
+
+/* The same colour tokens drive React, chart segments and MapLibre's DOM. */
+[data-tone="coral"] { --tone: var(--coral); --ink: var(--danger-ink); }
+[data-tone="cyan"] { --tone: var(--cyan); --ink: var(--cyan-ink); }
+[data-tone="lime"] { --tone: var(--lime); --ink: var(--lime-ink); }
+[data-tone="violet"] { --tone: var(--violet); }
+[data-tone="strong"] { --tone: var(--strong); }
+[data-tone="light"] { --tone: var(--light); }
+[data-tone] { color: rgb(var(--tone)); }
+
+.status-chip {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid rgb(var(--tone));
+  border-radius: 0.5rem;
+  background: rgb(var(--tone) / 0.15);
+  color: rgb(var(--ink));
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* MapLibre and the HTML markers and popups created in map/pins.ts */
 .maplibregl-map {
-  @apply font-sans text-light;
+  font-family: inherit;
+  color: rgb(var(--light));
   background-color: #0b1220;
 }
 
+.popup-title {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.maplibregl-popup-content .status-chip {
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
 .city-pin {
-  @apply flex h-[46px] w-[38px] items-start;
+  display: flex;
+  align-items: flex-start;
+  width: 38px;
+  height: 46px;
   filter: drop-shadow(0 0 9px currentColor);
 }
 
 .city-pin span {
-  @apply grid h-[38px] w-[38px] place-items-center rounded-full border-[3px] border-current;
-  background: color-mix(in srgb, currentColor 35%, theme(colors.night));
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 35%, rgb(var(--night)));
   box-shadow: inset 0 0 9px currentColor;
 }
 
@@ -263,7 +329,14 @@ html.text-scale-3 { font-size: 125%; }
 /* Animate the ring alone. MapLibre uses the button's transform to position it. */
 .city-pin.pulsing::before {
   content: '';
-  @apply pointer-events-none absolute left-0 top-0 h-[38px] w-[38px] rounded-full border-2 border-current;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
   animation: pin-pulse 1.6s ease-out infinite;
 }
 
@@ -272,32 +345,77 @@ html.text-scale-3 { font-size: 125%; }
   to { opacity: 0; transform: scale(2); }
 }
 
-.maplibregl-map .maplibregl-ctrl-group, .map-reset {
-  @apply overflow-hidden rounded-xl border border-muted/60 bg-panel/95 text-strong shadow-lg;
+.maplibregl-map .maplibregl-ctrl-group, .maplibregl-map .maplibregl-popup-content {
+  border-radius: 0.75rem;
+  box-shadow: var(--map-shadow);
 }
 
-.maplibregl-map .maplibregl-ctrl-group button, .map-reset {
-  @apply grid h-10 w-10 place-items-center border-muted/40 hover:bg-surface;
+.maplibregl-map .maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.6));
+  background: rgb(var(--panel) / 0.95);
+  color: rgb(var(--strong));
 }
+
+.maplibregl-map .maplibregl-ctrl-group button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-color: rgb(var(--muted) / max(var(--min-border-alpha), 0.4));
+}
+
+.maplibregl-map .maplibregl-ctrl-group button:hover { background-color: rgb(var(--surface)); }
 .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: invert(1); }
 html.light .maplibregl-ctrl-group .maplibregl-ctrl-icon { filter: none; }
-.map-reset { @apply absolute left-[10px] top-36; }
-.maplibregl-map .maplibregl-popup-content {
-  @apply rounded-xl border border-edge bg-panel py-3 pl-3 pr-8 text-light shadow-lg;
-}
-.maplibregl-map .maplibregl-popup-close-button { @apply h-8 w-8 text-xl text-light; }
-.maplibregl-map [class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip { @apply border-b-panel; }
-.maplibregl-map [class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip { @apply border-t-panel; }
-.maplibregl-map .maplibregl-popup-anchor-left .maplibregl-popup-tip { @apply border-r-panel; }
-.maplibregl-map .maplibregl-popup-anchor-right .maplibregl-popup-tip { @apply border-l-panel; }
-.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib { @apply bg-night/90 text-light; }
-html.light .maplibregl-map .maplibregl-ctrl-attrib { @apply bg-panel; }
-.maplibregl-map .maplibregl-ctrl-attrib a { @apply text-cyan; }
 
-.form-input[aria-invalid="true"] { @apply border-coral; }
+.maplibregl-map .maplibregl-popup-content {
+  padding: 0.75rem 2rem 0.75rem 0.75rem;
+  border: 1px solid var(--edge-color);
+  background: rgb(var(--panel));
+  color: rgb(var(--light));
+}
+
+.maplibregl-map .maplibregl-popup-close-button {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  color: rgb(var(--light));
+}
+
+.maplibregl-map [class*="maplibregl-popup-anchor-top"] .maplibregl-popup-tip { border-bottom-color: rgb(var(--panel)); }
+.maplibregl-map [class*="maplibregl-popup-anchor-bottom"] .maplibregl-popup-tip { border-top-color: rgb(var(--panel)); }
+.maplibregl-map .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: rgb(var(--panel)); }
+.maplibregl-map .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: rgb(var(--panel)); }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib { background: rgb(var(--night) / 0.9); color: rgb(var(--light)); }
+html.light .maplibregl-map .maplibregl-ctrl-attrib { background: rgb(var(--panel)); }
+.maplibregl-map .maplibregl-ctrl-attrib a { color: rgb(var(--cyan)); }
+
+/* Accessible labels and skip links */
+.visually-hidden:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+a.visually-hidden:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(var(--night));
+}
 
 :focus-visible, .maplibregl-map :focus-visible {
-  outline: var(--focus-width) solid theme(colors.coral);
+  outline: var(--focus-width) solid rgb(var(--coral));
   outline-offset: 2px;
 }
 
@@ -306,7 +424,6 @@ html.light .maplibregl-map .maplibregl-ctrl-attrib { @apply bg-panel; }
 
 /* Keep focus visible against the dark tiles and the light controls. */
 html.light .maplibregl-map canvas:focus-visible { outline-color: #ff5a5f; }
-html.light .map-reset:focus-visible,
 html.light .maplibregl-popup-close-button:focus-visible { outline-offset: -3px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -317,18 +434,13 @@ html.light .maplibregl-popup-close-button:focus-visible { outline-offset: -3px; 
   }
 }
 
-/* Headings get focus from code (tabIndex -1) so screen readers announce the new
-   page. They are not controls, so they do not need a visible focus ring. */
+/* Programmatic heading focus announces the new page. */
 [tabindex="-1"]:focus {
   outline: none;
 }
 
-/* Let the placeholders use the full scrolling area until reports arrive. */
-.reports > .report-list:empty { display: none; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .toast { animation: toast-in 180ms ease-out; }
-}
+/* Keep the animation name global when a module uses it. */
+:root { --toast-animation: toast-in 180ms ease-out; }
 
 @keyframes toast-in {
   from { opacity: 0; transform: translateY(0.5rem); }

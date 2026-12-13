@@ -1,0 +1,30 @@
+.form > * + * { margin-top: 1rem; }
+.report {
+  display: grid;
+  align-items: flex-start;
+  gap: 1.25rem;
+  width: 92%;
+  max-width: 64rem;
+  margin: 2rem auto;
+  overflow-wrap: anywhere;
+}
+
+.details, .timeline { min-width: 0; }
+.details { padding: 1.25rem; }
+.details > * + * { margin-top: 1rem; }
+.timeline > * + * { margin-top: 1.25rem; }
+.support { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.support:empty { display: none; }
+.another { display: inline-block; font-size: 0.9375rem; }
+
+.map {
+  isolation: isolate;
+  height: 16rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--edge-color);
+}
+
+@media (min-width: 768px) {
+  .report { grid-template-columns: 3fr 2fr; }
+}

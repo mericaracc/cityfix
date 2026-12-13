@@ -3,6 +3,7 @@ import { useT } from '../i18n/useLanguage'
 import { insideSarajevo, neighborhoods } from '../neighborhoods'
 import PickerMap from './PickerMap'
 import type { Category, Point } from '../types'
+import styles from './LocationPicker.module.css'
 
 type LocationPickerProps = {
   pin: Point | null
@@ -56,14 +57,14 @@ export default function LocationPicker({ pin, category, onChange, error }: Locat
   }
 
   return (
-    <section className="glass min-w-0 space-y-3 p-4 sm:p-5" aria-labelledby="step-heading">
-      <p className="text-sm text-secondary">{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
-      <div className="isolate h-72 overflow-hidden rounded-xl border border-edge lg:h-96">
+    <section className={`glass ${styles.picker}`} aria-labelledby="step-heading">
+      <p className={styles.hint}>{t('Click the map to drop a pin. Drag it to adjust the location.')}</p>
+      <div className={styles.map}>
         <PickerMap pin={pin} category={category} placePin={placePin} />
       </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-[1_1_12rem]">
-          <label htmlFor="neighborhood" className="mb-1.5 block text-sm font-semibold">{t('Neighborhood')}</label>
+      <div className={styles.controls}>
+        <div className={styles.neighborhood}>
+          <label htmlFor="neighborhood" className={styles.label}>{t('Neighborhood')}</label>
           <select
             className="form-input"
             id="neighborhood"
@@ -83,7 +84,7 @@ export default function LocationPicker({ pin, category, onChange, error }: Locat
       {error ? (
         <p id="pin-message" role="alert" className="error-box">{t(error)}</p>
       ) : (
-        <p id="pin-message" role="status" className="text-sm text-muted">
+        <p id="pin-message" role="status" className={styles.message}>
           {pin ? t('Pin placed at {lat}, {lng}', { lat: pin.lat.toFixed(5), lng: pin.lng.toFixed(5) })
             : t('Choose a neighborhood to place the pin at its center.')}
         </p>

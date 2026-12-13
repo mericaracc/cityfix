@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { markStillBroken } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { useT } from '../i18n/useLanguage'
+import styles from './StillBroken.module.css'
 
 type StillBrokenProps = { report: PublicReport; onUpdate: (report: PublicReport) => void }
 
@@ -18,8 +19,8 @@ export default function StillBroken({ report, onUpdate }: StillBrokenProps) {
   if (loading || user?.role === 'admin') return null
   if (reopened) {
     return (
-      <p role="status" className="text-sm font-semibold text-lime">
-        {t('Thanks — we told the city')} <span className="block">{t('Report reopened')}</span>
+      <p role="status" className={styles.thanks}>
+        {t('Thanks — we told the city')} <span>{t('Report reopened')}</span>
       </p>
     )
   }
@@ -43,25 +44,25 @@ export default function StillBroken({ report, onUpdate }: StillBrokenProps) {
   }
 
   return (
-    <section className="space-y-2 rounded-xl border border-edge bg-night/60 p-4 text-sm">
-      <h2 className="text-base font-semibold text-strong">{t('Still broken?')}</h2>
+    <section className={styles.prompt}>
+      <h2 className={styles.title}>{t('Still broken?')}</h2>
       {user ? (
         <>
-          <p className="text-secondary">
+          <p className={styles.count}>
             {count === 1 ? t('1 resident says it is still broken') : t('{count} residents say it is still broken', { count })}
           </p>
           <button type="button" onClick={submit} aria-pressed={stillBrokenByMe}
             disabled={sending || stillBrokenByMe}
-            className="secondary aria-pressed:border-cyan aria-pressed:bg-cyan/10 aria-pressed:text-cyan-ink">
+            className={`secondary ${styles.button}`}>
             {sending ? t('Sending…') : t("It's still broken")}
           </button>
-          <p role="status" className="font-semibold text-lime empty:hidden">
+          <p role="status" className={styles.thanks}>
             {stillBrokenByMe && t('Thanks — we told the city')}
           </p>
           {error && <p role="alert" className="error-box">{t(error)}</p>}
         </>
       ) : (
-        <Link className="text-link inline-block" to={'/signin?next=' + encodeURIComponent('/track/' + report.code)}>
+        <Link className={`text-link ${styles.signIn}`} to={'/signin?next=' + encodeURIComponent('/track/' + report.code)}>
           {t('Sign in to let the city know')}
         </Link>
       )}

@@ -3,33 +3,34 @@ import { useLanguage } from '../i18n/useLanguage'
 import { historyNote } from '../i18n/history'
 import ReportProgress from './ReportProgress'
 import StatusChip from './StatusChip'
+import styles from './ReportHistory.module.css'
 
 type ReportHistoryProps = { history: HistoryEntry[] }
 
 export default function ReportHistory({ history }: ReportHistoryProps) {
   const { t, locale } = useLanguage()
   return (
-    <section className="glass space-y-5 p-5">
+    <section className={`glass ${styles.history}`}>
       <h2 className="section-title">{t('Status history')}</h2>
       <ReportProgress history={history} />
-      <h3 className="border-t border-edge pt-4 font-bold">{t('All updates')}</h3>
-      <ol className="ml-1">
+      <h3 className={styles.heading}>{t('All updates')}</h3>
+      <ol className={styles.updates}>
         {history.map(({ status, at, note, by }, index) => (
-          <li key={index} className="relative border-l border-muted/50 pb-6 pl-5 last:border-transparent last:pb-0">
-            <span className="absolute -left-1.5 top-2 h-3 w-3 rounded-full bg-muted" aria-hidden="true" />
-            <div className="flex flex-wrap items-center gap-2">
+          <li key={index}>
+            <span className={styles.marker} aria-hidden="true" />
+            <div className={styles.meta}>
               <StatusChip status={status} />
-              <time className="text-sm text-muted" dateTime={at}>
+              <time className={styles.detail} dateTime={at}>
                 {new Date(at).toLocaleString(locale, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </time>
               {/* Only staff receive `by` from the server. */}
               {by && (
-                <span className="text-sm text-muted">
+                <span className={styles.detail}>
                   · {by.role === 'admin' ? t('by {name} (staff)', { name: by.name }) : t('by {name} (resident)', { name: by.name })}
                 </span>
               )}
             </div>
-            <p className="mt-2 text-[0.9375rem]">{historyNote(note, t)}</p>
+            <p className={styles.note}>{historyNote(note, t)}</p>
           </li>
         ))}
       </ol>
