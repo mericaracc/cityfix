@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useT } from '../i18n/useLanguage'
 import usePanel from './usePanel'
+import styles from './DisplaySettings.module.css'
 
 // Keep saved values independent of the translated labels.
 const sizes: [number, string][] = [[1, 'Normal'], [2, 'Large'], [3, 'Extra large']]
@@ -17,12 +18,12 @@ type ChoicesProps<T> = {
 function Choices<T extends string | number>({ label, options, selected, onSelect }: ChoicesProps<T>) {
   const t = useT()
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2 font-bold">{t(label)}</legend>
-      <div className="flex flex-wrap gap-1">
+    <fieldset>
+      <legend className={styles.legend}>{t(label)}</legend>
+      <div className={styles.choices}>
         {options.map(([value, text]) => (
           <button key={value} type="button" aria-pressed={selected === value} onClick={() => onSelect(value)}
-            className="secondary flex-auto px-2 text-sm aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-on-accent">
+            className={`secondary ${styles.option}`}>
             {t(text)}
           </button>
         ))}
@@ -62,12 +63,12 @@ export default function DisplaySettings() {
 
   return (
     <div ref={wrapper}>
-      <button type="button" ref={trigger} onClick={() => setOpen(!open)} className="header-button font-bold"
+      <button type="button" ref={trigger} onClick={() => setOpen(!open)} className={`icon-button ${styles.trigger}`}
         aria-label={t('Display settings')} aria-expanded={open} aria-controls={open ? 'display-settings' : undefined}>
         Aa
       </button>
       {open && (
-        <section id="display-settings" aria-label={t('Display settings')} className="glass header-panel space-y-4">
+        <section id="display-settings" aria-label={t('Display settings')} className={`glass ${styles.panel}`}>
           <Choices label="Text size" options={sizes} selected={settings.scale} onSelect={scale => setSettings(old => ({ ...old, scale }))} />
           <Choices label="Contrast" options={contrasts} selected={settings.contrast} onSelect={contrast => setSettings(old => ({ ...old, contrast }))} />
           <Choices label="Theme" options={themes} selected={settings.theme} onSelect={theme => setSettings(old => ({ ...old, theme }))} />

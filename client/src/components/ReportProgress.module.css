@@ -1,0 +1,56 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-inline: -0.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.steps li { position: relative; }
+.steps li:not([data-tone]) { color: rgb(var(--muted)); }
+.line {
+  position: absolute;
+  left: 50%;
+  top: 1rem;
+  width: 100%;
+  height: 0.125rem;
+  background: rgb(var(--muted) / 0.5);
+}
+
+.steps [data-tone]:not([aria-current]) .line { background: currentColor; }
+.marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0 auto 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  font-weight: 700;
+}
+
+.steps li:not([data-tone]) .marker {
+  border: 2px solid currentColor;
+  background: rgb(var(--panel));
+}
+.steps [aria-current="step"] .marker {
+  box-shadow: 0 0 0 2px rgb(var(--panel)), 0 0 0 4px currentColor;
+}
+
+.marker span { color: rgb(var(--on-accent)); }
+.label { display: block; font-weight: 600; }
+.steps time {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: rgb(var(--muted));
+}
+
+.reopened {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: rgb(var(--coral));
+}

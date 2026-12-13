@@ -12,6 +12,7 @@ import ReportPhotos from '../components/ReportPhotos'
 import { TrackingSkeleton } from '../components/Skeleton'
 import StillBroken from '../components/StillBroken'
 import { ReportMap } from '../components/CityMap'
+import styles from './TrackPage.module.css'
 
 const codeFormat = /^CF-[A-Z0-9]{6}$/i
 
@@ -41,7 +42,7 @@ function TrackingForm({ message, onRetry }: TrackingFormProps) {
     <section className="page-panel">
       <h1>{t('Track a report')}</h1>
       {message && <p className="error-box" role="alert">{message}</p>}
-      <form className="space-y-4" noValidate onSubmit={track}>
+      <form className={styles.form} noValidate onSubmit={track}>
         <Field name="code" label={t('Tracking code')} hint={t('Format: CF-XXXXXX')} error={error} />
         <Button>{t('Track report')}</Button>
       </form>
@@ -62,21 +63,21 @@ function ReportDetail({ code }: ReportDetailProps) {
   if (!report) return <TrackingSkeleton label={t('Looking up report…')} />
 
   return (
-    <article className="mx-auto my-8 grid w-[92%] max-w-5xl items-start gap-5 [overflow-wrap:anywhere] md:grid-cols-[3fr_2fr]">
-      <div className="glass min-w-0 space-y-4 p-5">
+    <article className={styles.report}>
+      <div className={`glass ${styles.details}`}>
         <ReportInfo report={report} />
         <ReportPhotos report={report} />
-        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+        <div className={styles.support}>
           <MeTooButton report={report} />
         </div>
         <StillBroken report={report} onUpdate={setReport} />
-        <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className="isolate h-64 overflow-hidden rounded-xl border border-edge">
+        <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className={styles.map}>
           <ReportMap report={report} />
         </section>
       </div>
-      <div className="min-w-0 space-y-5">
+      <div className={styles.timeline}>
         <ReportHistory history={report.history} />
-        <Link className="text-link inline-block text-[0.9375rem]" to="/track">{t('Track another report')}</Link>
+        <Link className={`text-link ${styles.another}`} to="/track">{t('Track another report')}</Link>
       </div>
     </article>
   )

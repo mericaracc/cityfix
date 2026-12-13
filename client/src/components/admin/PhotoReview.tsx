@@ -7,6 +7,7 @@ import { useT } from '../../i18n/useLanguage'
 import useFetch from '../../useFetch'
 import { useToast } from '../useToast'
 import { PhotoSkeleton } from '../Skeleton'
+import styles from './PhotoReview.module.css'
 
 // Queue filters must never hide a photo waiting for review.
 async function getPendingPhotos() {
@@ -68,27 +69,27 @@ export default function PhotoReview({ count, onUpdated }: PhotoReviewProps) {
   if (!count || photos?.length === 0) return null
 
   return (
-    <section className="mt-8 space-y-4" aria-labelledby="photos-title">
+    <section className={styles.review} aria-labelledby="photos-title">
       <h2 className="section-title" id="photos-title" tabIndex={-1}>
         {t('Photos to review ({count})', { count: photos?.length ?? count })}
       </h2>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
       {loading && <PhotoSkeleton count={count} label={t('Loading reports…')} />}
-      <ul className="space-y-3">
+      <ul className={styles.list}>
         {photos?.map(({ code, photo, title, neighborhood }) => (
-          <li key={code} className="glass grid items-center gap-4 p-4 sm:grid-cols-[14rem_minmax(0,1fr)] sm:p-5">
+          <li key={code} className={`glass ${styles.item}`}>
             <img src={photo ?? undefined} alt={title} loading="lazy"
-              className="max-h-48 w-full rounded-xl border border-edge bg-night object-contain" />
-            <div className="space-y-3 [overflow-wrap:anywhere]">
-              <div className="space-y-1">
-                <Link to={'/track/' + code} className="text-link text-sm tracking-wide">{code}</Link>
-                <h3 className="font-semibold text-strong">{title}</h3>
-                <p className="text-sm text-secondary">{neighborhood}</p>
+              className={styles.photo} />
+            <div className={styles.details}>
+              <div className={styles.info}>
+                <Link to={'/track/' + code} className="text-link">{code}</Link>
+                <h3>{title}</h3>
+                <p>{neighborhood}</p>
               </div>
               {confirming === code ? (
-                <div className="space-y-2">
-                  <p id={'question-' + code} className="text-sm">{t('Remove this photo? The resident will be told.')}</p>
-                  <div className="flex flex-wrap gap-2">
+                <div className={styles.confirmation}>
+                  <p id={'question-' + code}>{t('Remove this photo? The resident will be told.')}</p>
+                  <div className={styles.actions}>
                     <button type="button" id={'confirm-' + code} className="primary" disabled={saving}
                       aria-describedby={'question-' + code} onClick={() => review(code, 'remove')}>
                       {t('Confirm')}
@@ -100,14 +101,14 @@ export default function PhotoReview({ count, onUpdated }: PhotoReviewProps) {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-wrap gap-2">
+                <div className={styles.actions}>
                   <button type="button" id={'approve-' + code} className="primary" disabled={saving}
                     onClick={() => review(code, 'approve')}>
-                    {t('Approve')}<span className="sr-only"> {code}</span>
+                    {t('Approve')}<span className="visually-hidden"> {code}</span>
                   </button>
                   <button type="button" id={'remove-' + code} className="secondary" disabled={saving}
                     onClick={() => confirmRemoval(code, true)}>
-                    {t('Remove')}<span className="sr-only"> {code}</span>
+                    {t('Remove')}<span className="visually-hidden"> {code}</span>
                   </button>
                 </div>
               )}

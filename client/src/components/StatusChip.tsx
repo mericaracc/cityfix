@@ -6,9 +6,9 @@ type StatusChipProps = { status: Status }
 
 export default function StatusChip({ status }: StatusChipProps) {
   const t = useT()
-  const { label, chip } = statuses[status]
+  const { label, tone } = statuses[status]
   return (
-    <span className={`rounded-lg border px-2.5 py-0.5 text-[0.9375rem] font-semibold ${chip}`}>
+    <span className="status-chip" data-tone={tone}>
       {t(label)}
     </span>
   )

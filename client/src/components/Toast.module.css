@@ -1,0 +1,36 @@
+.region {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: 1rem;
+  z-index: 1000;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.toast {
+  animation: var(--toast-animation);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.75rem;
+  background: rgb(var(--panel));
+  color: rgb(var(--light));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  box-shadow: var(--panel-shadow);
+  pointer-events: auto;
+}
+
+.message { flex: 1; overflow-wrap: anywhere; }
+.close { flex-shrink: 0; font-size: 1.25rem; line-height: 1.75rem; }
+
+@media (min-width: 640px) {
+  .region { left: auto; right: 1rem; width: 100%; }
+}
+

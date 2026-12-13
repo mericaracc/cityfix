@@ -2,6 +2,7 @@ import type { ReportText } from '../types'
 import { reportFieldError, reportFields, type ReportField } from './reportFields'
 import { useT } from '../i18n/useLanguage'
 import { useState } from 'react'
+import styles from './ReportDetails.module.css'
 
 type TextFieldProps = {
   field: ReportField
@@ -21,9 +22,9 @@ function TextField({ field, attempted, value, onChange }: TextFieldProps) {
 
   return (
     <div>
-      <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm">
-        <label htmlFor={name} className="font-semibold">{t(label)}</label>
-        <span id={name + '-count'} className="text-muted">{length} / {max}</span>
+      <div className={styles.header}>
+        <label htmlFor={name}>{t(label)}</label>
+        <span id={name + '-count'}>{length} / {max}</span>
       </div>
       <Control
         className="form-input"
@@ -38,7 +39,7 @@ function TextField({ field, attempted, value, onChange }: TextFieldProps) {
         aria-describedby={name + '-count ' + name + '-help'}
       />
       <p id={name + '-help'} role={invalid ? 'alert' : undefined}
-        className={`mt-1 text-sm ${invalid ? 'text-danger' : 'text-muted'}`}>
+        className={styles.help}>
         {invalid
           ? t(error, { label: t(label), min, max })
           : t('At least {min} characters.', { min })}
@@ -55,7 +56,7 @@ type ReportDetailsProps = {
 
 export default function ReportDetails({ details, onChange, attempted }: ReportDetailsProps) {
   return (
-    <section className="space-y-3" aria-labelledby="step-heading">
+    <section className={styles.details} aria-labelledby="step-heading">
       {reportFields.map((field) => (
         <TextField
           key={field.name}

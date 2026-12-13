@@ -1,0 +1,13 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.code, .location { font-size: 0.875rem; line-height: 1.25rem; }
+.code, .location span { font-weight: 600; }
+.code { color: rgb(var(--muted)); letter-spacing: 0.025em; }
+.location { color: rgb(var(--secondary)); }
+.description { white-space: pre-wrap; }

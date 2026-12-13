@@ -1,0 +1,35 @@
+.trigger { position: relative; }
+
+.badge {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.25rem;
+  min-width: 1.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 9999px;
+  background: rgb(var(--coral));
+  color: rgb(var(--on-accent));
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+}
+
+.title, .subject { font-size: 1rem; line-height: 1.5rem; }
+.title { padding: 0.25rem 0.5rem; font-weight: 700; }
+.subject { font-weight: 600; color: rgb(var(--strong)); }
+.empty { padding: 0.5rem; color: rgb(var(--muted)); }
+
+.notifications { overflow-wrap: anywhere; }
+.notifications > li + li { border-top: 1px solid var(--edge-color); }
+.notification { display: block; padding: 0.75rem 0.5rem; border-radius: 0.5rem; }
+.notification:hover { background: rgb(var(--strong) / 0.05); }
+.notification > * + * { margin-top: 0.5rem; }
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.time { color: rgb(var(--muted)); }

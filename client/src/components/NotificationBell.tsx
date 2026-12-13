@@ -9,6 +9,7 @@ import { useRelativeTime } from '../relativeTime'
 import StatusChip from './StatusChip'
 import { NotificationsSkeleton } from './Skeleton'
 import usePanel from './usePanel'
+import styles from './NotificationBell.module.css'
 
 export default function NotificationBell() {
   const t = useT()
@@ -60,7 +61,7 @@ export default function NotificationBell() {
   return (
     <div ref={wrapper}>
       <button type="button" ref={trigger} onClick={toggle}
-        className="header-button relative"
+        className={`icon-button ${styles.trigger}`}
         aria-label={t('Notifications, {count} unread', { count: unread })}
         aria-expanded={open} aria-controls={open ? 'notifications' : undefined}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -68,26 +69,26 @@ export default function NotificationBell() {
           <path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20a2.5 2.5 0 0 0 4 0" />
         </svg>
         {unread > 0 && (
-          <span className="absolute -right-1 -top-0.5 min-w-5 rounded-full bg-coral px-1 text-xs font-bold leading-5 text-on-accent">
+          <span className={styles.badge}>
             {unread}
           </span>
         )}
       </button>
       {open && (
         <section id="notifications" aria-labelledby="notification-title"
-          className="glass header-panel">
-          <h2 id="notification-title" className="px-2 py-1 text-base font-bold">{t('Notifications')}</h2>
+          className="glass">
+          <h2 id="notification-title" className={styles.title}>{t('Notifications')}</h2>
           {error && <p role="alert" className="error-box">{t(error)}</p>}
           {!error && !notifications && <NotificationsSkeleton label={t('Loading…')} />}
-          {!error && notifications?.length === 0 && <p className="p-2 text-muted">{t('No notifications yet')}</p>}
-          <ul className="divide-y divide-edge [overflow-wrap:anywhere]">
+          {!error && notifications?.length === 0 && <p className={styles.empty}>{t('No notifications yet')}</p>}
+          <ul className={styles.notifications}>
             {notifications?.map(({ id, code, title, status, note, at }) => (
               <li key={id}>
-                <Link to={'/track/' + code} className="block space-y-2 rounded-lg px-2 py-3 hover:bg-strong/5">
-                  <h3 className="text-base font-semibold text-strong">{title}</h3>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <Link to={'/track/' + code} className={styles.notification}>
+                  <h3 className={styles.subject}>{title}</h3>
+                  <div className={styles.meta}>
                     <StatusChip status={status} />
-                    <time dateTime={at} className="text-muted">{relativeTime(at)}</time>
+                    <time dateTime={at} className={styles.time}>{relativeTime(at)}</time>
                   </div>
                   <p>{historyNote(note, t)}</p>
                 </Link>

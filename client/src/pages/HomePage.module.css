@@ -1,0 +1,97 @@
+.mapColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.intro { padding: 1.5rem 4vw 1rem; }
+.title {
+  font-size: clamp(1.75rem, 2.4vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: rgb(var(--strong));
+}
+.tagline { display: block; color: rgb(var(--coral)); }
+
+.categories, .statuses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.categories { margin: 1rem 0 0.75rem; }
+
+.mapRegion {
+  position: relative;
+  isolation: isolate;
+  height: 60vh;
+  min-height: 16rem;
+}
+.mapRegion > div { position: absolute; inset: 0; }
+
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+  margin: 1.25rem 3vw;
+  padding: 1.25rem 0.25rem 0.5rem;
+}
+.filters, .recent, .empty { padding-inline: 0.75rem; }
+.filters > * + * { margin-top: 0.75rem; }
+.search { display: block; }
+.search input { margin-top: 0.25rem; appearance: textfield; }
+.search input::placeholder { color: rgb(var(--muted)); opacity: 1; }
+.search input::-webkit-search-decoration { appearance: none; }
+.label, .statuses button { font-size: 0.875rem; line-height: 1.25rem; }
+.label, .statusLabel { font-weight: 600; }
+.statusLabel, .count { color: rgb(var(--strong)); }
+.count { font-variant-numeric: tabular-nums; }
+.statuses button { padding-inline: 0.25rem; }
+
+.sort, .empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sortOrder { flex: 1 1 11rem; }
+.empty { gap: 0.75rem; }
+.error { margin: 0.75rem; }
+
+.list { padding: 0.375rem; }
+.list > * + * { margin-top: 0.75rem; }
+/* Leave the whole scrolling area to the placeholders while loading. */
+.list:empty { display: none; }
+
+@media (min-width: 640px) {
+  .categories { display: flex; flex-wrap: wrap; }
+  .reports { padding-inline: 0.5rem; }
+}
+
+@media (min-width: 1024px) and (min-height: 40rem) {
+  /* Keep the map within the window. Only the reports list scrolls. */
+  :global(#root):has(.dashboard) { height: 100dvh; }
+  main:has(.dashboard) { min-height: 0; }
+  .dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+    gap: 0.75rem;
+    padding-right: 0.75rem;
+  }
+  .dashboard > * { min-height: 0; }
+  .intro { padding: 1.8vw 0.5rem 1rem 3vw; }
+  .mapRegion { height: auto; flex: 1; }
+  .reports { margin-inline: 0; gap: 0.75rem; }
+  .list {
+    flex: 1;
+    height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b866 transparent;
+  }
+  :global(html.light) .list { scrollbar-color: rgb(var(--edge)) transparent; }
+}

@@ -1,0 +1,11 @@
+.account {
+  width: 92%;
+  max-width: 42rem;
+  margin: 2rem auto;
+  overflow-wrap: anywhere;
+}
+
+.account > * + * { margin-top: 1.25rem; }
+.empty { padding: 1.25rem; }
+.empty > a { margin-top: 1rem; }
+.reports > li + li { margin-top: 0.75rem; }

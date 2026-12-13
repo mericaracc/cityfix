@@ -3,6 +3,7 @@ import { useT } from '../i18n/useLanguage'
 import useFetch from '../useFetch'
 import { getNearbyReports } from '../api'
 import ReportCard from './ReportCard'
+import styles from './NearbyReports.module.css'
 
 type NearbyReportsProps = { pin: Point; category: Category }
 
@@ -11,17 +12,17 @@ export default function NearbyReports({ pin, category }: NearbyReportsProps) {
   const { data, error } = useFetch(() => getNearbyReports(pin, category), [pin, category])
 
   if (error) return <p className="error-box" role="alert">{t('Could not check nearby reports.')} {t(error)}</p>
-  if (!data) return <p className="text-sm text-muted" role="status">{t('Checking nearby reports…')}</p>
+  if (!data) return <p className={styles.message} role="status">{t('Checking nearby reports…')}</p>
   const { reports } = data
-  if (!reports.length) return <p className="text-sm text-muted" role="status">{t('No similar reports within 150 m.')}</p>
+  if (!reports.length) return <p className={styles.message} role="status">{t('No similar reports within 150 m.')}</p>
 
   return (
-    <section className="space-y-3">
+    <section className={styles.nearby}>
       <h2 className="section-title">{t('Already reported nearby?')}</h2>
-      <p className="text-sm text-secondary" role="status">
+      <p className={styles.hint} role="status">
         {t('If you see the same problem within 150 m, select “Me too” to support it.')}
       </p>
-      <ul className="space-y-3">
+      <ul className={styles.reports}>
         {reports.map((report) => <ReportCard key={report.id} report={report} />)}
       </ul>
     </section>

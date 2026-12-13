@@ -1,17 +1,18 @@
 import { useT } from '../i18n/useLanguage'
 import { Link } from 'react-router'
 import AuthForm from '../components/AuthForm'
+import styles from './AdminSignInPage.module.css'
 
 export default function AdminSignInPage() {
   const t = useT()
   return (
-    <section className="page-panel border-t-4 border-t-cyan">
-      <p className="inline-block rounded-lg border border-cyan/60 bg-cyan/10 px-2.5 py-0.5 text-[0.9375rem] font-semibold text-cyan-ink">
+    <section className={`page-panel ${styles.portal}`}>
+      <p className={styles.badge}>
         {t('Staff portal')}
       </p>
       <h1>{t('Admin sign in')}</h1>
       <AuthForm portal="admin" />
-      <Link className="inline-block" to="/signin">{t('Resident sign in')}</Link>
+      <Link to="/signin">{t('Resident sign in')}</Link>
     </section>
   )
 }

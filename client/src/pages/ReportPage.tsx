@@ -16,6 +16,7 @@ import { reportFieldError, reportFields } from '../components/reportFields'
 import ReportReview from '../components/ReportReview'
 import ReportSteps from '../components/ReportSteps'
 import ReportSuccess from '../components/ReportSuccess'
+import styles from './ReportPage.module.css'
 
 type ReportFormProps = { onSuccess: (report: PublicReport) => void }
 
@@ -54,7 +55,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
     setAttempted(true)
     // Only validated coordinates reach this form from LocationPicker.
     if (step === 1 && !pin) return form.querySelector<HTMLElement>('#neighborhood')?.focus()
-    if (step === 2 && !category) return form.querySelector<HTMLElement>('.category-chip')?.focus()
+    if (step === 2 && !category) return form.querySelector<HTMLButtonElement>('#report-categories button')?.focus()
     if (step === 3) {
       const invalid = reportFields.find((field) => reportFieldError(details[field.name], field))
       if (invalid) return document.getElementById(invalid.name)?.focus()
@@ -94,7 +95,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="mx-auto my-6 w-[94%] max-w-2xl space-y-4">
+    <form noValidate onSubmit={handleSubmit} className={styles.form}>
       <h1 className="page-title">{t('Report a problem')}</h1>
       <ReportSteps step={step} />
       {step === 1 && (
@@ -102,16 +103,16 @@ function ReportForm({ onSuccess }: ReportFormProps) {
           error={locationError || (attempted && !pin ? 'Pick a location inside Sarajevo' : '')} />
       )}
       {step === 2 && (
-        <div className="glass min-w-0 space-y-5 p-4 sm:p-5">
+        <div className={`glass ${styles.panel}`}>
           {/* Screen readers read the error together with the category buttons. */}
-          <fieldset className="min-w-0" aria-labelledby="step-heading"
+          <fieldset id="report-categories" aria-labelledby="step-heading"
             aria-describedby={attempted && !category ? 'category-error' : undefined}>
-            <div className="grid grid-cols-2 gap-2">
+            <div className={styles.categories}>
               {categoryKeys.map(key => (
                 <CategoryChip key={key} category={categories[key]} active={category === key} onClick={() => setCategory(key)} />
               ))}
             </div>
-            {attempted && !category && <p id="category-error" role="alert" className="mt-2 text-sm text-coral">{t('Choose a category.')}</p>}
+            {attempted && !category && <p id="category-error" role="alert" className={styles.problem}>{t('Choose a category.')}</p>}
           </fieldset>
           {pin && category && (
             <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />
@@ -119,13 +120,13 @@ function ReportForm({ onSuccess }: ReportFormProps) {
         </div>
       )}
       {step === 3 && (
-        <div className="glass p-4 sm:p-5">
+        <div className={`glass ${styles.panel}`}>
           <ReportDetails details={details} onChange={setDetails} attempted={attempted} />
         </div>
       )}
       {/* Keep the native file selection when going back to edit another field. */}
       {(step === 4 || photo) && (
-        <div hidden={step !== 4} className="glass space-y-5 p-4 sm:p-5">
+        <div hidden={step !== 4} className={`glass ${styles.panel}`}>
           <PhotoInput
             name="photo"
             label={t('Photo (optional)')}
@@ -144,9 +145,9 @@ function ReportForm({ onSuccess }: ReportFormProps) {
           {message && <p className="error-box" role="alert">{t(message)}</p>}
         </div>
       )}
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className={styles.actions}>
         {step > 1 && (
-          <button type="button" className="secondary mr-auto" disabled={sending} onClick={() => goToStep(step - 1)}>
+          <button type="button" className={`secondary ${styles.back}`} disabled={sending} onClick={() => goToStep(step - 1)}>
             {t('Back')}
           </button>
         )}
@@ -163,8 +164,8 @@ export default function ReportPage() {
   const { user, loading, error, sessionEnded } = useAuth()
   const [report, setReport] = useState<PublicReport | null>(null)
 
-  if (loading) return <p role="status" className="p-8">{t('Checking your session…')}</p>
-  if (error) return <p role="alert" className="error-box m-8">{t(error)}</p>
+  if (loading) return <p role="status" className={styles.loading}>{t('Checking your session…')}</p>
+  if (error) return <p role="alert" className={`error-box ${styles.error}`}>{t(error)}</p>
   if (sessionEnded) return <Navigate to="/signin?next=/report" replace />
   if (user?.role !== 'resident') {
     return (

@@ -1,0 +1,17 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.button:not(:disabled):hover { background: rgb(var(--strong) / 0.1); }
+.button[aria-pressed="true"] { background: rgb(var(--cyan)); color: rgb(var(--on-accent)); }
+.button[aria-pressed="true"]:enabled:hover { background: rgb(var(--cyan-hover) / var(--cyan-hover-alpha)); }
+
+.error { width: 100%; }

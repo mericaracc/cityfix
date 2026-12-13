@@ -1,0 +1,5 @@
+.signOut:hover { text-decoration: underline; }
+
+@media (min-width: 640px) {
+  .mobile { display: none; }
+}

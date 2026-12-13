@@ -1,6 +1,7 @@
 import type { PublicReport } from '../types'
 import { useLanguage } from '../i18n/useLanguage'
 import { statuses } from '../statuses'
+import styles from './ImpactCard.module.css'
 
 const dayMs = 24 * 60 * 60 * 1000
 
@@ -24,28 +25,28 @@ export default function ImpactCard({ reports }: ImpactCardProps) {
   const fixed = reports.filter((report) => report.status === 'fixed')
   const supporters = reports.reduce((sum, report) => sum + report.supporters, 0)
   const stats = [
-    { label: 'Reports sent', value: reports.length, color: 'text-strong' },
-    { label: statuses.fixed.label, value: fixed.length, color: statuses.fixed.text },
-    { label: 'Neighbours who agreed', value: supporters, color: 'text-cyan' },
-    { label: 'Average days to fix', value: averageDaysToFix(fixed), color: 'text-strong' },
+    { label: 'Reports sent', value: reports.length, tone: 'strong' },
+    { label: statuses.fixed.label, value: fixed.length, tone: statuses.fixed.tone },
+    { label: 'Neighbours who agreed', value: supporters, tone: 'cyan' },
+    { label: 'Average days to fix', value: averageDaysToFix(fixed), tone: 'strong' },
   ]
 
   return (
-    <section className="glass space-y-4 p-5" aria-labelledby="impact-title">
+    <section className={`glass ${styles.impact}`} aria-labelledby="impact-title">
       <h2 id="impact-title" className="section-title">{t('Your impact')}</h2>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {stats.map(({ label, value, color }) => (
-          <div key={label} className="flex flex-col-reverse justify-end gap-1">
-            <dt className="text-sm font-semibold">{t(label)}</dt>
-            <dd className={'text-2xl font-bold tabular-nums ' + color}>
+      <dl className={styles.stats}>
+        {stats.map(({ label, value, tone }) => (
+          <div key={label}>
+            <dt>{t(label)}</dt>
+            <dd data-tone={tone}>
               {value === null ? (
-                <><span aria-hidden="true">—</span><span className="sr-only">{t('No fixes yet')}</span></>
+                <><span aria-hidden="true">—</span><span className="visually-hidden">{t('No fixes yet')}</span></>
               ) : value.toLocaleString(locale)}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="border-t border-edge pt-3 text-sm text-secondary">
+      <p className={styles.message}>
         {t('When the city answers, people report again — thank you for helping {city}.', { city: t('Sarajevo') })}
       </p>
     </section>

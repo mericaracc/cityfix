@@ -1,0 +1,15 @@
+.frame, .container { height: 100%; width: 100%; }
+.frame { position: relative; background: rgb(var(--night)); }
+
+.fallback {
+  position: absolute;
+  inset-inline: 0.75rem;
+  bottom: 3rem;
+  pointer-events: none;
+  padding: 0.75rem;
+  background: rgb(var(--night));
+  border-radius: 0.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}

@@ -1,6 +1,7 @@
 import { useT } from '../i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { photoError, photoTypes } from './photoError'
+import styles from './PhotoInput.module.css'
 
 type PhotoInputProps = {
   name: 'photo' | 'afterPhoto'
@@ -37,30 +38,29 @@ export default function PhotoInput({ name, label, hint, file, onChange, disabled
   }
 
   return (
-    <div className="space-y-2 text-sm">
-      <label className="block font-semibold" htmlFor={name}>{label}</label>
+    <div className={styles.field}>
+      <label htmlFor={name}>{label}</label>
       <input
         ref={input}
         type="file"
         id={name}
         name={name}
         accept={photoTypes.join(',')}
-        className="form-input block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:font-semibold file:text-strong"
+        className={`form-input ${styles.file}`}
         disabled={disabled}
         aria-invalid={Boolean(error)}
         aria-describedby={name + '-help'}
         onChange={(event) => onChange(event.target.files?.[0] ?? null)}
       />
-      <p id={name + '-help'} className="text-muted">
+      <p id={name + '-help'} className={styles.help}>
         {error
-          ? <span role="alert" className="text-danger">{t(error)}</span>
+          ? <span role="alert">{t(error)}</span>
           : t('JPEG, PNG or WebP up to 3 MB.')} {hint}
       </p>
       {file && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={styles.preview}>
           {!error && preview && (
-            <img src={preview} alt={t('Selected photo preview')} width="128" height="96"
-              className="h-24 w-32 rounded-lg bg-night object-contain" />
+            <img src={preview} alt={t('Selected photo preview')} width="128" height="96" />
           )}
           <button type="button" className="secondary" disabled={disabled} onClick={remove}>{t('Remove')}</button>
         </div>

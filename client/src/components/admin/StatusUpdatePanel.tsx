@@ -6,6 +6,7 @@ import PhotoInput from '../PhotoInput'
 import { photoError } from '../photoError'
 import { statuses, statusKeys } from '../../statuses'
 import { suggestions } from '../../i18n/history'
+import styles from './StatusUpdatePanel.module.css'
 
 const nextStatus: Record<Status, Status> = { open: 'in_progress', in_progress: 'fixed', fixed: 'open' }
 
@@ -48,20 +49,19 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }: 
   return (
     <form
       id={'update-' + report.code}
-      className="mt-4 space-y-4 rounded-xl border border-edge bg-night/70 p-4"
+      className={styles.panel}
       noValidate
       onSubmit={submit}
     >
-      <fieldset disabled={saving} className="min-w-0">
-        <legend className="text-sm font-semibold">{t('New status')}<span className="sr-only"> {t('for {code}', { code: report.code })}</span></legend>
-        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+      <fieldset disabled={saving}>
+        <legend>{t('New status')}<span className="visually-hidden"> {t('for {code}', { code: report.code })}</span></legend>
+        <div className={styles.choices}>
           {statusKeys.map(key => (
-            <label key={key} className="flex min-h-9 items-center gap-2 text-[0.9375rem]">
+            <label key={key}>
               <input
                 type="radio"
                 name="status"
                 value={key}
-                className="h-4 w-4 accent-coral"
                 disabled={key === report.status}
                 checked={key === status}
                 onChange={() => {
@@ -71,18 +71,18 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }: 
                 }}
               />
               {t(statuses[key].label)}
-              {key === report.status && <span className="text-sm text-muted">{t('(current)')}</span>}
+              {key === report.status && <span className={styles.current}>{t('(current)')}</span>}
             </label>
           ))}
         </div>
       </fieldset>
       <div>
-        <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm">
-          <label className="font-semibold" htmlFor="public-note">{t('Public note for the citizen')}</label>
-          <span id="note-count" className="text-muted">{length} / 200</span>
+        <div className={styles.fieldHeader}>
+          <label htmlFor="public-note">{t('Public note for the citizen')}</label>
+          <span id="note-count">{length} / 200</span>
         </div>
         <textarea
-          className="form-input block"
+          className="form-input"
           id="public-note"
           name="note"
           rows={3}
@@ -110,7 +110,7 @@ export default function StatusUpdatePanel({ report, saving, onSave, onCancel }: 
         />
       )}
       {error && <p id="note-error" role="alert" className="error-box">{t(error)}</p>}
-      <div className="flex flex-wrap gap-3">
+      <div className={styles.actions}>
         <button className="primary" type="submit" disabled={saving}>{saving ? t('Saving…') : t('Save')}</button>
         <button className="secondary" type="button" disabled={saving} onClick={onCancel}>{t('Cancel')}</button>
       </div>

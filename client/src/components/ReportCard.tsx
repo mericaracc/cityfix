@@ -6,6 +6,7 @@ import { categories } from '../categories'
 import { useRelativeTime } from '../relativeTime'
 import { CategoryIcon } from './CategoryChip'
 import StatusChip from './StatusChip'
+import styles from './ReportCard.module.css'
 
 type ReportCardProps = {
   report: PublicReport
@@ -18,18 +19,18 @@ export default function ReportCard({ report, onShowMap, onSupportChange }: Repor
   const relativeTime = useRelativeTime()
   const category = categories[report.category]
   return (
-    <li className="report-card">
-      <span className={`category-badge ${category.color}`}>
+    <li className={styles.card}>
+      <span className={styles.badge} data-tone={category.tone}>
         <CategoryIcon category={category} />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className={styles.details}>
         {/* Stretch the title link across the card, leaving actions above it. */}
-        <h3 className="text-base font-semibold leading-tight text-strong">
-          <Link className="after:absolute after:inset-0 hover:underline" to={'/track/' + report.code}>
+        <h3 className={styles.title}>
+          <Link className={styles.link} to={'/track/' + report.code}>
             {report.title}
           </Link>
         </h3>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-secondary">
+        <div className={styles.meta}>
           <span>{report.neighborhood}</span>
           <span aria-hidden="true">·</span>
           <span>{t(category.label)}</span>
@@ -41,16 +42,16 @@ export default function ReportCard({ report, onShowMap, onSupportChange }: Repor
               <path d="m4 19 5-5 3 3 5-6 5 6" />
             </svg>
           )}
-          <time className="ml-auto text-muted" dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
+          <time className={styles.time} dateTime={report.createdAt}>{relativeTime(report.createdAt)}</time>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={styles.actions}>
           <StatusChip status={report.status} />
           {onShowMap && (
-            <button type="button" className="relative text-sm font-medium text-cyan hover:underline" onClick={onShowMap}>
-              {t('Show on map')}<span className="sr-only"> {report.title}</span>
+            <button type="button" className={styles.showMap} onClick={onShowMap}>
+              {t('Show on map')}<span className="visually-hidden"> {report.title}</span>
             </button>
           )}
-          <div className="relative ml-auto empty:hidden">
+          <div className={styles.support}>
             <MeTooButton report={report} onSupportChange={onSupportChange} />
           </div>
         </div>

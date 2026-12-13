@@ -1,4 +1,5 @@
 import { useT } from '../i18n/useLanguage'
+import styles from './Field.module.css'
 
 type FieldProps = {
   name: string
@@ -13,7 +14,7 @@ export default function Field({ name, label, type = 'text', autoComplete, error,
   const t = useT()
   return (
     <div>
-      <label className="mb-1.5 block text-sm font-semibold" htmlFor={name}>{label}</label>
+      <label className={styles.label} htmlFor={name}>{label}</label>
       <input
         className="form-input"
         id={name}
@@ -25,7 +26,7 @@ export default function Field({ name, label, type = 'text', autoComplete, error,
         aria-describedby={error || hint ? name + '-help' : undefined}
       />
       {(error || hint) && (
-        <p role={error ? 'alert' : undefined} id={name + '-help'} className={`mt-2 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
+        <p role={error ? 'alert' : undefined} id={name + '-help'} className={styles.help}>
           {error ? t(error) : hint}
         </p>
       )}

@@ -1,0 +1,20 @@
+.code, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.code {
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--edge-color);
+  border-radius: 0.75rem;
+  background: rgb(var(--night) / 0.7);
+}
+.code strong {
+  user-select: all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  color: rgb(var(--strong));
+}
+
+@media (min-width: 640px) {
+  .code strong { font-size: 1.75rem; }
+}

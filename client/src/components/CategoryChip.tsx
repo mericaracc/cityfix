@@ -1,11 +1,13 @@
 import type { CategoryInfo } from '../categories'
 import { useT } from '../i18n/useLanguage'
+import styles from './CategoryChip.module.css'
+
 type CategoryIconProps = { category: CategoryInfo }
 
 export function CategoryIcon({ category }: CategoryIconProps) {
   return (
     <svg
-      className="h-[1.4em] w-[1.4em] shrink-0"
+      className={styles.icon}
       aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
@@ -28,10 +30,11 @@ export default function CategoryChip({ category, active, onClick }: CategoryChip
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`category-chip ${category.color}`}
+      className={styles.chip}
+      data-tone={category.tone}
     >
       <CategoryIcon category={category} />
-      <span className="font-semibold text-strong">{t(category.label)}</span>
+      <span className={styles.label}>{t(category.label)}</span>
     </button>
   )
 }

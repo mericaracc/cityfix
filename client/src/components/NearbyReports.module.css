@@ -1,0 +1,4 @@
+.message, .hint { font-size: 0.875rem; line-height: 1.25rem; }
+.message { color: rgb(var(--muted)); }
+.hint { color: rgb(var(--secondary)); }
+.nearby > * + *, .reports > li + li { margin-top: 0.75rem; }

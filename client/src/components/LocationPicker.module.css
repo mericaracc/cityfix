@@ -1,0 +1,24 @@
+.picker { min-width: 0; padding: 1rem; }
+.picker > * + * { margin-top: 0.75rem; }
+.hint, .message, .label { font-size: 0.875rem; line-height: 1.25rem; }
+.hint { color: rgb(var(--secondary)); }
+.message { color: rgb(var(--muted)); }
+.label { display: block; margin-bottom: 0.375rem; font-weight: 600; }
+
+.map {
+  isolation: isolate;
+  height: 18rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid var(--edge-color);
+}
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.neighborhood { min-width: 0; flex: 1 1 12rem; }
+
+@media (min-width: 640px) {
+  .picker { padding: 1.25rem; }
+}
+
+@media (min-width: 1024px) {
+  .map { height: 24rem; }
+}

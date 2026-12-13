@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { categories } from '../categories'
 import { useT } from '../i18n/useLanguage'
 import StatusChip from './StatusChip'
+import styles from './ReportInfo.module.css'
 
 type ReportInfoProps = { report: PublicReport }
 
@@ -18,15 +19,15 @@ export default function ReportInfo({ report }: ReportInfoProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold tracking-wide text-muted">{report.code}</span>
+      <div className={styles.header}>
+        <span className={styles.code}>{report.code}</span>
         <StatusChip status={report.status} />
       </div>
       <h1 ref={heading} tabIndex={-1} className="page-title">{report.title}</h1>
-      <p className="text-sm text-secondary">
-        <span className={`font-semibold ${category.color}`}>{t(category.label)}</span> · {report.neighborhood}
+      <p className={styles.location}>
+        <span data-tone={category.tone}>{t(category.label)}</span> · {report.neighborhood}
       </p>
-      <p className="whitespace-pre-wrap">{report.description}</p>
+      <p className={styles.description}>{report.description}</p>
     </>
   )
 }

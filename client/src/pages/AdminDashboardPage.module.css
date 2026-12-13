@@ -1,0 +1,38 @@
+.dashboard {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 2rem 1rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.summary { display: grid; gap: 1.25rem; }
+.card { padding: 1.25rem; }
+.card h2 { margin-bottom: 0.5rem; font-weight: 600; }
+
+.counts { font-size: 0.875rem; line-height: 1.25rem; }
+.counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.625rem;
+}
+
+.counts > div + div { border-top: 1px solid var(--edge-color); }
+.counts dd { font-weight: 700; color: rgb(var(--strong)); }
+
+@media (min-width: 640px) {
+  .dashboard { padding-inline: 1.25rem; }
+}
+
+@media (min-width: 768px) {
+  .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { useT } from '../i18n/useLanguage'
 import { useToast } from './useToast'
+import styles from './SignOutButton.module.css'
 
 type SignOutButtonProps = { mobile?: boolean }
 
@@ -30,8 +31,8 @@ export default function SignOutButton({ mobile = false }: SignOutButtonProps) {
   }
 
   return (
-    <div className={mobile ? 'sm:hidden' : ''}>
-      <button type="button" className={mobile ? 'secondary' : 'hover:underline'}
+    <div className={mobile ? styles.mobile : undefined}>
+      <button type="button" className={mobile ? 'secondary' : styles.signOut}
         disabled={sending} onClick={handleSignOut}>
         {sending ? t('Signing out…') : t('Sign out')}
       </button>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Map, NavigationControl, type ErrorEvent } from 'maplibre-gl'
-// The map CSS travels with the map code, so it is only downloaded on pages with a map.
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useLanguage, type Translate } from '../i18n/useLanguage'
 import { applyNightStyle } from './nightStyle'
 import type { MapView } from './view'
+import styles from './BaseMap.module.css'
 
 function mapCredit(t: Translate) {
   const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`
@@ -88,11 +88,11 @@ function LocalizedMap({ view, fallback, children, t }: BaseMapProps & { t: Trans
   }, [t])
 
   return (
-    <div className="relative h-full w-full bg-night">
-      <div ref={container} className="h-full w-full" />
+    <div className={styles.frame}>
+      <div ref={container} className={styles.container} />
       {map && children(map)}
       {failed && (
-        <p className="pointer-events-none absolute inset-x-3 bottom-12 rounded-xl bg-night p-3 text-center text-sm" role="alert">
+        <p className={styles.fallback} role="alert">
           {fallback}
         </p>
       )}
