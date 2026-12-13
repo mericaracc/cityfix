@@ -10,10 +10,10 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 - **Report a problem** as a resident. Drop or drag a pin, use your location or choose a neighborhood. Add a title, description and optional photo.
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents can also open **My reports** by selecting their name.
-- **Manage the queue** as staff. Filter by status or category, change a status, leave a public note, attach a repair photo or reopen a report.
-- **Get notified** with the bell: when staff change the status of a report you made or supported, a notification appears. Opening the panel marks them as read.
-- **Say it is still broken** on a fixed report. If its author says so, or two residents do, the report reopens and everyone involved is notified.
-- **Switch language** between English and Bosnian (EN | BS in the top bar). The choice is remembered; Bosnian browsers start in Bosnian.
+- **Manage the queue** as staff. Review resident photos, filter by status or category, change a status, leave a public note, attach a repair photo or reopen a report.
+- **Get notified** when staff update a report you made or supported. Open the bell to mark all notifications as read.
+- **Say it is still broken** on a fixed report. If its author says so, or two residents do, the report reopens. Staff and other people following the report get a notification.
+- **Switch language** between English and Bosnian (EN | BS in the top bar). The browser remembers your choice.
 - **Check City status** for totals, recent fixes, average repair time, category and neighborhood breakdowns, and the five most supported unfinished reports.
 
 ### Night map — design reference
@@ -22,27 +22,57 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ## Run locally
 
-Use **Node.js 22.12+**, npm and **PostgreSQL 17**. Start PostgreSQL and make sure your database user can create databases. Run these first-time setup commands from the project root. **Skip the copy command if you already have `server/.env`.**
+Use Node.js 22 (22.12 or later in the 22 series), npm and PostgreSQL 17. Run the shell commands from the project root.
+
+### 1. Start PostgreSQL
+
+On a Mac with Homebrew under `/opt/homebrew`, install PostgreSQL 17 once. Add its tools to your shell path and start the database if it is stopped.
+
+```sh
+brew install postgresql@17
+export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
+pg_ctl -D /opt/homebrew/var/postgresql@17 start
+```
+
+You can also use an existing local PostgreSQL server. Start it as usual. Use a PostgreSQL account that can create databases.
+
+### 2. Create two databases and set the URLs
+
+```sh
+createdb cityfix
+createdb cityfix_test
+cp -n server/.env.example server/.env
+```
+
+The copy keeps an existing `server/.env`. Open it and set both URLs. Replace `USER` with your PostgreSQL username. Adjust the host, port and password if your server needs them.
+
+```dotenv
+DATABASE_URL=postgresql://USER@localhost:5432/cityfix
+TEST_DATABASE_URL=postgresql://USER@localhost:5432/cityfix_test
+```
+
+**Keep the databases separate.** Tests erase and refill tables in `cityfix_test`. The app uses `cityfix`. Keep `PORT=4000` and `NODE_ENV=development` for the local demo.
+
+### 3. Install, migrate and seed
+
+`npm run install:all` runs `npm install` in the root, server and client packages. The server’s `postinstall` script runs `prisma generate` to create Prisma Client. Then apply the migrations to each database.
 
 ```sh
 npm run install:all
-createdb cityfix
-createdb cityfix_test
-cp server/.env.example server/.env
-```
-
-If you already have `server/.env`, keep it and add the two database settings from `server/.env.example`. Replace `USER` with your PostgreSQL username in both URLs. Use `DATABASE_URL=postgresql://USER@localhost:5432/cityfix` for the app and `TEST_DATABASE_URL=postgresql://USER@localhost:5432/cityfix_test` for the tests. **The tests empty the test database before each case.**
-
-Apply the migrations to both databases, then seed the app and start it with ports 4000 and 5180 free. **Seeding replaces all CityFix data in the app database**, including any accounts and reports you added. It leaves existing uploads in place. Stop the server before reseeding.
-
-```sh
 (cd server && npx prisma migrate deploy)
 npm run db:test
+```
+
+**Seeding replaces all CityFix rows in the app database.** It restores the sample photos and leaves other uploaded files on disk. Stop Express before reseeding.
+
+```sh
 npm run seed
 npm run dev
 ```
 
-Open [http://localhost:5180](http://localhost:5180). Vite requires that exact port and forwards `/api` and `/uploads` to Express at `http://localhost:4000`. The example environment sets `PORT=4000` and `NODE_ENV=development`. Check [the health endpoint](http://localhost:4000/api/health) for `{"ok":true}`. On later runs, use `npm run dev` to keep your data.
+Open [http://localhost:5180](http://localhost:5180). Keep ports 5180 and 4000 free before starting. Vite forwards `/api` and `/uploads` to Express on port 4000. The [health endpoint](http://localhost:4000/api/health) should return `{"ok":true}`.
+
+On later runs, start PostgreSQL if needed and use `npm run dev` to keep your data.
 
 ### Demo accounts
 
@@ -54,7 +84,7 @@ The seed creates these **demo-only** accounts and 16 sample reports. It also cre
 | Amra Kovačević | Resident · `/signin` | `amra@example.com` | `Resident2026!` |
 | Emir Delić | Resident · `/signin` | `emir@example.com` | `Resident2026!` |
 
-For any installation other than the class demo, put your own staff password in `server/.env` as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`; the seed then ignores the public one above. `.env` is git-ignored.
+For any installation other than the class demo, put your own staff password in `server/.env` as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`. The seed then uses your password. `server/.env` is git-ignored.
 
 Try **Track** with `CF-K3SZ62` to see a seeded report without signing in.
 
@@ -72,32 +102,32 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 
 | Command | What it does |
 | --- | --- |
-| `npm run install:all` | Installs dependencies in the root, server and client packages. |
-| `npm run seed` | Rebuilds the demo database, hashes passwords and shifts dates so the newest report is about an hour old. |
-| `npm run demo:reset` | Runs the seed and also deletes uploaded photos: the clean start for a demo. Stop the server first; the command refuses to run while it is listening. |
-| `npm run dev` | Runs the TypeScript server in watch mode and Vite together using concurrently. |
-| `npm run db:test` | Applies pending Prisma migrations to the test database. Run it before the first test and after migration changes. |
-| `npm test` | Runs server tests serially with the test database and temporary uploads, then the React tests. |
-| `npm run typecheck` | Checks the server, scripts and tests with TypeScript. |
-| `npm run lint` | Checks the server with TypeScript and the client with ESLint. |
-| `npm run build` | Builds the client into `client/dist/` with Vite. |
-| `npm start` | Starts Express, which also serves the client if the build exists. |
+| `npm run install:all` | Install all three packages and generate Prisma Client. |
+| `npm run db:test` | Apply migrations to the test database before the first test and after schema migrations. |
+| `npm run seed` | Replace app data with the demo rows. Hash the passwords and shift the newest report to one hour ago. |
+| `npm run demo:reset` | Reseed and remove uploads except the sample photos. Stop Express first. The command refuses to run if the API port is busy. |
+| `npm run dev` | Run `tsx watch` for Express and start Vite alongside it. |
+| `npm test` | Run server test files one at a time against `cityfix_test`, then run the React tests with Vitest. |
+| `npm run typecheck` | Run `tsc --noEmit` on the server, scripts, tests and Prisma config. |
+| `npm run lint` | Run `tsc --noEmit` on the server, then `oxlint` on the client. |
+| `npm run build` | Run `tsc -b` to check the client, then `vite build` to write `client/dist/`. |
+| `npm start` | Run Express with `tsx`. It serves the built client if present. |
 
 ## Technology choices
 
-| Tool | Why it fits CityFix |
+| Tool | Job in CityFix |
 | --- | --- |
-| Plain JavaScript and ES modules | Both packages use the same language and small, importable functions. |
-| React 18 and React Router 6 | Components share cards and forms. URLs such as `/track/CF-K3SZ62` open a specific report directly. |
-| Vite 5 and concurrently | Vite provides the development server, proxy and build. One root command runs both development processes. |
-| Tailwind CSS 3, PostCSS and Autoprefixer | Shared colors and responsive utilities keep pages consistent. PostCSS runs Tailwind and adds browser prefixes through Autoprefixer. |
-| MapLibre GL JS 6 and OpenFreeMap | MapLibre draws the night map, 3D buildings and report clusters. OpenFreeMap provides a free dark style and vector tiles without an API key. The map credits OpenFreeMap, OpenMapTiles and OpenStreetMap. |
-| Node.js 22+ and Express 4 | Node supplies file and password tools. Express connects routes to shared checks for sessions, roles and errors. |
-| dotenv and cookie-parser | Load local settings from `.env` and read the browser’s session cookie. |
-| Multer | Processes multipart forms and limits upload size and file count. |
-| JSON files and a promise queue | A small demo can run without a separate database service. The queue keeps writes in order within one process. |
-| node:test, node:assert/strict and Supertest | Run tests, check results and send HTTP requests to a fresh Express app. |
-| ESLint 9 | Checks both packages and applies React and Hooks rules in the client. |
+| TypeScript 7 | Describes reports, users and API results in both packages. |
+| Node.js, Express 4 and tsx | Run the TypeScript API. Express matches routes and checks sessions and roles. Node provides scrypt for passwords. |
+| Prisma 7, PrismaPg and PostgreSQL 17 | Prisma generates typed queries from the schema. The adapter connects to PostgreSQL, which stores the rows and enforces keys. |
+| React 19 and React Router 7 (`react-router`) | Render components and open pages by URL, including direct links to reports. |
+| Vite 8 and concurrently | Vite serves and builds the client. Concurrently starts both development processes. |
+| Global CSS and CSS Modules | [client/src/index.css](client/src/index.css) sets themes and shared rules. Components use local classes such as [ReportCard.module.css](client/src/components/ReportCard.module.css). |
+| MapLibre GL JS 6 and OpenFreeMap | Draw the night map, 3D buildings, clusters and heatmap. The map credits OpenFreeMap, OpenMapTiles and OpenStreetMap. |
+| dotenv, cookie-parser and Multer | Load server settings, read cookies and accept photo uploads. |
+| Node test runner, strict assertions and Supertest | Send requests to the Express app and check responses against a real test database. |
+| Vitest, Testing Library and jsdom | Test React controls by role and label in a simulated browser. |
+| TypeScript compiler and oxlint | Check types and flag issues such as unused code and React Hook mistakes. |
 
 ## API
 
@@ -117,16 +147,17 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | GET | `/api/reports/:code` | Public | 200 `{report}` including history, case-insensitive lookup |
 | POST | `/api/reports/:code/support` | Resident | Add support once → 200 `{supporters, supportedByMe:true}`. Supporting your own report returns 403. |
 | DELETE | `/api/reports/:code/support` | Resident | Remove support → 200 `{supporters, supportedByMe:false}` |
-| GET | `/api/admin/summary` | Admin | 200 `{counts:{byStatus, byCategory}, users:{residents, admins}}` |
+| GET | `/api/admin/summary` | Admin | 200 `{counts:{byStatus, byCategory}, photosToReview, users:{residents, admins}}` |
 | GET | `/api/admin/reports` | Admin | Optional `status` and `category` query filters → 200 `{reports}` in queue order |
 | PATCH | `/api/admin/reports/:code` | Admin | `status, note` and optional file `afterPhoto` only when moving to `fixed` → 200 `{report}` |
+| PATCH | `/api/admin/reports/:code/photo` | Admin | `action` of `approve` or `remove` for a pending photo → 200 `{report}` |
 | GET | `/api/notifications` | Signed in | 200 `{notifications, unread}`: own, newest first, max 20 |
 | POST | `/api/notifications/read` | Signed in | Mark all own notifications read → 200 `{unread:0}` |
-| POST | `/api/reports/:code/still-broken` | Resident | Only on `fixed` reports → 200 `{report}`; author or 2 residents reopen it |
+| POST | `/api/reports/:code/still-broken` | Resident | Only on `fixed` reports → 200 `{report}`. The author or two residents can reopen it. |
 | GET | `/api/status` | Public | 200 `{totals, fixedLast30Days, avgDaysToFix, byNeighborhood, byCategory, topOpen}` |
 | GET | `/uploads/<filename>` | Public | 200 image at the URL returned in `photo` or `afterPhoto` |
 
-- Categories are `roads`, `garbage`, `streetlights` and `accessibility`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of ten centers determines the neighborhood.
+- Categories are `roads`, `garbage`, `streetlights` and `accessibility`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of 35 centers determines the neighborhood.
 - Codes start with `CF-` followed by six uppercase letters or digits. An unknown code returns 404 with “No report with this tracking code”.
 - The queue sorts `open`, `in_progress`, then `fixed`. Within a status, higher support comes first, then older reports. Any change to a different status needs a public note of 3–200 trimmed characters.
 - Report list stats include `total`, `open`, `inProgress`, `fixed` and `avgDaysToFix`. With no timed fixes the list returns 0 for the average, while City status returns `null`. The admin summary uses `in_progress` in `counts.byStatus`.
@@ -136,116 +167,84 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 - **Passwords.** The server derives a hash using Node’s scrypt and a fresh random salt per account. It uses `timingSafeEqual` to compare keys. The runtime database stores the salt and hash. User responses contain only `id`, `name`, `email`, `role` and the sign-up date.
 - **Sessions.** The browser gets a random 32-byte ID in an eight-hour `HttpOnly`, `SameSite=Lax` cookie. Page scripts cannot read that cookie. The server holds the session in memory and checks the current user and role on protected requests.
 - **Portals.** Registration creates residents only. Login checks the requested portal against the stored role. A mismatch returns 403, “This account cannot sign in here”. A wrong password and an unknown email both return 401, “Email or password is incorrect”, to avoid identifying registered emails through login.
-- **Limits.** Five failed logins for one email *from one network address* block that pair with 429 for the rest of the 15-minute window; counting by email alone would let anyone lock a resident out by typing wrong passwords. Twenty failures from one address block it for every email. One address can create three accounts per hour. Each resident can create up to ten reports per rolling hour across sessions. The counters live in memory (`server/src/limiter.js`), which is enough for one server.
+- **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [server/src/limiter.ts](server/src/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in PostgreSQL.
+
 - **Fake accounts.** An account younger than 24 hours cannot add “Me too” or mark someone else’s repair as still broken (403). Authors can always reopen their own report.
-- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. Files are public and served with `nosniff` and a one-year immutable cache.
-- **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note. The database also records who made each change; only staff see that name, residents and visitors do not. Locations, text and photos are public. Avoid personal details and identifying images.
+- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. The API shares a pending photo link only with the author and staff. Anyone with the URL can request the file. Express serves photos with `nosniff` and a one-year immutable cache.
+- **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note. Only staff see the name of the person who made a status change. Locations, text and photos are public. Avoid personal details and identifying images.
 
 ## Accessibility
 
 Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recent reports** reaches the text list. On the report form, **Neighborhood** places a pin without a mouse. Controls have visible focus, text labels and error announcements. Status labels accompany colors, and toggle buttons expose their pressed state. City status includes a screen-reader table for the category bars. Layouts adapt to smaller windows and zoom, and reduced-motion settings limit animation. Try the keyboard and 200% zoom exercise in the [demo script](docs/DEMO_SCRIPT.md).
 
-Measured results: Lighthouse accessibility **100/100** on every public page and **0 axe-core violations** (WCAG 2.2 AA) on 8 pages and 22 newer screens (slider, heatmap, photo review…) in English and Bosnian, including signed-in and admin screens. Re-measured after the last UI changes. Method, fixes and how to repeat it: [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).
+See the [accessibility audit](docs/ACCESSIBILITY.md) for measured results and steps to repeat the checks.
 
 ## Known limitations
 
-- A single JSON file is read and rewritten for changes. The write queue coordinates one Node process only. Use a single server for the demo.
-- A restart ends all in-memory sessions and resets login counters.
-- Removing EXIF also removes the camera's orientation tag. Browsers show the stored pixels as they are, so some phone photos may appear sideways or upside down.
-- The map needs WebGL and network access to OpenFreeMap. The Inter web font also loads online. With the local server running, the report list and neighborhood selector still work if the map is unavailable.
+- Use one Express process for the demo. Its write queue keeps checks such as the hourly count and the next insert in order within that process.
+- Restarting Express clears sessions and login and registration counters. Saved reports and the hourly report limit survive.
+- Tabs share the session cookie. After switching accounts elsewhere, reload an open tab to see the current user.
+- Removing EXIF also removes the camera orientation tag. Some phone photos may appear sideways or upside down.
+- The map needs WebGL and network access to OpenFreeMap. The Inter font also loads online. With the local server running, the list and neighborhood selector still work if the map is unavailable.
 
 ## Project structure
 
+The tree shows the main files. Each CSS Module sits beside the component or page that uses it.
+
 ```text
 cityfix/
-├── package.json                       Root commands and concurrently
-├── SPEC.md                            Requirements by phase
-├── CLAUDE.md                          Project notes and known issues
-├── README.md                          Setup and API reference
-├── docs/
-│   ├── DEMO_SCRIPT.md                 Timed presentation and backup plan
-│   ├── CODE_TOUR.md                   Reading order through the code for the team
-│   ├── SOURCES.md                     Checked figures for the presentation
-│   ├── STUDY_GUIDE.md                 Oral exam questions and code references
-│   └── design/codex-D-night-dashboard.png  Design reference
+├── package.json                  Root commands
+├── SPEC.md                       Requirements by phase
+├── CLAUDE.md                     Project notes
+├── README.md                     Setup and API reference
+├── docs/                         Code tour, study guide, demo and audits
 ├── server/
-│   ├── package.json                   Server dependencies and commands
-│   ├── eslint.config.js               Node lint rules
-│   ├── .env.example                   Default port and environment
-│   ├── data/seed.json                 Demo users and report histories
-│   ├── data/db.json                   Generated runtime database
-│   ├── scripts/seed.js                Hash demo passwords and shift dates
-│   ├── uploads/                       Uploaded photos
-│   ├── test/*.test.js                 API integration and metadata tests
+│   ├── package.json              Server commands and dependencies
+│   ├── .env.example              Local settings and database URLs
+│   ├── tsconfig.json             Server compiler options
+│   ├── prisma.config.ts          Schema, migrations and database URL
+│   ├── prisma/
+│   │   ├── schema.prisma         Models, relations and constraints
+│   │   └── migrations/           SQL changes in order
+│   ├── data/                     Sample data and demo photos
+│   ├── scripts/                  seed.ts and resetDemo.ts
+│   ├── uploads/                  Cleaned photo files
+│   ├── test/                     API tests, database helpers and photo tests
 │   └── src/
-│       ├── index.js                   Load environment and start listening
-│       ├── app.js                     Build Express app and serve static files
-│       ├── auth.js                    Passwords, sessions and role checks
-│       ├── store.js                   JSON reads and queued writes
-│       ├── validation.js              Account, report and location rules
-│       ├── neighborhoods.js           Centers, distances and nearest center
-│       ├── publicReport.js            Fields safe to send to viewers
-│       ├── reportStats.js             Status counts and average repair days
-│       ├── uploads.js                 File limits, signatures and cleanup
-│       └── routes/
-│           ├── auth.js                Registration, login, session and logout
-│           ├── reports.js             Lists, creation, tracking and support
-│           ├── admin.js               Summary, queue and status changes
-│           └── status.js              Public city statistics
+│       ├── index.ts              Start listening
+│       ├── app.ts                Set up Express and routes
+│       ├── databaseUrl.ts        Select the app or test database
+│       ├── db.ts                 Prisma Client and the PostgreSQL adapter
+│       ├── store.ts              Queries and transactions
+│       ├── types.ts              Request, report and seed types
+│       ├── auth.ts               Passwords, sessions and roles
+│       ├── validation.ts         Check incoming values
+│       ├── publicReport.ts       Choose fields for each viewer
+│       ├── notifications.ts      Build and trim inboxes
+│       ├── uploads.ts            Check and save photos
+│       └── routes/               Auth, reports, admin, notifications and status
 └── client/
-    ├── package.json                   Client dependencies and commands
-    ├── index.html                     Root element and Inter font
-    ├── vite.config.js                 React plugin, port and proxy
-    ├── tailwind.config.js             Theme and source paths
-    ├── postcss.config.js              Tailwind and Autoprefixer plugins
-    ├── eslint.config.js               Browser, React and Hooks rules
-    ├── dist/                          Generated browser build
+    ├── package.json              Client commands and dependencies
+    ├── index.html                Restore display settings before React starts
+    ├── .oxlintrc.json            Lint rules
+    ├── tsconfig.json             App and Vite project references
+    ├── vite.config.ts            React, proxy, port and test settings
     └── src/
-        ├── main.jsx                   Mount router, auth provider and app
-        ├── App.jsx                    Page routes and skip link
-        ├── api.js                     Fetch, JSON and file requests
-        ├── index.css                  Shared styles, map and focus rules
-        ├── categories.js              Category names, colors and icons
-        ├── neighborhoods.js           Pin choices and city bounds
-        ├── relativeTime.js            Short ages for reports
-        ├── map/
-        │   ├── BaseMap.jsx            Map setup, motion and fallback
-        │   ├── nightStyle.js          Street colors and building heights
-        │   ├── clusters.js            Report bubbles and visible pins
-        │   └── pins.js                Category buttons and report popups
-        ├── auth/
-        │   ├── AuthContext.jsx        Shared user and session state
-        │   └── RequireAuth.jsx        Page access by role
-        ├── pages/
-        │   ├── HomePage.jsx           Map, filters and Recent reports
-        │   ├── SignInPage.jsx         Resident sign-in and shared auth form
-        │   ├── RegisterPage.jsx       Resident registration
-        │   ├── AdminSignInPage.jsx    Staff portal
-        │   ├── AdminDashboardPage.jsx Summary and report queue
-        │   ├── AccountPage.jsx        My reports
-        │   ├── ReportPage.jsx         Report form and submission
-        │   ├── TrackPage.jsx          Code lookup, photos and timeline
-        │   ├── StatusPage.jsx         City totals, charts and tables
-        │   └── NotFoundPage.jsx       Unknown page and link home
+        ├── main.tsx              Mount the router and providers
+        ├── App.tsx               Routes and skip link
+        ├── types.ts              Public API shapes
+        ├── api.ts                Fetch requests and error handling
+        ├── useFetch.ts           Loading, data and error state
+        ├── index.css             Themes, shared controls and map styles
+        ├── auth/                 Session context, provider and page guard
+        ├── i18n/                 Languages and Bosnian translations
+        ├── map/                  Map setup, camera, markers and layers
+        ├── pages/                Screens, local styles and page tests
+        ├── test/                 Vitest setup and sample reports
         └── components/
-            ├── NavBar.jsx             Navigation and sign-out
-            ├── Button.jsx             Primary form button
-            ├── Field.jsx              Labeled input and help text
-            ├── CategoryChip.jsx       Category button and icon
-            ├── StatusChip.jsx         Status labels and colors
-            ├── StatsStrip.jsx         Home statistics
-            ├── CityMap.jsx            Home and tracking maps
-            ├── LocationPicker.jsx     Pin, GPS and neighborhood selection
-            ├── NearbyReports.jsx      Possible duplicates
-            ├── MeTooButton.jsx        Add or remove support
-            ├── ReportCard.jsx         Linked report summary
-            ├── ReportDetails.jsx      Title and description counters
-            ├── PhotoInput.jsx         File check, preview and removal
-            ├── ReportSuccess.jsx      Tracking code and copy action
-            └── admin/
-                ├── ReportQueue.jsx    Filters and save handling
-                ├── AdminReportRow.jsx Queue entry and focus after updates
-                └── StatusUpdatePanel.jsx  New status, note and after photo
+            ├── ReportCard.tsx          One report in a list
+            ├── ReportCard.module.css   Styles for that card
+            └── admin/                  Photo review and report queue
 ```
 
 ## Course project

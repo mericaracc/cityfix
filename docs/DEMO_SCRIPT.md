@@ -11,7 +11,7 @@ Follow one broken ramp from the first photo to the repair. Presenter A plays Amr
 - [ ] After rehearsal, stop the server (Ctrl+C), run `npm run demo:reset` in the project root, then start it again with `npm run dev`. It restores the 16 seed reports, the demo accounts and Amra's two unread notifications, and deletes uploaded photos. Then sign out in every open browser tab.
 - [ ] Open [City status](http://localhost:5180/status). Check for 16 total reports and 5 fixed. Leave this page visible. Keep the [demo accounts](../README.md#demo-accounts) and a pen handy. Use **Sign out** before each change of account.
 
-All numbers below come from the course demo. They describe the sample data only. If you add context about Sarajevo itself, use [add a sourced figure].
+All numbers below come from the course demo. They describe the sample data only. If you add context about Sarajevo itself, use a figure from [the source notes](SOURCES.md).
 
 ## 0:00–0:35 · A opens City status
 
@@ -29,11 +29,11 @@ All numbers below come from the course demo. They describe the sample data only.
 
 **Do** — Click **Report a problem**. Use **Sign in** inside the page so the app returns to the form. Enter `amra@example.com` and `Resident2026!`, then click **Sign in**.
 
-1. Choose **Centar** under **Neighborhood**. Leave the pin there. Select **Accessibility**.
-2. Pause at **Already reported nearby?** Point to the tactile tiles card and **Me too**. Leave it unpressed.
+1. Choose **Centar** under **Neighborhood**. Leave the pin there and click **Next**. Select **Accessibility**.
+2. Pause at **Already reported nearby?** Point to the tactile tiles card and **Me too**. Leave it unpressed and click **Next**.
 3. In **Title**, type `Broken ramp at the west crossing`.
-4. In **Description**, type `The ramp edge has broken away. A wheelchair cannot roll down to the crossing.`
-5. Under **Photo (optional)**, choose `before.jpg`. Show the preview, then click **Submit report** once.
+4. In **Description**, type `The ramp edge has broken away. A wheelchair cannot roll down to the crossing.` Click **Next**.
+5. Under **Photo (optional)**, choose `before.jpg`. Show the preview and check the summary. Click **Submit report** once.
 
 **Say** — “Amra can place a pin by choosing a neighborhood. CityFix checks for unfinished reports in the same category within 150 metres. If this were the same damage, she could press Me too. That report is about tactile tiles. The broken ramp needs a separate repair, so we’ll describe what blocks the crossing and add a photo.”
 
@@ -51,7 +51,7 @@ All numbers below come from the course demo. They describe the sample data only.
 
 ## 3:30–4:50 · B moves the repair through the staff queue
 
-**Do** — Click **Sign in** → **Staff portal**. On **Admin sign in**, use `admin@cityfix.ba` and `Admin2026!`. Point to **Reports by status** on the **Admin dashboard**.
+**Do** — Click **Sign in** → **Staff portal**. On **Admin sign in**, use `admin@cityfix.ba` and `Admin2026!`. Point to **Reports by status** on the **Admin dashboard**. In **Photos to review**, match the ramp photo to the tracking code. Click **Approve** so the public can see it.
 
 1. In **Report queue**, set **Category** to **Accessibility**, then click **Open**. Match the new title and code. Look for **+1 me too**. More popular reports may be above it.
 2. Click **Update** on that row. Confirm **In progress** and the suggested public note **Crew assigned**. Click **Save**. Wait for the message with the code and “moved to In progress”.
@@ -62,7 +62,7 @@ All numbers below come from the course demo. They describe the sample data only.
 
 ## 4:50–5:30 · A checks the result as Amra
 
-**Do** — Sign in from the navigation bar as Amra again. Under **My reports**, click **Broken ramp at the west crossing**. Show the code, **Fixed**, **Before** and **After**. Read the three entries in **Status history** from top to bottom.
+**Do** — Sign in from the navigation bar as Amra again. Under **My reports**, click **Broken ramp at the west crossing**. Show the code and **Fixed**. Drag the slider between **Before** and **After**. Read the three entries in **All updates** from top to bottom.
 
 **Say** — “Amra can see both pictures and the whole sequence. Report received. Crew assigned. Repaired — thank you for reporting. Each entry has a time. The public history shows what staff did without publishing their account details.”
 
@@ -85,9 +85,10 @@ All numbers below come from the course demo. They describe the sample data only.
 
 **Do** — Stay signed in as Amra. Put the mouse aside. Use **Ctrl+L** or **Command+L**, enter `http://localhost:5180/report` and press **Enter**. Press **Tab** to reveal **Skip to content**, then **Enter**. Increase browser zoom to **200%** with **Ctrl/Command** and **+**.
 
-1. Tab past the map controls to **Neighborhood**. Use the arrow keys to choose **Grbavica** and confirm it. Point out the pin coordinates.
-2. Tab to **Roads** and press **Space**. Tab to **Title** and type `Loose drain cover`. In **Description**, type `The cover rocks when a bike rolls over it.`
-3. Tab past the optional photo to **Submit report**, press **Enter** and show the new code. Restore zoom with **Ctrl/Command+0**.
+1. Tab past the map controls to **Neighborhood**. Use the arrow keys to choose **Grbavica** and confirm it. Point out the pin coordinates. Tab to **Next** and press **Enter**.
+2. Tab to **Roads** and press **Space**. Tab to **Next** and press **Enter**.
+3. Tab to **Title** and type `Loose drain cover`. In **Description**, type `The cover rocks when a bike rolls over it.` Tab to **Next** and press **Enter**.
+4. Tab past the optional photo to **Submit report**, press **Enter** and show the new code. Restore zoom with **Ctrl/Command+0**.
 
 **Say** — “I can skip navigation, read the form at double size and place a pin without dragging it. The focus outline shows where I am. Here’s a second tracking code, all by keyboard. A tool for reporting barriers should be usable by the people who encounter them.”
 
@@ -98,5 +99,5 @@ This last submission adds one more open report. Make the City status comparison 
 - **Wi-Fi or map tiles fail** — Keep the local server running. Use **Recent reports** and the category filters. On the form, choose **Centar** from **Neighborhood**. Nearby suggestions use the local API. Tracking, photos, the queue and City status still work. Say “The street background is unavailable, so we’ll use the same reports in the list.”
 - **Clipboard fails** — Type the code from your written copy. If you missed it, sign in as Amra and open the title under **My reports**.
 - **No nearby suggestion** — Reselect **Centar** and **Accessibility**. Avoid moving the pin or using GPS. The seeded suggestion is `CF-V5TX7A`. Continue with the ramp if the check fails.
-- **Submission response is lost** — Check **My reports** before retrying. A retry can create another report.
+- **Submission response is lost** — Retry from the same review screen. The form reuses its request ID and returns the original code if the server already saved the report. If you left the form, check **My reports** before starting a new one.
 - **Local server fails** — Switch to the saved recording at the matching timestamp. Continue the narration. Avoid reseeding mid-demo because it removes the new report.
