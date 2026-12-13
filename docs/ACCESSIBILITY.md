@@ -30,6 +30,20 @@ checked by axe in the browser): body text 16.6:1, muted text 7.1:1, accents 5.0�
 error text 6.0:1, borders ≥ 3.3:1, focus rings ≥ 3.2:1. The map stays dark in both themes on
 purpose: its neon pins are designed for a dark map, and every report is also in the text list.
 
+## Final measurement after the course-stack migration (phases 16–18)
+
+Measured on 13 December 2026 after the move to TypeScript, Prisma/PostgreSQL and CSS Modules
+(the styles were rewritten by hand, so everything was measured again). Tools: axe-core 4.14,
+Lighthouse 13.8, headless Chrome, scripted with Puppeteer.
+
+| Check | Scope | Result |
+|---|---|---|
+| axe-core, WCAG 2.0/2.1/2.2 A + AA and best practices | 16 screens (home, search with no results, heatmap, display panel, City status, track form and result, sign in, register, admin sign in, report form after an empty Next, My reports, notification panel, track page signed in, admin queue, admin update panel) × 5 variants (English dark, Bosnian dark, English light, light + high contrast + 125 % text, dark + high contrast + 112.5 % text) × 2 widths (1400 and 390 px) = 160 runs | **0 violations** |
+| Lighthouse accessibility | Home (mobile and desktop), Track form, Track result, City status, Sign in, Register, Admin sign in | **100 / 100** on all |
+| Visible keyboard focus | 6 pages × dark and light theme, Tab through every element | **322 / 322** visible |
+| Reflow at 320 px | 5 public pages at 100 % and 125 % text | No horizontal page scroll after one fix (below) |
+| Looks unchanged | Screenshots of 7 pages × 2 widths × 3 themes and 24 open-panel, focus and form-error states, compared pixel by pixel with the phase 17 build | Identical apart from anti-aliasing noise |
+
 ## Problems found and fixed during the audit
 
 1. **Language buttons** said "EN" / "BS" on screen but were named "English" / "Bosanski"
@@ -45,6 +59,12 @@ purpose: its neon pins are designed for a dark map, and every report is also in 
    switch now sits in a bar above the map, and pins cluster up to zoom 15 so two pins
    never overlap at the opening view. Lighthouse is back to 100 on mobile and desktop.
 
+4. **Hidden chart table widened City status** (found in the final measurement; it was
+   already there before the migration). The bar chart has a table for screen readers that is
+   hidden visually. Browsers ignore `width: 1px` on a table, so at 320 px with 125 % text the
+   page scrolled sideways (WCAG 1.4.10 Reflow). The hidden box is now a `div` around the table
+   (`client/src/pages/StatusPage.tsx`).
+
 ## What automated tools cannot prove
 
 Automated rules find roughly a third of real accessibility problems. Still to do by
@@ -55,7 +75,7 @@ also in the text list and reachable with **Skip map to recent reports**.
 ## How to repeat the measurement
 
 ```bash
-npm run dev                      # client on http://localhost:5180
+npm run dev                      # client on http://localhost:5180 (PostgreSQL must be running)
 npx lighthouse http://localhost:5180/ --only-categories=accessibility --view
 ```
 For axe-core, install the free "axe DevTools" browser extension, open a page and run
