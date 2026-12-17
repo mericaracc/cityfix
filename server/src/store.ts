@@ -1,42 +1,66 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { isNewAccount } from './auth.ts';
-import { prisma } from './db.ts';
-import { Prisma, type Report, type User } from './generated/prisma/client.ts';
+import { db } from './database.ts';
 import { notifyPhotoRemoval, notifyStatusChange } from './notifications.ts';
-import type { Actor, Change, NewReport, PublicUser } from './types.ts';
+import type {
+  Actor, Change, NewReport, PublicUser, Report, ReportDetails, StatusChange, User,
+} from './types.ts';
 
-let writes: Promise<unknown> = Promise.resolve();
+// better-sqlite3 is synchronous: each query finishes before the next line of JavaScript runs.
+// So no other request can slip in between a check (SELECT) and the write after it.
 
-function enqueue<T>(task: () => Promise<T>) {
-  const result = writes.then(task);
-  // The caller still sees the error, but later writes can proceed.
-  writes = result.catch(() => {});
-  return result;
+export function countRows(sql: string, ...values: unknown[]) {
+  const row = db.prepare(sql).get(...values) as { count: number };
+  return row.count;
 }
 
-// Count everyone's votes, but fetch only the viewer's own rows.
-export function reportDetails(userId?: string) {
-  const votes = {
-    where: { userId: { in: userId ? [userId] : [] } },
-    select: { userId: true },
-  };
+export function findReport(code: string) {
+  return db.prepare('SELECT * FROM reports WHERE code = ?').get(code) as Report | undefined;
+}
+
+// Adds the history and the vote counts from the other tables to one report row.
+export function reportDetails(report: Report, userId?: string): ReportDetails {
+  const history = db.prepare('SELECT * FROM statusChanges WHERE reportId = ? ORDER BY at, id')
+    .all(report.id) as StatusChange[];
   return {
-    history: { orderBy: [{ at: 'asc' }, { id: 'asc' }] },
-    _count: { select: { supports: true, stillBrokenVotes: true } },
-    supports: votes,
-    stillBrokenVotes: votes,
-  } satisfies Prisma.ReportInclude;
+    ...report,
+    history,
+    supporters: countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ?', report.id),
+    stillBroken: countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ?', report.id),
+    supportedByMe: userId !== undefined &&
+      countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ? AND userId = ?', report.id, userId) > 0,
+    stillBrokenByMe: userId !== undefined &&
+      countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ? AND userId = ?', report.id, userId) > 0,
+  };
 }
 
-export async function addUser(user: User) {
-  try {
-    await prisma.user.create({ data: user });
-    return true;
-  } catch (error) {
-    // The email constraint also protects simultaneous registrations.
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return false;
-    throw error;
-  }
+export function insertUser(user: User) {
+  db.prepare(`INSERT INTO users (id, name, email, role, passwordHash, salt, createdAt)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .run(user.id, user.name, user.email, user.role, user.passwordHash, user.salt, user.createdAt);
+}
+
+export function insertReport(report: Report) {
+  db.prepare(`INSERT INTO reports (id, code, title, description, titleBs, descriptionBs, category, status,
+    neighborhood, lat, lng, photo, photoStatus, afterPhoto, createdAt, fixedAt, requestId, authorId)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(report.id, report.code, report.title, report.description, report.titleBs, report.descriptionBs,
+      report.category, report.status, report.neighborhood, report.lat, report.lng, report.photo,
+      report.photoStatus, report.afterPhoto, report.createdAt, report.fixedAt, report.requestId, report.authorId);
+}
+
+export function insertStatusChange(change: Omit<StatusChange, 'id'>) {
+  db.prepare(`INSERT INTO statusChanges (reportId, status, at, note, noteBs, byId, byName, byRole)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(change.reportId, change.status, change.at, change.note, change.noteBs,
+      change.byId, change.byName, change.byRole);
+}
+
+export function addUser(user: User) {
+  // Each email may belong to only one account.
+  if (db.prepare('SELECT id FROM users WHERE email = ?').get(user.email)) return false;
+  insertUser(user);
+  return true;
 }
 
 function trackingCode() {
@@ -47,130 +71,109 @@ function trackingCode() {
 }
 
 export function addReport(fields: NewReport) {
-  return enqueue(() => prisma.$transaction(async tx => {
-    const { authorId, requestId } = fields;
-    const include = reportDetails(authorId);
-    // A retry can recover its tracking code even when the quota is full.
-    if (requestId !== undefined) {
-      const existing = await tx.report.findUnique({
-        where: { authorId_requestId: { authorId, requestId } }, include,
-      });
-      if (existing) return { report: existing, duplicate: true };
-    }
+  const { authorId, requestId } = fields;
+  // A retry can recover its tracking code even when the quota is full.
+  if (requestId !== undefined) {
+    const existing = db.prepare('SELECT * FROM reports WHERE authorId = ? AND requestId = ?')
+      .get(authorId, requestId) as Report | undefined;
+    if (existing) return { report: reportDetails(existing, authorId), duplicate: true };
+  }
 
-    // Only one request can take the last slot in a rolling hour.
-    const createdAt = new Date();
-    const cutoff = new Date(createdAt.getTime() - 60 * 60 * 1000);
-    const recent = await tx.report.count({ where: { authorId, createdAt: { gt: cutoff } } });
-    if (recent >= 10) return { limited: true };
+  // At most 10 reports in a rolling hour. ISO dates sort correctly as text.
+  const createdAt = new Date().toISOString();
+  const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const recent = countRows('SELECT COUNT(*) AS count FROM reports WHERE authorId = ? AND createdAt > ?',
+    authorId, cutoff);
+  if (recent >= 10) return { limited: true };
 
-    let code = trackingCode();
-    while (await tx.report.findUnique({ where: { code }, select: { id: true } })) {
-      code = trackingCode();
-    }
-    const report = await tx.report.create({
-      data: {
-        ...fields, id: randomUUID(), code, createdAt, status: 'open',
-        photoStatus: fields.photo ? 'pending' : null,
-        history: { create: { status: 'open', at: createdAt, note: 'Report received' } },
-      },
-      include,
-    });
-    return { report, duplicate: false };
-  }));
-}
-
-async function applyStatusChange(tx: Prisma.TransactionClient, report: Report, actor: Actor, change: Change) {
-  const { status, note, afterPhoto } = change;
-  const at = new Date();
-  const updated = await tx.report.update({
-    where: { id: report.id },
-    data: {
-      status,
-      // Reopening resets the repair time but keeps the photo.
-      fixedAt: status === 'fixed' ? at : null,
-      afterPhoto: afterPhoto ?? report.afterPhoto,
-      stillBrokenVotes: { deleteMany: {} },
-      history: {
-        create: { status, note, at, byId: actor.id, byName: actor.name, byRole: actor.role },
-      },
-    },
-    include: reportDetails(actor.id),
+  let code = trackingCode();
+  while (findReport(code)) code = trackingCode();
+  const report: Report = {
+    id: randomUUID(), code, title: fields.title, description: fields.description,
+    titleBs: null, descriptionBs: null, category: fields.category, status: 'open',
+    neighborhood: fields.neighborhood, lat: fields.lat, lng: fields.lng,
+    photo: fields.photo, photoStatus: fields.photo ? 'pending' : null, afterPhoto: null,
+    createdAt, fixedAt: null, requestId: requestId ?? null, authorId,
+  };
+  insertReport(report);
+  insertStatusChange({
+    reportId: report.id, status: 'open', at: createdAt, note: 'Report received',
+    noteBs: null, byId: null, byName: null, byRole: null,
   });
-  await notifyStatusChange(tx, updated, actor, note, at);
-  return updated;
+  return { report: reportDetails(report, authorId), duplicate: false };
 }
 
-// Read and check the current report inside the same queued transaction as the change.
-function withReport<T>(code: string, change: (tx: Prisma.TransactionClient, report: Report) => Promise<T>) {
-  return enqueue(() => prisma.$transaction(async tx => {
-    const report = await tx.report.findUnique({ where: { code } });
-    if (!report) return null;
-    return change(tx, report);
-  }));
+function applyStatusChange(report: Report, actor: Actor, change: Change) {
+  const { status, note } = change;
+  const at = new Date().toISOString();
+  // Reopening resets the repair time but keeps the photo.
+  const fixedAt = status === 'fixed' ? at : null;
+  const afterPhoto = change.afterPhoto ?? report.afterPhoto;
+  db.prepare('UPDATE reports SET status = ?, fixedAt = ?, afterPhoto = ? WHERE id = ?')
+    .run(status, fixedAt, afterPhoto, report.id);
+  db.prepare('DELETE FROM stillBrokenVotes WHERE reportId = ?').run(report.id);
+  insertStatusChange({
+    reportId: report.id, status, at, note, noteBs: null,
+    byId: actor.id, byName: actor.name, byRole: actor.role,
+  });
+  const updated = { ...report, status, fixedAt, afterPhoto };
+  notifyStatusChange(updated, actor, note, at);
+  return reportDetails(updated, actor.id);
 }
 
 export function updateReportStatus(code: string, actor: Actor, change: Change) {
-  return withReport(code, async (tx, report) => {
-    if (report.status === change.status) return { unchanged: true };
-    const replacedPhoto = change.afterPhoto ? report.afterPhoto : null;
-    const updated = await applyStatusChange(tx, report, actor, change);
-    return { report: updated, replacedPhoto };
-  });
+  const report = findReport(code);
+  if (!report) return null;
+  if (report.status === change.status) return { unchanged: true };
+  const replacedPhoto = change.afterPhoto ? report.afterPhoto : null;
+  return { report: applyStatusChange(report, actor, change), replacedPhoto };
 }
 
 export function reviewReportPhoto(code: string, action: 'approve' | 'remove', actor: Actor) {
-  return withReport(code, async (tx, report) => {
-    if (!report.photo || report.photoStatus !== 'pending') return { notPending: true };
-    const remove = action === 'remove';
-    const updated = await tx.report.update({
-      where: { id: report.id },
-      data: remove ? { photo: null, photoStatus: null } : { photoStatus: 'approved' },
-      include: reportDetails(actor.id),
-    });
-    if (remove) await notifyPhotoRemoval(tx, report);
-    return { report: updated, removedPhoto: remove ? report.photo : null };
-  });
+  const report = findReport(code);
+  if (!report) return null;
+  if (!report.photo || report.photoStatus !== 'pending') return { notPending: true };
+  if (action === 'remove') {
+    db.prepare('UPDATE reports SET photo = ?, photoStatus = ? WHERE id = ?').run(null, null, report.id);
+    notifyPhotoRemoval(report);
+    const updated = { ...report, photo: null, photoStatus: null };
+    return { report: reportDetails(updated, actor.id), removedPhoto: report.photo };
+  }
+  db.prepare('UPDATE reports SET photoStatus = ? WHERE id = ?').run('approved', report.id);
+  const updated = { ...report, photoStatus: 'approved' };
+  return { report: reportDetails(updated, actor.id), removedPhoto: null };
 }
 
 export function markStillBroken(code: string, actor: PublicUser) {
-  return withReport(code, async (tx, report) => {
-    if (report.status !== 'fixed') return { notFixed: true };
-    const reportId = report.id;
-    const votes = await tx.stillBrokenVote.findMany({ where: { reportId } });
-    if (!votes.some(vote => vote.userId === actor.id)) {
-      // The author may always say their own problem is back.
-      const author = actor.id === report.authorId;
-      if (!author && isNewAccount(actor)) return { tooNew: true };
-      if (author || votes.length >= 1) {
-        const reopened = await applyStatusChange(tx, report, actor, {
-          status: 'open', note: 'Reopened — residents say it is still broken',
-        });
-        return { report: reopened };
-      }
-      await tx.stillBrokenVote.create({ data: { reportId, userId: actor.id } });
+  const report = findReport(code);
+  if (!report) return null;
+  if (report.status !== 'fixed') return { notFixed: true };
+  const votes = db.prepare('SELECT userId FROM stillBrokenVotes WHERE reportId = ?')
+    .all(report.id) as { userId: string }[];
+  if (!votes.some(vote => vote.userId === actor.id)) {
+    // The author may always say their own problem is back.
+    const author = actor.id === report.authorId;
+    if (!author && isNewAccount(actor)) return { tooNew: true };
+    if (author || votes.length >= 1) {
+      const note = 'Reopened — residents say it is still broken';
+      return { report: applyStatusChange(report, actor, { status: 'open', note }) };
     }
-    const updated = await tx.report.findUniqueOrThrow({
-      where: { id: reportId }, include: reportDetails(actor.id),
-    });
-    return { report: updated };
-  });
+    db.prepare('INSERT INTO stillBrokenVotes (userId, reportId) VALUES (?, ?)').run(actor.id, report.id);
+  }
+  return { report: reportDetails(report, actor.id) };
 }
 
 export function markNotificationsRead(userId: string) {
-  return enqueue(() => prisma.notification.updateMany({
-    where: { userId, read: false }, data: { read: true },
-  }));
+  db.prepare('UPDATE notifications SET read = 1 WHERE userId = ? AND read = 0').run(userId);
 }
 
 export function setSupport(code: string, userId: string, support: boolean) {
-  return withReport(code, async (tx, report) => {
-    if (support && report.authorId === userId) return { forbidden: true };
-    const vote = { userId, reportId: report.id };
-    // Both operations are safe to repeat, including parallel clicks.
-    if (support) await tx.support.createMany({ data: [vote], skipDuplicates: true });
-    else await tx.support.deleteMany({ where: vote });
-    const supporters = await tx.support.count({ where: { reportId: report.id } });
-    return { supporters, supportedByMe: support };
-  });
+  const report = findReport(code);
+  if (!report) return null;
+  if (support && report.authorId === userId) return { forbidden: true };
+  // Delete first, so clicking twice still leaves at most one row.
+  db.prepare('DELETE FROM supports WHERE userId = ? AND reportId = ?').run(userId, report.id);
+  if (support) db.prepare('INSERT INTO supports (userId, reportId) VALUES (?, ?)').run(userId, report.id);
+  const supporters = countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ?', report.id);
+  return { supporters, supportedByMe: support };
 }

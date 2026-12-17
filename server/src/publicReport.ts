@@ -10,22 +10,22 @@ export function publicReport(report: ReportDetails, user?: Actor, language: Lang
   const photoStatus = photo ? report.photoStatus ?? 'approved' : null;
   const canSeePending = user && (user.id === authorId || user.role === 'admin');
   return {
-    id, code, category, status, neighborhood, lat, lng, createdAt: report.createdAt.toISOString(),
+    id, code, category, status, neighborhood, lat, lng, createdAt: report.createdAt,
     title: bs ? report.titleBs ?? report.title : report.title,
     description: bs ? report.descriptionBs ?? report.description : report.description,
     history: report.history.map(({ status, at, note, noteBs, byName, byRole }) => ({
-      status, at: at.toISOString(), note: bs ? noteBs ?? note : note,
+      status, at, note: bs ? noteBs ?? note : note,
       // Staff can see who changed the status. The public sees only what changed.
       ...(user?.role === 'admin' && byName && byRole ? { by: { name: byName, role: byRole } } : {}),
     })),
-    supporters: report._count.supports,
-    stillBroken: report._count.stillBrokenVotes,
+    supporters: report.supporters,
+    stillBroken: report.stillBroken,
     photo: photoStatus === 'approved' || canSeePending ? photo : null,
     afterPhoto: report.afterPhoto,
     ...(canSeePending ? { photoStatus } : {}),
     ...(user && {
-      supportedByMe: report.supports.some(row => row.userId === user.id),
-      stillBrokenByMe: report.stillBrokenVotes.some(row => row.userId === user.id),
+      supportedByMe: report.supportedByMe,
+      stillBrokenByMe: report.stillBrokenByMe,
       isMine: authorId === user.id,
     }),
   };

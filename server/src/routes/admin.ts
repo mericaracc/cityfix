@@ -1,44 +1,39 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { prisma } from '../db.ts';
-import type { ApiRequest, Sessions } from '../types.ts';
+import { db } from '../database.ts';
+import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router, type RequestHandler } from 'express';
 import { requireAdmin, requireUser } from '../auth.ts';
 import { publicReport, reportNotFound } from '../publicReport.ts';
-import { reportDetails, reviewReportPhoto, updateReportStatus } from '../store.ts';
+import { countRows, reportDetails, reviewReportPhoto, updateReportStatus } from '../store.ts';
 import { withPhoto } from '../uploads.ts';
-import { isCategory, isStatus, normalizeCode, trimmed } from '../validation.ts';
+import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation.ts';
 
 export function adminRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
   const adminOnly: RequestHandler[] = [sessions.loadUser, requireUser, requireAdmin];
 
-  router.get('/summary', ...adminOnly, async (_req, res, next) => {
-    try {
-      const [reports, residents, admins] = await prisma.$transaction([
-        prisma.report.findMany({ select: { status: true, category: true, photoStatus: true } }),
-        prisma.user.count({ where: { role: 'resident' } }),
-        prisma.user.count({ where: { role: 'admin' } }),
-      ]);
-      const byStatus = { open: 0, in_progress: 0, fixed: 0 };
-      const byCategory = { roads: 0, garbage: 0, streetlights: 0, accessibility: 0 };
-      let photosToReview = 0;
-      for (const report of reports) {
-        byStatus[report.status] += 1;
-        byCategory[report.category] += 1;
-        if (report.photoStatus === 'pending') photosToReview += 1;
-      }
-      res.json({
-        counts: { byStatus, byCategory },
-        photosToReview,
-        users: { residents, admins },
-      });
-    } catch (error) {
-      next(error);
+  router.get('/summary', ...adminOnly, (_req, res) => {
+    const reports = db.prepare('SELECT status, category, photoStatus FROM reports').all() as
+      Pick<Report, 'status' | 'category' | 'photoStatus'>[];
+    const residents = countRows('SELECT COUNT(*) AS count FROM users WHERE role = ?', 'resident');
+    const admins = countRows('SELECT COUNT(*) AS count FROM users WHERE role = ?', 'admin');
+    const byStatus = { open: 0, in_progress: 0, fixed: 0 };
+    const byCategory = { roads: 0, garbage: 0, streetlights: 0, accessibility: 0 };
+    let photosToReview = 0;
+    for (const report of reports) {
+      byStatus[report.status] += 1;
+      byCategory[report.category] += 1;
+      if (report.photoStatus === 'pending') photosToReview += 1;
     }
+    res.json({
+      counts: { byStatus, byCategory },
+      photosToReview,
+      users: { residents, admins },
+    });
   });
 
-  router.get('/reports', ...adminOnly, async (req: ApiRequest, res, next) => {
+  router.get('/reports', ...adminOnly, (req: ApiRequest, res) => {
     const { status, category } = req.query;
     if (status !== undefined && !isStatus(status)) {
       return res.status(400).json({ error: 'Invalid status' });
@@ -47,18 +42,15 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
       return res.status(400).json({ error: 'Invalid category' });
     }
 
-    try {
-      const queue = await prisma.report.findMany({
-        where: { status, category },
-        include: reportDetails(req.user!.id),
-        // The enum follows queue order. Break support ties by longest waiting.
-        orderBy: [{ status: 'asc' }, { supports: { _count: 'desc' } }, { createdAt: 'asc' }],
-      });
-      const reports = queue.map(report => publicReport(report, req.user, req.language));
-      res.json({ reports });
-    } catch (error) {
-      next(error);
-    }
+    const rows = db.prepare('SELECT * FROM reports').all() as Report[];
+    const queue = rows
+      .filter(report => (status === undefined || report.status === status) &&
+        (category === undefined || report.category === category))
+      .map(report => reportDetails(report, req.user!.id));
+    // Open first, then in progress, then fixed. More support first, then the longest waiting.
+    queue.sort((a, b) => statuses.indexOf(a.status) - statuses.indexOf(b.status) ||
+      b.supporters - a.supporters || a.createdAt.localeCompare(b.createdAt));
+    res.json({ reports: queue.map(report => publicReport(report, req.user, req.language)) });
   });
 
   async function changeStatus(req: ApiRequest, afterPhoto: string | null) {
@@ -75,7 +67,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     }
 
     const code = normalizeCode(req.params.code);
-    const result = await updateReportStatus(code, req.user!, { status, note, afterPhoto });
+    const result = updateReportStatus(code, req.user!, { status, note, afterPhoto });
     if (!result) return { status: 404, ...reportNotFound };
     if ('unchanged' in result) return { status: 400, error: 'Report already has this status' };
     const { report, replacedPhoto } = result;
@@ -93,7 +85,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     }
     try {
       const code = normalizeCode(req.params.code);
-      const result = await reviewReportPhoto(code, action, req.user!);
+      const result = reviewReportPhoto(code, action, req.user!);
       if (!result) return res.status(404).json(reportNotFound);
       if ('notPending' in result) {
         return res.status(400).json({ error: 'This report has no photo waiting for review' });

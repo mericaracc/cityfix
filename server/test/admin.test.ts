@@ -34,7 +34,7 @@ test('only admins can list the queue or change a status', async () => {
   const forbidden = { error: 'Administrator access required' };
   await get('/admin/reports', session).expect(403, forbidden);
   await patchReport(session, code, change).expect(403, forbidden);
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('admin queue groups public reports by status, then most support, then oldest', async () => {
@@ -93,7 +93,7 @@ test('fixing and reopening update tracking history, repair dates and average rep
   assert.equal(fixed.body.report.code, code);
   assert.equal(fixed.body.report.status, 'fixed');
   assert.deepEqual(fixed.body.report.history, history);
-  assert.equal((await snapshot()).reports[0].fixedAt, at);
+  assert.equal(snapshot().reports[0].fixedAt, at);
   const tracking = await get('/reports/' + code).expect(200);
   assert.equal(tracking.body.report.status, 'fixed');
   assert.deepEqual(tracking.body.report.history, history.map(({ status, at, note }) => ({ status, at, note })));
@@ -106,7 +106,7 @@ test('fixing and reopening update tracking history, repair dates and average rep
   assert.deepEqual(reopened.body.report.history, history);
   // The database keeps the staff id too, so a name change cannot hide who did it.
   const stored = history.map(entry => entry.by ? { ...entry, by: { id: admin.id, ...by } } : entry);
-  assert.deepEqual((await snapshot()).reports[0], { ...original, history: stored });
+  assert.deepEqual(snapshot().reports[0], { ...original, history: stored });
   assert.equal((await get('/reports').expect(200)).body.stats.avgDaysToFix, 6);
 });
 
@@ -116,7 +116,7 @@ test('same status and unknown tracking code leave reports unchanged', async () =
   const change = { status, note: 'Reopened for another look' };
   await patchReport(session, code, change).expect(400, { error: 'Report already has this status' });
   await patchReport(session, 'CF-000000', change).expect(404, { error: 'No report with this tracking code' });
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('status changes reject invalid statuses and missing, blank or out-of-range notes', async () => {
@@ -130,7 +130,7 @@ test('status changes reject invalid statuses and missing, blank or out-of-range 
       error: 'Add a short note for the citizen (3–200 characters)',
     });
   }
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('status notes accept 3 and 200 characters after trimming', async () => {
@@ -151,7 +151,7 @@ test('simultaneous requests for the same status append only one history entry', 
     patchReport(session, code, change),
   ]);
   assert.deepEqual(results.map(res => res.status).sort(), [200, 400]);
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   assert.equal(reports[0].status, 'in_progress');
   assert.equal(reports[0].history.length, history.length + 1);
 });

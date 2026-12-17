@@ -8,4 +8,5 @@ server/uploads/*
 .DS_Store
 .vite/
 server/data/db.json.tmp
-server/src/generated/
+server/data/*.db
+server/data/*.db-journal

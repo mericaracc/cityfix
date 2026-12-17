@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { prisma } from '../src/db.ts';
+import { db } from '../src/database.ts';
 import { notifyPhotoRemoval, publicNotification } from '../src/notifications.ts';
+import type { Notification, Report } from '../src/types.ts';
 import {
   admin, cookie, resetDatabase, snapshot, englishHistory, get, login, markRead, otherResident, patchReport, postAuth,
   registration, resident, seeded, stillBroken, supportReport,
@@ -39,9 +40,9 @@ test('Bosnian notifications translate seed updates and keep new admin notes as w
 });
 
 test('photo removal copies only the translated seed title', async () => {
-  const sample = await prisma.report.findFirstOrThrow({ where: { authorId: resident.id } });
-  await prisma.$transaction(tx => notifyPhotoRemoval(tx, sample));
-  const notice = await prisma.notification.findFirstOrThrow({ orderBy: { at: 'desc' } });
+  const sample = db.prepare('SELECT * FROM reports WHERE authorId = ?').get(resident.id) as Report;
+  notifyPhotoRemoval(sample);
+  const notice = db.prepare('SELECT * FROM notifications ORDER BY at DESC').get() as Notification;
   assert.ok(sample.titleBs);
   assert.equal(notice.titleBs, sample.titleBs);
   assert.equal(notice.noteBs, null);
@@ -67,7 +68,7 @@ test('an admin update notifies only the author and real supporters, once each', 
   const { body: { report } } = await patchReport(staff, code, change).expect(200);
   await patchReport(staff, code, change).expect(400);
 
-  const { notifications } = await snapshot();
+  const { notifications } = snapshot();
   const added = notifications.filter(item => item.code === code);
   assert.deepEqual(added.map(item => item.userId).sort(), [resident.id, otherResident.id].sort());
   assert.notEqual(added[0].id, added[1].id);
@@ -98,7 +99,7 @@ test('each inbox keeps 50, shows the newest 20 and counts and marks all unread',
   await resetDatabase({ ...seeded, notifications: [...notifications, other] });
   const { code } = notifications[0];
   await patchReport(staff, code, { status: 'fixed', note: 'Repaired' }).expect(200);
-  const data = await snapshot();
+  const data = snapshot();
   assert.equal(data.notifications.length, 51);
   assert.ok(!data.notifications.some(item => item.id === 'old-0'));
   await resetDatabase({ ...data, notifications: data.notifications.toReversed() });
@@ -112,7 +113,7 @@ test('each inbox keeps 50, shows the newest 20 and counts and marks all unread',
   const read = await get('/notifications', session).expect(200);
   assert.equal(read.body.unread, 0);
   assert.ok(read.body.notifications.every((item: { read: boolean }) => item.read));
-  assert.deepEqual((await snapshot()).notifications.filter(item => !item.read), [other]);
+  assert.deepEqual(snapshot().notifications.filter(item => !item.read), [other]);
 });
 
 test('only residents can mark a known, fixed report as still broken', async () => {
@@ -128,7 +129,7 @@ test('only residents can mark a known, fixed report as still broken', async () =
       error: 'Only fixed reports can be marked as still broken',
     });
   }
-  assert.deepEqual(await snapshot(), seeded);
+  assert.deepEqual(snapshot(), seeded);
 });
 
 test('the author reopens immediately and only supporters and admins are notified', async () => {
@@ -149,7 +150,7 @@ test('the author reopens immediately and only supporters and admins are notified
   assert.deepEqual(report.history, [...englishHistory(fixed), {
     status: 'open', at: entry.at, note: 'Reopened — residents say it is still broken',
   }]);
-  const data = await snapshot();
+  const data = snapshot();
   const stored = data.reports.find(item => item.code === code)!;
   assert.equal('fixedAt' in stored, false);
   assert.deepEqual(stored.stillBrokenIds, []);
@@ -169,7 +170,7 @@ test('the author reopens immediately and only supporters and admins are notified
 test('two distinct non-authors reopen a report, even with simultaneous repeat votes', async () => {
   const first = cookie(await login(otherResident));
   const second = cookie(await postAuth('register', registration).expect(201));
-  await settleNewAccounts();
+  settleNewAccounts();
   const fixed = seeded.reports.find(report => report.status === 'fixed' && report.authorId === resident.id)!;
   const { code } = fixed;
   await supportReport(second, code).expect(200);
@@ -180,7 +181,7 @@ test('two distinct non-authors reopen a report, even with simultaneous repeat vo
     assert.equal(report.status, 'fixed');
     assert.deepEqual(report.history, englishHistory(fixed));
   }
-  assert.deepEqual((await snapshot()).notifications, seeded.notifications);
+  assert.deepEqual(snapshot().notifications, seeded.notifications);
   const tracking = await get('/reports/' + code).expect(200);
   assert.equal(tracking.body.report.stillBroken, 1);
   assert.equal('stillBrokenByMe' in tracking.body.report, false);
@@ -190,7 +191,7 @@ test('two distinct non-authors reopen a report, even with simultaneous repeat vo
   assert.equal(report.status, 'open');
   assert.equal(report.history.length, fixed.history.length + 1);
   assert.equal(report.stillBroken, 0);
-  const { notifications, reports } = await snapshot();
+  const { notifications, reports } = snapshot();
   const reopened = reports.find(item => item.code === code)!;
   assert.deepEqual(reopened.stillBrokenIds, []);
   assert.equal('fixedAt' in reopened, false);
@@ -212,18 +213,18 @@ test('older databases start empty and an admin status change clears pending vote
   assert.equal(tracking.body.report.stillBroken, 0);
   assert.equal(tracking.body.report.stillBrokenByMe, false);
   await stillBroken(session, old.code).expect(200);
-  assert.deepEqual((await snapshot()).reports[0].stillBrokenIds, [otherResident.id]);
+  assert.deepEqual(snapshot().reports[0].stillBrokenIds, [otherResident.id]);
   const change = { status: 'in_progress', note: 'Crew assigned' };
   const updated = await patchReport(staff, old.code, change).expect(200);
   assert.equal(updated.body.report.stillBroken, 0);
-  const data = await snapshot();
+  const data = snapshot();
   assert.deepEqual(data.reports[0].stillBrokenIds, []);
   assert.deepEqual(data.notifications.map(item => item.userId), [resident.id]);
 });
 
 // Makes every account older than one day, as if the new resident signed up yesterday.
-async function settleNewAccounts() {
-  await prisma.user.updateMany({ data: { createdAt: new Date(Date.now() - 2 * 86400000) } });
+function settleNewAccounts() {
+  db.prepare('UPDATE users SET createdAt = ?').run(new Date(Date.now() - 2 * 86400000).toISOString());
 }
 
 test('accounts younger than a day cannot add support or reopen other residents\' reports', async () => {
@@ -233,8 +234,8 @@ test('accounts younger than a day cannot add support or reopen other residents\'
   const tooNew = { error: 'New accounts can do this 24 hours after signing up' };
   await supportReport(fresh, open.code).expect(403, tooNew);
   await stillBroken(fresh, fixed.code).expect(403, tooNew);
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
-  await settleNewAccounts();
+  assert.deepEqual(snapshot().reports, seeded.reports);
+  settleNewAccounts();
   await supportReport(fresh, open.code).expect(200);
   await stillBroken(fresh, fixed.code).expect(200);
 });

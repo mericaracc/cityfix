@@ -1,9 +1,8 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { CookieOptions, NextFunction, Response } from 'express';
-import type { User } from './generated/prisma/client.ts';
-import type { ApiRequest, PublicUser } from './types.ts';
-import { prisma } from './db.ts';
+import { db } from './database.ts';
+import type { ApiRequest, PublicUser, User } from './types.ts';
 
 const deriveKey = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
 const cookieName = 'cf_session';
@@ -15,7 +14,7 @@ export async function hashPassword(password: string) {
   return { passwordHash: key.toString('hex'), salt };
 }
 
-export async function verifyPassword(password: string, user: User | null) {
+export async function verifyPassword(password: string, user: User | undefined) {
   // Do the same expensive work for unknown addresses to discourage enumeration.
   const key = await deriveKey(password, user?.salt ?? '0'.repeat(32), 64);
   // Demo supporters have no password and no valid scrypt key.
@@ -26,7 +25,7 @@ export async function verifyPassword(password: string, user: User | null) {
 type UserProfile = Pick<User, 'id' | 'name' | 'email' | 'role' | 'createdAt'>;
 
 export function publicUser({ id, name, email, role, createdAt }: UserProfile) {
-  return { id, name, email, role, createdAt: createdAt.toISOString() };
+  return { id, name, email, role, createdAt };
 }
 
 // Fake accounts made in a hurry cannot push support counts or reopen other people's reports.
@@ -58,23 +57,17 @@ export function createSessions() {
     res.clearCookie(cookieName, options);
   }
 
-  async function loadUser(req: ApiRequest, _res: Response, next: NextFunction) {
+  function loadUser(req: ApiRequest, _res: Response, next: NextFunction) {
     const id = req.cookies[cookieName];
     const session = sessions.get(id);
     if (!session || session.expiresAt <= Date.now()) {
       sessions.delete(id);
       return next();
     }
-    try {
-      const user = await prisma.user.findUnique({
-        where: { id: session.userId },
-        select: { id: true, name: true, email: true, role: true, createdAt: true },
-      });
-      if (user) req.user = publicUser(user);
-      next();
-    } catch (error) {
-      next(error);
-    }
+    const user = db.prepare('SELECT id, name, email, role, createdAt FROM users WHERE id = ?')
+      .get(session.userId) as UserProfile | undefined;
+    if (user) req.user = publicUser(user);
+    next();
   }
 
   return { signIn, signOut, loadUser };

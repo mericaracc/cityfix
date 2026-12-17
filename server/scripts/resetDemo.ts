@@ -1,11 +1,10 @@
 // Puts the app back to the start of the demo with only the seed photos.
-// The running server has its own write queue, so a reset during a write could be lost
-// or delete a photo that is being saved. That is why the server must be stopped first.
+// A reset while the server runs could delete a photo that is being saved,
+// so the server must be stopped first.
 import 'dotenv/config';
 import { readdir, rm } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { basename, join } from 'node:path';
-import { prisma } from '../src/db.ts';
 import { defaultUploadsDir } from '../src/uploads.ts';
 import { seedDatabase } from './seed.ts';
 
@@ -26,16 +25,11 @@ if (await serverIsRunning(Number(process.env.PORT) || 4000)) {
   process.exit(1);
 }
 
-// If PostgreSQL is unavailable, the old reports still need their uploads.
 const keep = new Set(['.gitkeep']);
-try {
-  const reports = await seedDatabase();
-  for (const report of reports) {
-    if (report.photo) keep.add(basename(report.photo));
-    if (report.afterPhoto) keep.add(basename(report.afterPhoto));
-  }
-} finally {
-  await prisma.$disconnect();
+const reports = await seedDatabase();
+for (const report of reports) {
+  if (report.photo) keep.add(basename(report.photo));
+  if (report.afterPhoto) keep.add(basename(report.afterPhoto));
 }
 
 let removed = 0;
