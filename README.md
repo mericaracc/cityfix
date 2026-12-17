@@ -28,48 +28,21 @@ Screenshots of the running app with the demo data (`npm run seed`).
 
 ## Run locally
 
-Use Node.js 22 (22.12 or later in the 22 series), npm and PostgreSQL 17. Run the shell commands from the project root.
+Use Node.js 22 (22.12 or later in the 22 series) and npm. Run the shell commands from the project root.
 
-### 1. Start PostgreSQL
+The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `server/data/cityfix.db` and its tables on first start. Tests use a separate file, `server/data/cityfix-test.db`.
 
-On a Mac with Homebrew under `/opt/homebrew`, install PostgreSQL 17 once. Add its tools to your shell path and start the database if it is stopped.
+### 1. Install
 
-```sh
-brew install postgresql@17
-export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
-pg_ctl -D /opt/homebrew/var/postgresql@17 start
-```
-
-You can also use an existing local PostgreSQL server. Start it as usual. Use a PostgreSQL account that can create databases.
-
-### 2. Create two databases and set the URLs
-
-```sh
-createdb cityfix
-createdb cityfix_test
-cp -n server/.env.example server/.env
-```
-
-The copy keeps an existing `server/.env`. Open it and set both URLs. Replace `USER` with your PostgreSQL username. Adjust the host, port and password if your server needs them.
-
-```dotenv
-DATABASE_URL=postgresql://USER@localhost:5432/cityfix
-TEST_DATABASE_URL=postgresql://USER@localhost:5432/cityfix_test
-```
-
-**Keep the databases separate.** Tests erase and refill tables in `cityfix_test`. The app uses `cityfix`. Keep `PORT=4000` and `NODE_ENV=development` for the local demo.
-
-### 3. Install, migrate and seed
-
-`npm run install:all` runs `npm install` in the root, server and client packages. The server’s `postinstall` script runs `prisma generate` to create Prisma Client. Then apply the migrations to each database.
+`npm run install:all` runs `npm install` in the root, server and client packages.
 
 ```sh
 npm run install:all
-(cd server && npx prisma migrate deploy)
-npm run db:test
 ```
 
-**Seeding replaces all CityFix rows in the app database.** It restores the sample photos and leaves other uploaded files on disk. Stop Express before reseeding.
+### 2. Seed and start
+
+**Seeding replaces all CityFix rows in `cityfix.db`.** It restores the sample photos and leaves other uploaded files on disk. Stop Express before reseeding.
 
 ```sh
 npm run seed
@@ -78,7 +51,7 @@ npm run dev
 
 Open [http://localhost:5180](http://localhost:5180). Keep ports 5180 and 4000 free before starting. Vite forwards `/api` and `/uploads` to Express on port 4000. The [health endpoint](http://localhost:4000/api/health) should return `{"ok":true}`.
 
-On later runs, start PostgreSQL if needed and use `npm run dev` to keep your data.
+On later runs, use `npm run dev` to keep your data. Delete `server/data/cityfix.db` and run `npm run seed` to start over.
 
 ### Demo accounts
 
@@ -90,7 +63,7 @@ The seed creates these **demo-only** accounts and 16 sample reports. It also cre
 | Amra Kovačević | Resident · `/signin` | `amra@example.com` | `Resident2026!` |
 | Emir Delić | Resident · `/signin` | `emir@example.com` | `Resident2026!` |
 
-For any installation other than the class demo, put your own staff password in `server/.env` as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`. The seed then uses your password. `server/.env` is git-ignored.
+For any installation other than the class demo, copy `server/.env.example` to `server/.env` and set your own staff password as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`. The seed then uses your password. `server/.env` is git-ignored.
 
 Try **Track** with `CF-K3SZ62` to see a seeded report without signing in.
 
@@ -108,13 +81,12 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 
 | Command | What it does |
 | --- | --- |
-| `npm run install:all` | Install all three packages and generate Prisma Client. |
-| `npm run db:test` | Apply migrations to the test database before the first test and after schema migrations. |
+| `npm run install:all` | Install all three packages. |
 | `npm run seed` | Replace app data with the demo rows. Hash the passwords and shift the newest report to one hour ago. |
 | `npm run demo:reset` | Reseed and remove uploads except the sample photos. Stop Express first. The command refuses to run if the API port is busy. |
 | `npm run dev` | Run `tsx watch` for Express and start Vite alongside it. |
-| `npm test` | Run server test files one at a time against `cityfix_test`, then run the React tests with Vitest. |
-| `npm run typecheck` | Run `tsc --noEmit` on the server, scripts, tests and Prisma config. |
+| `npm test` | Run server test files one at a time against `cityfix-test.db`, then run the React tests with Vitest. |
+| `npm run typecheck` | Run `tsc --noEmit` on the server, scripts and tests. |
 | `npm run lint` | Run `tsc --noEmit` on the server, then `oxlint` on the client. |
 | `npm run build` | Run `tsc -b` to check the client, then `vite build` to write `client/dist/`. |
 | `npm start` | Run Express with `tsx`. It serves the built client if present. |
@@ -125,13 +97,13 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | --- | --- |
 | TypeScript 7 | Describes reports, users and API results in both packages. |
 | Node.js, Express 4 and tsx | Run the TypeScript API. Express matches routes and checks sessions and roles. Node provides scrypt for passwords. |
-| Prisma 7, PrismaPg and PostgreSQL 17 | Prisma generates typed queries from the schema. The adapter connects to PostgreSQL, which stores the rows and enforces keys. |
+| SQLite and better-sqlite3 | Store users, reports, history, votes and notifications in one file. Queries are SQL with `?` placeholders, run with `db.prepare(sql).run/get/all`. |
 | React 19 and React Router 7 (`react-router`) | Render components and open pages by URL, including direct links to reports. |
 | Vite 8 and concurrently | Vite serves and builds the client. Concurrently starts both development processes. |
 | Global CSS and CSS Modules | [client/src/index.css](client/src/index.css) sets themes and shared rules. Components use local classes such as [ReportCard.module.css](client/src/components/ReportCard.module.css). |
 | MapLibre GL JS 6 and OpenFreeMap | Draw the night map, 3D buildings, clusters and heatmap. The map credits OpenFreeMap, OpenMapTiles and OpenStreetMap. |
 | dotenv, cookie-parser and Multer | Load server settings, read cookies and accept photo uploads. |
-| Node test runner, strict assertions and Supertest | Send requests to the Express app and check responses against a real test database. |
+| Node test runner, strict assertions and Supertest | Send requests to the Express app and check responses against a separate test database file. |
 | Vitest, Testing Library and jsdom | Test React controls by role and label in a simulated browser. |
 | TypeScript compiler and oxlint | Check types and flag issues such as unused code and React Hook mistakes. |
 
@@ -187,8 +159,9 @@ See the [accessibility audit](docs/ACCESSIBILITY.md) for measured results and st
 
 ## Known limitations
 
-- Use one Express process for the demo. Its write queue keeps checks such as the hourly count and the next insert in order within that process.
+- Use one Express process for the demo. better-sqlite3 runs each query to the end before the next line, so a check such as the hourly count and the insert after it cannot be interrupted within that process.
 - Restarting Express clears sessions and login and registration counters. Saved reports and the hourly report limit survive.
+- A change that writes several rows (for example a status update with its history entry and notifications) runs as separate statements. If the server stopped halfway, part of it could be saved.
 - Tabs share the session cookie. After switching accounts elsewhere, reload an open tab to see the current user.
 - Removing EXIF also removes the camera orientation tag. Some phone photos may appear sideways or upside down.
 - The map needs WebGL and network access to OpenFreeMap. The Inter font also loads online. With the local server running, the list and neighborhood selector still work if the map is unavailable.
@@ -206,23 +179,18 @@ cityfix/
 ├── docs/                         Code tour, study guide, demo and audits
 ├── server/
 │   ├── package.json              Server commands and dependencies
-│   ├── .env.example              Local settings and database URLs
+│   ├── .env.example              Optional local settings
 │   ├── tsconfig.json             Server compiler options
-│   ├── prisma.config.ts          Schema, migrations and database URL
-│   ├── prisma/
-│   │   ├── schema.prisma         Models, relations and constraints
-│   │   └── migrations/           SQL changes in order
-│   ├── data/                     Sample data and demo photos
+│   ├── data/                     Sample data, demo photos and the .db files
 │   ├── scripts/                  seed.ts and resetDemo.ts
 │   ├── uploads/                  Cleaned photo files
 │   ├── test/                     API tests, database helpers and photo tests
 │   └── src/
 │       ├── index.ts              Start listening
 │       ├── app.ts                Set up Express and routes
-│       ├── databaseUrl.ts        Select the app or test database
-│       ├── db.ts                 Prisma Client and the PostgreSQL adapter
-│       ├── store.ts              Queries and transactions
-│       ├── types.ts              Request, report and seed types
+│       ├── database.ts           Open the SQLite file and create the tables
+│       ├── store.ts              SQL queries for reports, votes and users
+│       ├── types.ts              Table rows, request and seed types
 │       ├── auth.ts               Passwords, sessions and roles
 │       ├── validation.ts         Check incoming values
 │       ├── publicReport.ts       Choose fields for each viewer

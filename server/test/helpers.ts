@@ -51,7 +51,7 @@ before(async () => {
   delete process.env.CITYFIX_ADMIN_PASSWORD;
   // Do the expensive password hashing only once per test file.
   await seedDatabase(uploadsDir);
-  seeded = await snapshot();
+  seeded = snapshot();
 });
 
 export function resetDatabase(data: Snapshot = seeded) {

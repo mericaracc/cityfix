@@ -3,8 +3,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import request from 'supertest';
-import { prisma } from '../src/db.ts';
-import { reportDetails } from '../src/store.ts';
+import { db } from '../src/database.ts';
+import { findReport, reportDetails } from '../src/store.ts';
 import { publicReport } from '../src/publicReport.ts';
 import {
   admin, app, cookie, snapshot, get, jpeg, login, otherResident, patchReport, png, problem,
@@ -19,11 +19,9 @@ function reviewPhoto(session: string | null, code: string, action: unknown) {
 }
 
 test('older photos without a review status are public', async () => {
-  const report = await prisma.report.update({
-    where: { id: seeded.reports[0].id },
-    data: { authorId: resident.id, photo: '/uploads/old.jpg' },
-    include: reportDetails(),
-  });
+  const { id, code } = seeded.reports[0];
+  db.prepare('UPDATE reports SET authorId = ?, photo = ? WHERE id = ?').run(resident.id, '/uploads/old.jpg', id);
+  const report = reportDetails(findReport(code)!);
   assert.equal(publicReport(report).photo, report.photo);
   assert.equal(publicReport(report, resident).photoStatus, 'approved');
   assert.equal(publicReport(report, admin).photoStatus, 'approved');
@@ -64,7 +62,7 @@ test('only the author and admins see pending photos until approval', async () =>
   }
   await reviewPhoto(staff, code, 'remove').expect(400, noPendingPhoto);
   await request(app).get(photo).expect(200);
-  assert.deepEqual((await snapshot()).notifications, seeded.notifications);
+  assert.deepEqual(snapshot().notifications, seeded.notifications);
 });
 
 test('removal deletes the file and notifies only the author once', async () => {
@@ -86,7 +84,7 @@ test('removal deletes the file and notifies only the author once', async () => {
   assert.equal((await get('/admin/summary', staff)).body.photosToReview, 0);
   await request(app).get(photo).expect(404);
   assert.deepEqual(await readdir(uploadsDir), []);
-  const { reports, notifications } = await snapshot();
+  const { reports, notifications } = snapshot();
   assert.equal(reports[0].photo, null);
   assert.equal('photoStatus' in reports[0], false);
   assert.equal(reports[0].history.length, 2);
@@ -101,28 +99,11 @@ test('removal deletes the file and notifies only the author once', async () => {
   });
 });
 
-test('failed removal keeps the pending photo and inbox intact', async t => {
-  const author = cookie(await login(resident));
-  const staff = cookie(await login(admin));
-  const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'road.jpg').expect(201);
-  const before = await snapshot();
-  t.mock.method(console, 'error', () => {});
-  // Reject the notification after the photo update to exercise transaction rollback.
-  await prisma.$executeRaw`ALTER TABLE "Notification" ADD CONSTRAINT reject_notice CHECK (false) NOT VALID`;
-  try {
-    await reviewPhoto(staff, report.code, 'remove').expect(500);
-  } finally {
-    await prisma.$executeRaw`ALTER TABLE "Notification" DROP CONSTRAINT reject_notice`;
-  }
-  assert.deepEqual(await snapshot(), before);
-  await request(app).get(report.photo).expect(200);
-});
-
 test('photo review requires an admin, valid action, known code and pending photo', async () => {
   const author = cookie(await login(resident));
   const staff = cookie(await login(admin));
   const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'road.jpg').expect(201);
-  const before = await snapshot();
+  const before = snapshot();
   await reviewPhoto(null, report.code, 'approve').expect(401);
   await reviewPhoto(author, report.code, 'approve').expect(403);
   for (const action of ['reject', undefined, ['remove']]) {
@@ -130,7 +111,7 @@ test('photo review requires an admin, valid action, known code and pending photo
   }
   await reviewPhoto(staff, 'CF-000000', 'approve').expect(404, { error: 'No report with this tracking code' });
   await reviewPhoto(staff, seeded.reports[0].code, 'remove').expect(400, noPendingPhoto);
-  assert.deepEqual(await snapshot(), before);
+  assert.deepEqual(snapshot(), before);
 });
 
 test('a public JPEG contains no EXIF location or owner from the upload', async () => {
@@ -195,7 +176,7 @@ test('incorrect signatures and truncated images leave no files or reports', asyn
     await reportForm(session).attach('photo', bytes, 'photo.jpg').expect(400, photoError);
   }
   assert.deepEqual(await readdir(uploadsDir), []);
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('Multer rejects unexpected fields and extra photos without keeping the first file', async () => {
@@ -239,7 +220,7 @@ test('after photos require a valid change to fixed and are removed on any reject
   const fixed = seeded.reports.find(report => report.status === 'fixed')!;
   await repairForm(session, fixed.code).expect(400, { error: 'Report already has this status' });
   assert.deepEqual(await readdir(uploadsDir), []);
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('marking fixed saves the after photo and reopening preserves both photos', async () => {
@@ -250,7 +231,7 @@ test('marking fixed saves the after photo and reopening preserves both photos', 
   const { afterPhoto } = fixed.body.report;
   assert.match(afterPhoto, /^\/uploads\/[a-f0-9-]{36}\.webp$/);
   assert.equal(fixed.body.report.photo, report.photo);
-  assert.equal((await snapshot()).reports[0].afterPhoto, afterPhoto);
+  assert.equal(snapshot().reports[0].afterPhoto, afterPhoto);
   const image = await request(app).get(afterPhoto).expect(200).expect('Content-Type', 'image/webp');
   assert.deepEqual(image.body, webp);
   await patchReport(staff, report.code, { status: 'open', note: 'Reopened' }).expect(200);

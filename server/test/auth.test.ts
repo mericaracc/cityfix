@@ -72,7 +72,7 @@ test('racing registrations cannot duplicate an email or lose a different user', 
     postAuth('register', { ...registration, email: 'lana@example.com' }),
   ]);
   assert.deepEqual(results.map(res => res.status).sort(), [201, 201, 409]);
-  const data = await snapshot();
+  const data = snapshot();
   assert.equal(data.users.length, seeded.users.length + 2);
   assert.equal(new Set(data.users.map(user => user.email)).size, seeded.users.length + 2);
 });

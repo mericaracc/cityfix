@@ -1,9 +1,11 @@
+import 'dotenv/config';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashPassword } from '../src/auth.ts';
-import { prisma } from '../src/db.ts';
-import type { Prisma } from '../src/generated/prisma/client.ts';
+import { db } from '../src/database.ts';
+import { insertNotification } from '../src/notifications.ts';
+import { insertReport, insertStatusChange, insertUser } from '../src/store.ts';
 import type { PublicUser, Snapshot, StoredUser } from '../src/types.ts';
 import { defaultUploadsDir } from '../src/uploads.ts';
 
@@ -67,56 +69,52 @@ export async function seedDatabase(uploadsDir = defaultUploadsDir, sourceDir = s
     for (const entry of report.history) entry.at = shift(entry.at);
   }
   for (const notification of notifications) notification.at = shift(notification.at);
-  await replaceDatabase({ users, reports, notifications });
+  replaceDatabase({ users, reports, notifications });
   return reports;
 }
 
-export async function replaceDatabase(data: Snapshot) {
-  const reports: Prisma.ReportCreateManyInput[] = [];
-  const changes: Prisma.StatusChangeCreateManyInput[] = [];
-  const supports: Prisma.SupportCreateManyInput[] = [];
-  const votes: Prisma.StillBrokenVoteCreateManyInput[] = [];
+// Empties every table, then stores the seed (or a test snapshot) in them.
+export function replaceDatabase(data: Snapshot) {
+  db.exec('DELETE FROM notifications');
+  db.exec('DELETE FROM stillBrokenVotes');
+  db.exec('DELETE FROM supports');
+  db.exec('DELETE FROM statusChanges');
+  db.exec('DELETE FROM reports');
+  db.exec('DELETE FROM users');
 
+  for (const user of data.users) insertUser(user);
   for (const { translations, history, supporterIds, stillBrokenIds, ...report } of data.reports) {
     const reportId = report.id;
-    reports.push({
-      ...report, titleBs: translations?.bs.title, descriptionBs: translations?.bs.description,
+    insertReport({
+      ...report,
+      titleBs: translations?.bs.title ?? null,
+      descriptionBs: translations?.bs.description ?? null,
+      photoStatus: report.photoStatus ?? null,
+      fixedAt: report.fixedAt ?? null,
+      requestId: report.requestId ?? null,
     });
     for (const { status, at, note, translations, by } of history) {
-      changes.push({
-        reportId, status, at, note, noteBs: translations?.bs.note,
-        byId: by?.id, byName: by?.name, byRole: by?.role,
+      insertStatusChange({
+        reportId, status, at, note, noteBs: translations?.bs.note ?? null,
+        byId: by?.id ?? null, byName: by?.name ?? null, byRole: by?.role ?? null,
       });
     }
-    for (const userId of supporterIds) supports.push({ userId, reportId });
-    for (const userId of stillBrokenIds ?? []) votes.push({ userId, reportId });
+    for (const userId of supporterIds) {
+      db.prepare('INSERT INTO supports (userId, reportId) VALUES (?, ?)').run(userId, reportId);
+    }
+    for (const userId of stillBrokenIds ?? []) {
+      db.prepare('INSERT INTO stillBrokenVotes (userId, reportId) VALUES (?, ?)').run(userId, reportId);
+    }
   }
-  const notifications = data.notifications.map(({ translations, ...item }) => ({
-    ...item, titleBs: translations?.bs.title, noteBs: translations?.bs.note,
-  }));
-
-  // Delete children first and insert parents first. A failed seed rolls back together.
-  await prisma.$transaction([
-    prisma.notification.deleteMany(),
-    prisma.stillBrokenVote.deleteMany(),
-    prisma.support.deleteMany(),
-    prisma.statusChange.deleteMany(),
-    prisma.report.deleteMany(),
-    prisma.user.deleteMany(),
-    prisma.user.createMany({ data: data.users }),
-    prisma.report.createMany({ data: reports }),
-    prisma.statusChange.createMany({ data: changes }),
-    prisma.support.createMany({ data: supports }),
-    prisma.stillBrokenVote.createMany({ data: votes }),
-    prisma.notification.createMany({ data: notifications }),
-  ]);
+  for (const { translations, ...item } of data.notifications) {
+    insertNotification({
+      ...item, read: item.read ? 1 : 0,
+      titleBs: translations?.bs.title ?? null, noteBs: translations?.bs.note ?? null,
+    });
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    await seedDatabase();
-    console.log('Seeded CityFix with 3 demo accounts, 51 supporters and 16 reports.');
-  } finally {
-    await prisma.$disconnect();
-  }
+  await seedDatabase();
+  console.log('Seeded CityFix with 3 demo accounts, 51 supporters and 16 reports.');
 }

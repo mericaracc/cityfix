@@ -1,55 +1,58 @@
 import { randomUUID } from 'node:crypto';
-import type { Notification, Prisma, Report } from './generated/prisma/client.ts';
-import type { Actor, Language } from './types.ts';
+import { db } from './database.ts';
+import type { Actor, Language, Notification, Report } from './types.ts';
 
 export function publicNotification(notification: Notification, language: Language = 'en') {
-  const { id, code, title, status, note, at, read, titleBs, noteBs } = notification;
+  const { id, code, title, status, note, at, titleBs, noteBs } = notification;
   return {
-    id, code, status, at: at.toISOString(), read,
+    id, code, status, at, read: notification.read === 1,
     title: language === 'bs' ? titleBs ?? title : title,
     note: language === 'bs' ? noteBs ?? note : note,
   };
 }
 
-function makeNotification(report: Report, userId: string, note: string, at: Date) {
+export function insertNotification(item: Notification) {
+  db.prepare(`INSERT INTO notifications (id, userId, code, title, titleBs, status, note, noteBs, at, read)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(item.id, item.userId, item.code, item.title, item.titleBs, item.status,
+      item.note, item.noteBs, item.at, item.read);
+}
+
+function notify(report: Report, userId: string, note: string, at: string) {
   // Only the seed title carries over. New notes stay as written.
   const { code, title, titleBs, status } = report;
-  return { id: randomUUID(), userId, code, title, titleBs, status, note, at };
+  insertNotification({ id: randomUUID(), userId, code, title, titleBs, status, note, noteBs: null, at, read: 0 });
+
+  // Keep only the 50 newest notifications of this person.
+  const rows = db.prepare('SELECT id FROM notifications WHERE userId = ? ORDER BY at DESC, id DESC')
+    .all(userId) as { id: string }[];
+  for (const old of rows.slice(50)) {
+    db.prepare('DELETE FROM notifications WHERE id = ?').run(old.id);
+  }
 }
 
-export async function notifyStatusChange(
-  tx: Prisma.TransactionClient, report: Report, actor: Actor, note: string, at: Date,
-) {
-  const recipients: Prisma.UserWhereInput[] = [{ supports: { some: { reportId: report.id } } }];
-  if (report.authorId) recipients.push({ id: report.authorId });
-  if (actor.role === 'resident') recipients.push({ role: 'admin' });
+export function notifyStatusChange(report: Report, actor: Actor, note: string, at: string) {
+  // Supporters, the author and, when a resident acted, the staff. A Set lists each person once.
+  const recipients = new Set<string>();
+  const supporters = db.prepare('SELECT userId FROM supports WHERE reportId = ?').all(report.id) as { userId: string }[];
+  for (const row of supporters) recipients.add(row.userId);
+  if (report.authorId) recipients.add(report.authorId);
+  if (actor.role === 'resident') {
+    const admins = db.prepare('SELECT id FROM users WHERE role = ?').all('admin') as { id: string }[];
+    for (const row of admins) recipients.add(row.id);
+  }
+  recipients.delete(actor.id);
 
-  // Select each recipient once, excluding the actor and disabled demo supporters.
-  const users = await tx.user.findMany({
-    where: { OR: recipients, id: { not: actor.id }, passwordHash: { not: '!' } },
-    select: { id: true },
-  });
-  await addNotifications(tx, users.map(user => makeNotification(report, user.id, note, at)));
+  for (const userId of recipients) {
+    // Demo supporters (password "!") cannot sign in, so they get nothing.
+    const user = db.prepare('SELECT passwordHash FROM users WHERE id = ?').get(userId) as
+      { passwordHash: string } | undefined;
+    if (user && user.passwordHash !== '!') notify(report, userId, note, at);
+  }
 }
 
-export async function notifyPhotoRemoval(tx: Prisma.TransactionClient, report: Report) {
+export function notifyPhotoRemoval(report: Report) {
   if (!report.authorId) return;
   const note = 'Your photo was removed because it did not show the problem.';
-  await addNotifications(tx, [makeNotification(report, report.authorId, note, new Date())]);
-}
-
-export const newestFirst = [{ at: 'desc' }, { id: 'desc' }] satisfies Prisma.NotificationOrderByWithRelationInput[];
-
-async function addNotifications(tx: Prisma.TransactionClient, added: Prisma.NotificationCreateManyInput[]) {
-  if (!added.length) return;
-  await tx.notification.createMany({ data: added });
-  // Trim only the inboxes that changed, in the same transaction.
-  for (const { userId } of added) {
-    const old = await tx.notification.findMany({
-      where: { userId }, orderBy: newestFirst, skip: 50, select: { id: true },
-    });
-    if (old.length) {
-      await tx.notification.deleteMany({ where: { id: { in: old.map(item => item.id) } } });
-    }
-  }
+  notify(report, report.authorId, note, new Date().toISOString());
 }

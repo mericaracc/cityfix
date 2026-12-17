@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { prisma } from '../db.ts';
-import type { ApiRequest, Sessions } from '../types.ts';
+import { db } from '../database.ts';
+import type { ApiRequest, Sessions, User } from '../types.ts';
 import { Router } from 'express';
-import type { User } from '../generated/prisma/client.ts';
 import { addUser } from '../store.ts';
 import { hashPassword, publicUser, verifyPassword } from '../auth.ts';
 import { createLimiter } from '../limiter.ts';
@@ -45,9 +44,9 @@ export function authRoutes(sessions: Sessions) {
         email,
         role: 'resident',
         ...await hashPassword(password),
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
       };
-      if (!await addUser(user)) {
+      if (!addUser(user)) {
         return res.status(409).json({ error: 'Email is already registered' });
       }
       newAccounts.record(req.ip ?? '');
@@ -70,7 +69,7 @@ export function authRoutes(sessions: Sessions) {
     if (isLocked(req, email)) return res.status(429).json(lockout);
 
     try {
-      const user = await prisma.user.findUnique({ where: { email } });
+      const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email) as User | undefined;
       const valid = await verifyPassword(password, user);
       // Other attempts may have finished while scrypt was running.
       if (isLocked(req, email)) return res.status(429).json(lockout);

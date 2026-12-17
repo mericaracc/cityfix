@@ -11,7 +11,7 @@ async function seedHandrail(t: TestContext, sourceDir?: string) {
   t.after(() => rm(dir, { recursive: true, force: true }));
   const uploadsDir = join(dir, 'uploads');
   await seedDatabase(uploadsDir, sourceDir);
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   return { report: reports.find(item => item.code === 'CF-3CYQ9B')!, uploadsDir };
 }
 

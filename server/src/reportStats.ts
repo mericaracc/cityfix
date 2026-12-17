@@ -1,4 +1,4 @@
-import type { Report } from './generated/prisma/client.ts';
+import type { Report } from './types.ts';
 
 type TimedReport = Pick<Report, 'status' | 'createdAt' | 'fixedAt'>;
 export const dayMs = 24 * 60 * 60 * 1000;
@@ -16,7 +16,7 @@ export function avgDaysToFix(reports: TimedReport[]) {
   let count = 0;
   for (const report of reports) {
     if (report.status !== 'fixed' || !report.fixedAt) continue;
-    totalDays += (report.fixedAt.getTime() - report.createdAt.getTime()) / dayMs;
+    totalDays += (Date.parse(report.fixedAt) - Date.parse(report.createdAt)) / dayMs;
     count++;
   }
   return count ? Number((totalDays / count).toFixed(1)) : null;

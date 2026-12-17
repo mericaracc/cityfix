@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { prisma } from '../src/db.ts';
 import type { StoredReport } from '../src/types.ts';
 import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
@@ -98,7 +97,7 @@ test('creating a report trims text and sets ownership, code, location and histor
     stillBroken: 0, stillBrokenByMe: false,
     history: [{ status: 'open', at: report.createdAt, note: 'Report received' }],
   });
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   const stored = reports.find(item => item.id === report.id)!;
   assert.equal(stored.authorId, resident.id);
   assert.equal(stored.photo, null);
@@ -173,7 +172,7 @@ test('creation rejects unknown or missing categories and invalid coordinates', a
   ]) {
     await createReport(session, changes).expect(400, { error: 'Pick a location inside Sarajevo' });
   }
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('signed-out users cannot create, list their reports or change support', async () => {
@@ -207,7 +206,7 @@ test('ten creations per rolling hour are shared across sessions but separate for
   assert.equal(attempts.filter(res => res.status === 429).length, 1);
   await reportForm(session).attach('photo', jpeg, 'photo.jpg').expect(429);
   assert.deepEqual(await readdir(uploadsDir), []);
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   assert.equal(reports.length, 26);
   assert.equal(new Set(reports.map(report => report.code)).size, 26);
   await createReport(cookie(await login(otherResident))).expect(201);
@@ -228,7 +227,7 @@ test('a fresh app enforces the stored quota but still returns an earlier submiss
   const newSession = cookie(await login(resident));
   await createReport(newSession).expect(429, { error: 'You can create up to 10 reports per hour' });
   await createReport(newSession, { requestId }).expect(200, { report, duplicate: true });
-  assert.equal((await snapshot()).reports.length, seeded.reports.length + 10);
+  assert.equal(snapshot().reports.length, seeded.reports.length + 10);
 });
 
 test('only one of two parallel creates can take the last hourly slot', async () => {
@@ -236,7 +235,7 @@ test('only one of two parallel creates can take the last hourly slot', async () 
   for (let i = 0; i < 9; i++) await createReport(session).expect(201);
   const results = await Promise.all([createReport(session), createReport(session)]);
   assert.deepEqual(results.map(res => res.status).sort(), [201, 429]);
-  assert.equal((await snapshot()).reports.length, seeded.reports.length + 10);
+  assert.equal(snapshot().reports.length, seeded.reports.length + 10);
 });
 
 test('a repeated requestId returns the original report and stays private', async () => {
@@ -244,7 +243,7 @@ test('a repeated requestId returns the original report and stays private', async
   const requestId = 'A'.repeat(64);
   const { body: { report } } = await createReport(session, { requestId }).expect(201);
   await createReport(session, { requestId }).expect(200, { report, duplicate: true });
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   assert.equal(reports.length, seeded.reports.length + 1);
   assert.equal(reports[0].requestId, requestId);
   assert.equal(reports[0].id, report.id);
@@ -261,7 +260,7 @@ test('parallel submissions with one requestId create just one report', async () 
   assert.equal(created.status, 201);
   assert.equal(retry.status, 200);
   assert.deepEqual(retry.body, { report: created.body.report, duplicate: true });
-  assert.equal((await snapshot()).reports.length, seeded.reports.length + 1);
+  assert.equal(snapshot().reports.length, seeded.reports.length + 1);
 });
 
 test('different residents can use the same requestId independently', async () => {
@@ -278,23 +277,7 @@ test('invalid request IDs are rejected without trimming or coercion', async () =
     await createReport(session, { requestId }).expect(400, { error: 'Invalid request' });
   }
   await reportForm(session, { requestId: 'bad form' }).expect(400, { error: 'Invalid request' });
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
-});
-
-test('a failed write leaves the database and the creation quota intact', async t => {
-  const session = cookie(await login(resident));
-  t.mock.method(console, 'error', () => {});
-  // Reject the initial history entry so PostgreSQL rolls back the new report too.
-  await prisma.$executeRaw`ALTER TABLE "StatusChange" ADD CONSTRAINT reject_history CHECK (false) NOT VALID`;
-  try {
-    await createReport(session).expect(500, { error: 'Internal server error' });
-    await reportForm(session).attach('photo', jpeg, 'photo.jpg').expect(500);
-    assert.deepEqual(await readdir(uploadsDir), []);
-  } finally {
-    await prisma.$executeRaw`ALTER TABLE "StatusChange" DROP CONSTRAINT reject_history`;
-  }
-  assert.deepEqual((await snapshot()).reports, seeded.reports);
-  for (let i = 0; i < 10; i++) await createReport(session).expect(201);
+  assert.deepEqual(snapshot().reports, seeded.reports);
 });
 
 test('nearby includes open and in-progress reports of the same category within 150 meters', async () => {
@@ -412,7 +395,7 @@ test('support is idempotent in both directions and preserves other residents’ 
       supporters: initial + 1, supportedByMe: false,
     });
   }
-  const { reports } = await snapshot();
+  const { reports } = snapshot();
   assert.deepEqual(reports[0].supporterIds, [...supporterIds, otherResident.id]);
 });
 

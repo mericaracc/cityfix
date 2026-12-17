@@ -1,6 +1,66 @@
 import type { Request } from 'express';
-import type { Category, Report, Role, Status, StatusChange } from './generated/prisma/client.ts';
 import type { createSessions, publicUser } from './auth.ts';
+
+export type Role = 'resident' | 'admin';
+export type Category = 'roads' | 'garbage' | 'streetlights' | 'accessibility';
+export type Status = 'open' | 'in_progress' | 'fixed';
+
+// One type per table in database.ts: a row from `SELECT *` has exactly these fields.
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  passwordHash: string;
+  salt: string;
+  createdAt: string;
+};
+
+export type Report = {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  titleBs: string | null;
+  descriptionBs: string | null;
+  category: Category;
+  status: Status;
+  neighborhood: string;
+  lat: number;
+  lng: number;
+  photo: string | null;
+  photoStatus: string | null;
+  afterPhoto: string | null;
+  createdAt: string;
+  fixedAt: string | null;
+  requestId: string | null;
+  authorId: string | null;
+};
+
+export type StatusChange = {
+  id: number;
+  reportId: string;
+  status: Status;
+  at: string;
+  note: string;
+  noteBs: string | null;
+  byId: string | null;
+  byName: string | null;
+  byRole: Role | null;
+};
+
+export type Notification = {
+  id: string;
+  userId: string;
+  code: string;
+  title: string;
+  titleBs: string | null;
+  status: Status;
+  note: string;
+  noteBs: string | null;
+  at: string;
+  read: number; // SQLite has no true/false: 1 means read, 0 means unread.
+};
 
 export type Language = 'en' | 'bs';
 export type Sessions = ReturnType<typeof createSessions>;
@@ -11,11 +71,13 @@ export type ApiRequest = Request<Record<string, string>, unknown, Record<string,
   user?: PublicUser;
 };
 
+// A report row plus what other tables say about it (see reportDetails in store.ts).
 export type ReportDetails = Report & {
   history: StatusChange[];
-  _count: { supports: number; stillBrokenVotes: number };
-  supports: { userId: string }[];
-  stillBrokenVotes: { userId: string }[];
+  supporters: number;
+  stillBroken: number;
+  supportedByMe: boolean;
+  stillBrokenByMe: boolean;
 };
 
 export type NewReport = {

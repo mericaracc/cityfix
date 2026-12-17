@@ -1,13 +1,15 @@
-import { Category, Status } from './generated/prisma/enums.ts';
+import type { Category, Status } from './types.ts';
 
-export const categories = Object.values(Category);
+export const categories: Category[] = ['roads', 'garbage', 'streetlights', 'accessibility'];
+// Also the order of the admin queue: open first, fixed last.
+export const statuses: Status[] = ['open', 'in_progress', 'fixed'];
 
 export function isCategory(value: unknown): value is Category {
   return categories.some(category => category === value);
 }
 
 export function isStatus(value: unknown): value is Status {
-  return Object.values(Status).some(status => status === value);
+  return statuses.some(status => status === value);
 }
 
 export function reportLocationError(category: string, lat: number, lng: number) {
