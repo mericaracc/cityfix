@@ -672,6 +672,8 @@ The HTTP API (paths, status codes, JSON shapes, error texts) does not change in 
 client and its tests keep working between phases.
 
 ## Phase 16 — Server in TypeScript with Prisma + PostgreSQL
+> The database part of this phase (Prisma, PostgreSQL, migrations, `prisma.$transaction`, the write queue) was
+> replaced in phase 19 by SQLite with better-sqlite3. The TypeScript part still applies.
 - **Versions:** prisma / @prisma/client / @prisma/adapter-pg 7.10.1, typescript 7.0.2, tsx (runs .ts),
   @types/* for node 22, express 4, multer, cookie-parser, supertest. Already installed in server/.
 - **TypeScript:** every file in server/src, server/scripts and server/test becomes `.ts`. `strict: true`,
@@ -769,3 +771,36 @@ The course (lecture 6, "Basic styling") shows two tools, and CityFix uses exactl
   become plain data (a colour variable name or a key the module maps to a class).
 - Acceptance: `tsc -b`, `oxlint`, `vitest run`, `vite build` pass; no `tailwind` anywhere in client/.
   Claude compares screenshots against the phase 17 build side by side.
+
+## Phase 19 — Database as taught in "Backend Development Fundamentals" (decided 2026-12-17)
+The database lecture teaches SQLite with **better-sqlite3**: `new Database("file.db")`,
+`db.exec` with `CREATE TABLE IF NOT EXISTS`, `db.prepare(sql)` with `.run()` / `.get()` / `.all()`, and `?`
+placeholders ("never build SQL by joining strings"), with the SQL in a separate `database` file.
+The user asked to use only what the lecture shows, so Prisma and PostgreSQL are removed. Branch `v10-sqlite`.
+- **Packages:** `better-sqlite3` (+ `@types/better-sqlite3`). Removed: `prisma`, `@prisma/client`,
+  `@prisma/adapter-pg`, the `prisma/` folder, `prisma.config.ts`, `src/db.ts`, `src/databaseUrl.ts`,
+  generated client, `db:test` and `postinstall` scripts, the PostgreSQL service in CI.
+- **`server/src/database.ts`:** opens `server/data/cityfix.db` (tests: `server/data/cityfix-test.db`, chosen
+  when `NODE_ENV=test` or under the Node test runner) and runs one `db.exec` with
+  `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes`,
+  `notifications`. Column names equal the TypeScript field names, so a `SELECT *` row is the object.
+  Only lecture column rules: `TEXT` / `REAL` / `INTEGER`, `PRIMARY KEY`, `AUTOINCREMENT`, `NOT NULL`.
+  Dates are ISO text (they sort correctly as text). `read` is `INTEGER` 0/1. `.db` files are git-ignored.
+- **Types:** one `type` per table in `server/src/types.ts` (`User`, `Report`, `StatusChange`,
+  `Notification`) plus `Role`, `Category`, `Status`. `ReportDetails` = a report row + `history`,
+  `supporters`, `stillBroken`, `supportedByMe`, `stillBrokenByMe`.
+- **Queries:** every database access is a prepared SQL statement with `?` values (no string-built SQL).
+  `store.ts` holds the insert helpers and the multi-step changes; routes run simple `SELECT`s themselves.
+  Sorting that needs counts (admin queue, top five on City status) is done with `Array.sort` in JavaScript.
+- **No write queue, no transactions:** better-sqlite3 is synchronous, so a check and the write after it run
+  without another request in between. Uniqueness (one account per email, one support per person and report)
+  is checked in code before inserting; support deletes the old row first, so repeating it is harmless.
+  Trade-off (listed in README limitations): a change of several rows is several statements; if the server
+  stopped halfway, part of it could stay saved. The two tests that forced a database error halfway to check
+  rollback are removed (108 server tests).
+- **Unchanged:** HTTP API (paths, codes, JSON, error texts), seed.json, sessions and limiters in memory,
+  uploads, client. `npm run seed` / `demo:reset` empty the tables with `DELETE FROM` and insert the seed.
+- **Setup:** `npm run install:all`, `npm run seed`, `npm run dev`. No database server, no `.env` needed
+  (`.env` stays optional for `PORT` and `CITYFIX_ADMIN_PASSWORD`).
+- **Docs:** README, CODE_TOUR, STUDY_GUIDE and ACCESSIBILITY lose Prisma/PostgreSQL text; answers explain the
+  same ideas with SQL and better-sqlite3. No new topics beyond the lecture.

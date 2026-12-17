@@ -30,9 +30,9 @@ checked by axe in the browser): body text 16.6:1, muted text 7.1:1, accents 5.0�
 error text 6.0:1, borders ≥ 3.3:1, focus rings ≥ 3.2:1. Since 13 December the map follows the theme
 (light Positron map in light theme); the pins keep their dark centres, and every report is also in the text list.
 
-## Final measurement after the course-stack migration (phases 16–18)
+## Final measurement after phases 16–18
 
-Measured on 13 December 2026 after the move to TypeScript, Prisma/PostgreSQL and CSS Modules
+Measured on 13 December 2026 after the move to TypeScript and CSS Modules
 (the styles were rewritten by hand, so everything was measured again). Tools: axe-core 4.14,
 Lighthouse 13.8, headless Chrome, scripted with Puppeteer.
 
@@ -60,7 +60,7 @@ Lighthouse 13.8, headless Chrome, scripted with Puppeteer.
    never overlap at the opening view. Lighthouse is back to 100 on mobile and desktop.
 
 4. **Hidden chart table widened City status** (found in the final measurement; it was
-   already there before the migration). The bar chart has a table for screen readers that is
+   already there before phase 16). The bar chart has a table for screen readers that is
    hidden visually. Browsers ignore `width: 1px` on a table, so at 320 px with 125 % text the
    page scrolled sideways (WCAG 1.4.10 Reflow). The hidden box is now a `div` around the table
    (`client/src/pages/StatusPage.tsx`).
@@ -75,7 +75,7 @@ also in the text list and reachable with **Skip map to recent reports**.
 ## How to repeat the measurement
 
 ```bash
-npm run dev                      # client on http://localhost:5180 (PostgreSQL must be running)
+npm run dev                      # client on http://localhost:5180, server opens SQLite automatically
 npx lighthouse http://localhost:5180/ --only-categories=accessibility --view
 ```
 For axe-core, install the free "axe DevTools" browser extension, open a page and run
