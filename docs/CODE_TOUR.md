@@ -2,9 +2,9 @@
 
 Read all 18 stops. Take turns at the keyboard. One person opens the linked lines, one explains the code and one asks the question. Swap roles every stop.
 
-A resident sends a report from React. Express checks the request. Prisma saves rows in PostgreSQL. The API sends JSON back to React. Photo files live on disk. The server keeps sessions in memory.
+A resident sends a report from React. Express checks the request. The server uses better-sqlite3 to save rows in a SQLite file. The API sends JSON back to React. Photo files live on disk. The server keeps sessions in memory.
 
-## Part 1 — Express and PostgreSQL
+## Part 1 — Express and SQLite
 
 ### Stop 1. Start the server
 
@@ -14,25 +14,25 @@ A resident sends a report from React. Express checks the request. Prisma saves r
 
 **Check yourself** — Why does `/api/nothing` return JSON while `/track/CF-3CYQ9B` can open the built site?
 
-### Stop 2. Connect the schema to PostgreSQL
+### Stop 2. Open the SQLite file and create the tables
 
-[server/prisma/schema.prisma lines 1–8](../server/prisma/schema.prisma#L1-L8) · [server/prisma/schema.prisma lines 28–67](../server/prisma/schema.prisma#L28-L67) · [server/prisma/schema.prisma lines 69–112](../server/prisma/schema.prisma#L69-L112) · [server/src/databaseUrl.ts lines 3–17](../server/src/databaseUrl.ts#L3-L17) · [server/src/db.ts lines 1–6](../server/src/db.ts#L1-L6)
+[server/src/database.ts lines 1–10](../server/src/database.ts#L1-L10) · [server/src/database.ts lines 11–40](../server/src/database.ts#L11-L40) · [server/src/database.ts lines 42–64](../server/src/database.ts#L42-L64) · [server/src/database.ts lines 66–78](../server/src/database.ts#L66-L78) · [server/src/types.ts lines 19–38](../server/src/types.ts#L19-L38)
 
-Find the six models. A report has many history entries. A support row joins one user to one report. A seed report may have no author. The schema also tells Prisma where to generate the client. `db.ts` passes the selected connection string to `PrismaPg` and exports one client for the server.
+`new Database(...)` opens `server/data/cityfix.db` or creates it on first use. One `db.exec` runs `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes` and `notifications`. Column names match the TypeScript fields. A `PRIMARY KEY` identifies a row. Reports use `TEXT` for IDs and `REAL` for coordinates. With `INTEGER PRIMARY KEY AUTOINCREMENT`, SQLite assigns each history entry a new number. `NOT NULL` means a value is required.
 
-**Check yourself** — Which key lets Emir support two reports but stops him counting twice on one report?
+**Check yourself** — Which column links a history entry to a report? Can that column be `NULL`?
 
-### Stop 3. Save related changes together
+### Stop 3. Check the hourly limit and save a report
 
-[server/src/store.ts lines 8–15](../server/src/store.ts#L8-L15) · [server/src/store.ts lines 49–81](../server/src/store.ts#L49-L81) · [server/src/store.ts lines 83–120](../server/src/store.ts#L83-L120)
+[server/src/store.ts lines 9–15](../server/src/store.ts#L9-L15) · [server/src/store.ts lines 73–104](../server/src/store.ts#L73-L104) · [server/src/store.ts lines 43–57](../server/src/store.ts#L43-L57)
 
-`enqueue` lets one task finish before the next starts in this process. `addReport` checks for a retry before counting recent reports. It creates the report and first history entry together. `withReport` loads an existing report inside a transaction. Every query using `tx` belongs to that transaction. If a query throws, PostgreSQL rolls back the changes.
+`addReport` checks for a retry first. For a new report, `countRows` counts this resident’s reports from the last hour. Ten is the limit. With fewer than ten, the store uses `db.prepare(sql).run(...)` to insert the report, then its first history entry. `better-sqlite3` runs each statement synchronously. There is no `await` between the count and the insert, so another request in this Express process cannot run between them.
 
 **Check yourself** — Two new reports arrive when Amra has sent nine this hour. Which lines stop both taking the last slot?
 
 ### Stop 4. Sign in and check the role
 
-[server/src/routes/auth.ts lines 61–87](../server/src/routes/auth.ts#L61-L87) · [server/src/auth.ts lines 8–30](../server/src/auth.ts#L8-L30) · [server/src/auth.ts lines 37–78](../server/src/auth.ts#L37-L78) · [server/src/auth.ts lines 83–100](../server/src/auth.ts#L83-L100)
+[server/src/routes/auth.ts lines 60–90](../server/src/routes/auth.ts#L60-L90) · [server/src/auth.ts lines 7–29](../server/src/auth.ts#L7-L29) · [server/src/auth.ts lines 36–74](../server/src/auth.ts#L36-L74) · [server/src/auth.ts lines 76–93](../server/src/auth.ts#L76-L93)
 
 Follow the email lookup and password check. After a successful login, the browser gets a random ID in the `cf_session` cookie. The server maps it to a user ID and expiry. On later requests `loadUser` looks up the current profile. A restart clears that in-memory map.
 
@@ -40,7 +40,7 @@ Follow the email lookup and password check. After a successful login, the browse
 
 ### Stop 5. Check what the browser sends
 
-[server/src/validation.ts lines 5–49](../server/src/validation.ts#L5-L49) · [server/src/validation.ts lines 56–78](../server/src/validation.ts#L56-L78) · [server/src/routes/reports.ts lines 13–17](../server/src/routes/reports.ts#L13-L17)
+[server/src/validation.ts lines 3–22](../server/src/validation.ts#L3-L22) · [server/src/validation.ts lines 24–51](../server/src/validation.ts#L24-L51) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
 
 The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check.
 
@@ -48,9 +48,9 @@ The server checks types and values at runtime. Multipart coordinates arrive as t
 
 ### Stop 6. Read a report and choose public fields
 
-[server/src/routes/reports.ts lines 41–66](../server/src/routes/reports.ts#L41-L66) · [server/src/routes/reports.ts lines 89–112](../server/src/routes/reports.ts#L89-L112) · [server/src/store.ts lines 17–29](../server/src/store.ts#L17-L29) · [server/src/publicReport.ts lines 5–31](../server/src/publicReport.ts#L5-L31)
+[server/src/routes/reports.ts lines 82–88](../server/src/routes/reports.ts#L82-L88) · [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94) · [server/src/store.ts lines 12–35](../server/src/store.ts#L12-L35) · [server/src/publicReport.ts lines 5–32](../server/src/publicReport.ts#L5-L32)
 
-Compare `findMany` for My reports with `findUnique` for a tracking code. `reportDetails` counts all support rows and selects only the viewer’s own votes. `publicReport` chooses the response fields. It converts dates to strings and checks who may see a pending photo.
+The `/mine` route uses `.all(authorId)` to read every matching row. `findReport` uses `.get(code)` to read one. The `?` in `WHERE code = ?` is a placeholder. Passing the code separately prevents SQL injection. `reportDetails` adds history, counts and the viewer’s votes. `publicReport` chooses which fields to send and who can see a pending photo.
 
 **Check yourself** — What can Amra see on her own report that a signed-out visitor cannot?
 
@@ -60,21 +60,21 @@ Compare `findMany` for My reports with `findUnique` for a tracking code. `report
 
 Multer holds one upload in memory. The first bytes identify the format. The server strips metadata, writes the cleaned bytes to a hidden file and renames it. The database stores the URL. The `finally` block removes a new file if the write failed or the form was a retry.
 
-**Check yourself** — Why does rolling back a database transaction leave the file cleanup to this function?
+**Check yourself** — If a retry returns the original report, which photo does `finally` delete and why?
 
 ### Stop 8. Move a report through the queue
 
-[server/src/routes/admin.ts lines 41–58](../server/src/routes/admin.ts#L41-L58) · [server/src/routes/admin.ts lines 64–104](../server/src/routes/admin.ts#L64-L104) · [server/src/store.ts lines 83–101](../server/src/store.ts#L83-L101) · [server/src/notifications.ts lines 20–33](../server/src/notifications.ts#L20-L33) · [server/src/notifications.ts lines 43–54](../server/src/notifications.ts#L43-L54)
+[server/src/routes/admin.ts lines 36–54](../server/src/routes/admin.ts#L36-L54) · [server/src/routes/admin.ts lines 56–100](../server/src/routes/admin.ts#L56-L100) · [server/src/store.ts lines 106–130](../server/src/store.ts#L106-L130) · [server/src/notifications.ts lines 21–32](../server/src/notifications.ts#L21-L32) · [server/src/notifications.ts lines 34–52](../server/src/notifications.ts#L34-L52)
 
-The query orders reports by status, support and age. A status update needs a public note. `applyStatusChange` updates the date, clears votes, adds history and calls `notifyStatusChange` with the same `tx`. Each affected inbox keeps its newest 50 entries. Photo review has its own PATCH route.
+The admin route uses JavaScript’s `Array.sort` to put Open first, then In progress, then Fixed. Within a status, more support comes first. The oldest report wins a tie. A status change needs a public note. `applyStatusChange` updates the report, clears votes, adds history and calls `notifyStatusChange`. These are separate SQL statements. If the server stops halfway, some changes can stay saved. Each inbox keeps its newest 50 entries. Photo review has its own PATCH route.
 
 **Check yourself** — Who gets a notification when a resident reopens a report?
 
 ### Stop 9. Compare the seed, reset and test setup
 
-[server/scripts/seed.ts lines 31–70](../server/scripts/seed.ts#L31-L70) · [server/scripts/seed.ts lines 98–112](../server/scripts/seed.ts#L98-L112) · [server/scripts/resetDemo.ts lines 24–46](../server/scripts/resetDemo.ts#L24-L46) · [server/test/helpers.ts lines 38–67](../server/test/helpers.ts#L38-L67) · [server/test/reports.test.ts lines 234–265](../server/test/reports.test.ts#L234-L265)
+[server/scripts/seed.ts lines 33–74](../server/scripts/seed.ts#L33-L74) · [server/scripts/seed.ts lines 76–115](../server/scripts/seed.ts#L76-L115) · [server/scripts/resetDemo.ts lines 23–43](../server/scripts/resetDemo.ts#L23-L43) · [server/test/helpers.ts lines 38–67](../server/test/helpers.ts#L38-L67) · [server/test/reports.test.ts lines 233–264](../server/test/reports.test.ts#L233-L264) · [server/package.json lines 9–17](../server/package.json#L9-L17)
 
-The seed creates three usable accounts and 51 disabled supporters. It replaces related rows in dependency order. The demo reset also removes extra uploads. Server tests share `cityfix_test` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
+The seed creates three accounts that can sign in and 51 supporters who cannot. `replaceDatabase` clears all six tables with `DELETE FROM` and inserts the sample rows. The demo reset also removes extra uploads. Server tests share `server/data/cityfix-test.db` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
 
 **Check yourself** — Why can one test send parallel requests even though the test files run in sequence?
 
@@ -82,9 +82,9 @@ The seed creates three usable accounts and 51 disabled supporters. It replaces r
 
 ### Stop 10. Compare the two type files
 
-[server/src/types.ts lines 5–34](../server/src/types.ts#L5-L34) · [server/src/publicReport.ts lines 12–30](../server/src/publicReport.ts#L12-L30) · [client/src/types.ts lines 7–47](../client/src/types.ts#L7-L47)
+[server/src/types.ts lines 74–93](../server/src/types.ts#L74-L93) · [server/src/store.ts lines 21–35](../server/src/store.ts#L21-L35) · [server/src/publicReport.ts lines 12–31](../server/src/publicReport.ts#L12-L31) · [client/src/types.ts lines 7–47](../client/src/types.ts#L7-L47)
 
-Start with `ReportDetails` on the server and `PublicReport` in the browser. Trace `_count.supports` to `supporters`. The server uses a date object. The client receives an ISO string. A signed-out response can omit `isMine`, so the client marks it optional.
+Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace the count of rows in `supports` to `supporters` in the JSON. Dates are ISO strings on both sides. A signed-out response omits `isMine`, so the client marks it optional.
 
 **Check yourself** — Why does the browser send a `File` while the server’s `NewReport` holds a string or `null` for the photo?
 
@@ -106,7 +106,7 @@ Start with `ReportDetails` on the server and `PublicReport` in the browser. Trac
 
 ### Stop 13. Filter the list and draw the map
 
-[client/src/pages/HomePage.tsx lines 55–66](../client/src/pages/HomePage.tsx#L55-L66) · [client/src/pages/HomePage.tsx lines 104–109](../client/src/pages/HomePage.tsx#L104-L109) · [client/src/pages/HomePage.tsx lines 174–178](../client/src/pages/HomePage.tsx#L174-L178) · [client/src/components/CityMap.tsx lines 52–70](../client/src/components/CityMap.tsx#L52-L70) · [client/src/map/clusters.ts lines 18–31](../client/src/map/clusters.ts#L18-L31) · [client/src/map/BaseMap.tsx lines 40–98](../client/src/map/BaseMap.tsx#L40-L98)
+[client/src/pages/HomePage.tsx lines 55–66](../client/src/pages/HomePage.tsx#L55-L66) · [client/src/pages/HomePage.tsx lines 104–109](../client/src/pages/HomePage.tsx#L104-L109) · [client/src/pages/HomePage.tsx lines 174–178](../client/src/pages/HomePage.tsx#L174-L178) · [client/src/components/CityMap.tsx lines 52–70](../client/src/components/CityMap.tsx#L52-L70) · [client/src/map/clusters.ts lines 18–31](../client/src/map/clusters.ts#L18-L31) · [client/src/map/BaseMap.tsx lines 51–99](../client/src/map/BaseMap.tsx#L51-L99)
 
 The list and map both receive `visible`. City totals come from the original response. Pins use clusters. The heatmap needs individual points. The page imports its map directly. `BaseMap` catches startup failures and listens for map errors. The list stays usable.
 
@@ -122,7 +122,7 @@ One `ReportForm` holds the pin, category, text, photo and request ID. The neighb
 
 ### Stop 15. Track a repair and vote
 
-[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 8–27](../client/src/components/ReportPhotos.tsx#L8-L27) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/store.ts lines 136–158](../server/src/store.ts#L136-L158)
+[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 8–27](../client/src/components/ReportPhotos.tsx#L8-L27) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/store.ts lines 147–164](../server/src/store.ts#L147-L164)
 
 The latest history entry sets the current step. The range input controls how much of the repair photo shows. Me too changes the count immediately and restores the old value on error. A Still broken vote can reopen a fixed report.
 
@@ -154,9 +154,9 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 ## Trace one code together
 
-1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 42–46](../server/src/store.ts#L42-L46) makes a code and [client/src/components/ReportSuccess.tsx lines 32–43](../client/src/components/ReportSuccess.tsx#L32-L43) shows it.
+1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 66–71](../server/src/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–43](../client/src/components/ReportSuccess.tsx#L32-L43) shows it.
 2. Follow `/track/CF-3CYQ9B` through [client/src/App.tsx lines 29–30](../client/src/App.tsx#L29-L30) and [client/src/pages/TrackPage.tsx lines 86–91](../client/src/pages/TrackPage.tsx#L86-L91).
-3. Find the GET request in [client/src/api.ts lines 93–94](../client/src/api.ts#L93-L94). Read the lookup in [server/src/routes/reports.ts lines 101–108](../server/src/routes/reports.ts#L101-L108).
+3. Find the GET request in [client/src/api.ts lines 93–94](../client/src/api.ts#L93-L94). Read the lookup in [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94).
 4. Explain which fields reach [client/src/components/ReportHistory.tsx lines 14–35](../client/src/components/ReportHistory.tsx#L14-L35) when Amra opens the page and when Lejla opens it.
 
 ## Rehearse as a team
