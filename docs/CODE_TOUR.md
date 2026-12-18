@@ -106,15 +106,15 @@ Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace 
 
 ### Stop 13. Filter the list and draw the map
 
-[client/src/pages/HomePage.tsx lines 55–66](../client/src/pages/HomePage.tsx#L55-L66) · [client/src/pages/HomePage.tsx lines 104–109](../client/src/pages/HomePage.tsx#L104-L109) · [client/src/pages/HomePage.tsx lines 174–178](../client/src/pages/HomePage.tsx#L174-L178) · [client/src/components/CityMap.tsx lines 52–70](../client/src/components/CityMap.tsx#L52-L70) · [client/src/map/clusters.ts lines 18–31](../client/src/map/clusters.ts#L18-L31) · [client/src/map/BaseMap.tsx lines 51–99](../client/src/map/BaseMap.tsx#L51-L99)
+[client/src/pages/HomePage.tsx lines 56–65](../client/src/pages/HomePage.tsx#L56-L65) · [client/src/pages/HomePage.tsx lines 113–117](../client/src/pages/HomePage.tsx#L113-L117) · [client/src/pages/HomePage.tsx lines 184–188](../client/src/pages/HomePage.tsx#L184-L188) · [client/src/components/CityMap.tsx lines 52–76](../client/src/components/CityMap.tsx#L52-L76) · [client/src/components/ReportPreview.tsx lines 17–61](../client/src/components/ReportPreview.tsx#L17-L61) · [client/src/map/clusters.ts lines 18–31](../client/src/map/clusters.ts#L18-L31) · [client/src/map/BaseMap.tsx lines 51–99](../client/src/map/BaseMap.tsx#L51-L99)
 
-The list and map both receive `visible`. City totals come from the original response. Pins use clusters. The heatmap needs individual points. The page imports its map directly. `BaseMap` catches startup failures and listens for map errors. The list stays usable.
+The list and map both receive `visible`. Status counts use `matches`; All counts `found`, because it also clears the category. City totals come from the original response. A pin calls `onOpen` with its code, and `ReportPreview` shows that report over the map with its photo, Me too and a details link. The card looks the report up in `visible`, so a filter that hides the report closes it. Pins use clusters. The heatmap needs individual points. The page imports its map directly. `BaseMap` catches startup failures and listens for map errors. The list stays usable.
 
 **Check yourself** — Why would a single point for a whole cluster make the heatmap misleading?
 
 ### Stop 14. Submit the four-step form
 
-[client/src/pages/ReportPage.tsx lines 24–36](../client/src/pages/ReportPage.tsx#L24-L36) · [client/src/pages/ReportPage.tsx lines 55–95](../client/src/pages/ReportPage.tsx#L55-L95) · [client/src/pages/ReportPage.tsx lines 186–194](../client/src/pages/ReportPage.tsx#L186-L194) · [client/src/components/YourReports.tsx lines 9–32](../client/src/components/YourReports.tsx#L9-L32) · [client/src/components/LocationPicker.tsx lines 65–90](../client/src/components/LocationPicker.tsx#L65-L90) · [client/src/api.ts lines 89–91](../client/src/api.ts#L89-L91) · [client/src/pages/ReportPage.test.tsx lines 165–176](../client/src/pages/ReportPage.test.tsx#L165-L176)
+[client/src/pages/ReportPage.tsx lines 24–36](../client/src/pages/ReportPage.tsx#L24-L36) · [client/src/pages/ReportPage.tsx lines 55–95](../client/src/pages/ReportPage.tsx#L55-L95) · [client/src/pages/ReportPage.tsx lines 186–194](../client/src/pages/ReportPage.tsx#L186-L194) · [client/src/components/YourReports.tsx lines 9–32](../client/src/components/YourReports.tsx#L9-L32) · [client/src/components/LocationPicker.tsx lines 65–90](../client/src/components/LocationPicker.tsx#L65-L90) · [client/src/api.ts lines 93–95](../client/src/api.ts#L93-L95) · [client/src/pages/ReportPage.test.tsx lines 165–176](../client/src/pages/ReportPage.test.tsx#L165-L176)
 
 Above the form, `YourReports` loads the resident's own reports with `getMyReports` and shows the newest three with their status. One `ReportForm` holds the pin, category, text, photo and request ID. The neighborhood list can place the pin without a map. The first three submits check the current step. Step four calls `createReport`. Read the test that retries after an error.
 
@@ -130,9 +130,9 @@ The latest history entry sets the current step. The resident's photo shows as Be
 
 ### Stop 16. Compare the account, bell and staff views
 
-[client/src/pages/AccountPage.tsx lines 12–25](../client/src/pages/AccountPage.tsx#L12-L25) · [client/src/components/NotificationBell.tsx lines 23–58](../client/src/components/NotificationBell.tsx#L23-L58) · [client/src/components/usePanel.ts lines 5–28](../client/src/components/usePanel.ts#L5-L28) · [client/src/components/admin/ReportQueue.tsx lines 40–56](../client/src/components/admin/ReportQueue.tsx#L40-L56) · [client/src/components/Toast.tsx lines 24–46](../client/src/components/Toast.tsx#L24-L46)
+[client/src/pages/AccountPage.tsx lines 12–25](../client/src/pages/AccountPage.tsx#L12-L25) · [client/src/components/NotificationBell.tsx lines 23–58](../client/src/components/NotificationBell.tsx#L23-L58) · [client/src/components/usePanel.ts lines 5–28](../client/src/components/usePanel.ts#L5-L28) · [client/src/components/admin/ReportQueue.tsx lines 40–75](../client/src/components/admin/ReportQueue.tsx#L40-L75) · [client/src/components/Toast.tsx lines 24–46](../client/src/components/Toast.tsx#L24-L46)
 
-The account loads the resident’s own reports. The bell checks for news on a visible page and every 60 seconds while visible. `usePanel` remembers where it opened. After a staff save the queue updates its row, asks the server for the sorted list and shows a message. `showToast` starts a four-second timer.
+The account loads the resident’s own reports. The bell checks for news on a visible page and every 60 seconds while visible. `usePanel` remembers where it opened. After a staff save the queue updates its row, asks the server for the sorted list and shows a message. Delete asks in the row first; after the server answers 204 the queue drops the row and moves focus to its heading. `showToast` starts a four-second timer.
 
 **Check yourself** — Why does the queue return to All after a status change?
 
@@ -156,7 +156,7 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 66–71](../server/src/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–46](../client/src/components/ReportSuccess.tsx#L32-L46) shows it.
 2. Follow `/track/CF-3CYQ9B` through [client/src/App.tsx lines 29–30](../client/src/App.tsx#L29-L30) and [client/src/pages/TrackPage.tsx lines 86–91](../client/src/pages/TrackPage.tsx#L86-L91).
-3. Find the GET request in [client/src/api.ts lines 93–94](../client/src/api.ts#L93-L94). Read the lookup in [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94).
+3. Find the GET request in [client/src/api.ts lines 97–98](../client/src/api.ts#L97-L98). Read the lookup in [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94).
 4. Explain which fields reach [client/src/components/ReportHistory.tsx lines 14–35](../client/src/components/ReportHistory.tsx#L14-L35) when Amra opens the page and when Lejla opens it.
 
 ## Rehearse as a team

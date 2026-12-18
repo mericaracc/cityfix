@@ -2,7 +2,7 @@ import type { Category, PublicReport, StatusChange } from '../../types'
 import { useT } from '../../i18n/useLanguage'
 import { useState } from 'react'
 import useFetch from '../../useFetch'
-import { getAdminReports, updateReportStatus } from '../../api'
+import { deleteReport, getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
 import { statuses } from '../../statuses'
 import AdminReportRow from './AdminReportRow'
@@ -53,6 +53,21 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
       setEditingCode(null)
       setUpdatedCode(report.code)
       showToast(t('{code} moved to {status}', { code: report.code, status: t(statuses[report.status].label) }))
+      onUpdated(report)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function remove(report: PublicReport) {
+    setSaving(true)
+    try {
+      await deleteReport(report.code)
+      setReports((current) => current && current.filter((item) => item.code !== report.code))
+      edit(null)
+      // The row with the focused button is gone, so move focus to the list heading.
+      document.getElementById('queue-title')?.focus()
+      showToast(t('Report {code} deleted', { code: report.code }))
       onUpdated(report)
     } finally {
       setSaving(false)
@@ -116,6 +131,7 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
               saving={saving}
               onToggle={() => edit(editingCode === report.code ? null : report.code)}
               onSave={save}
+              onDelete={() => remove(report)}
             />
           ))}
         </ul>

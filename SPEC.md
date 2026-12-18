@@ -842,3 +842,22 @@ Asked by the user after friends wrote insults into reports on the live demo.
   the goal is to stop casual swearing.
 - Tests: unit tests for blocked and allowed words, API tests for report and registration, every seed text
   and name passes, the client and server files are identical, client field error.
+
+## Phase 22 — Staff delete reports, report details on the map, "All" shows everything (decided 2026-12-18)
+Asked by the user after testing the live demo.
+- **Delete (staff only):** `DELETE /api/admin/reports/:code` → 204; 404 for an unknown code; 401/403 for
+  everyone else. `deleteReport(code)` in `store.ts` runs plain SQL `DELETE` statements: the report's supports,
+  still-broken votes, status history, the notifications about it (by code), then the report row. The route
+  then removes its before/after photo files from `uploads/`. Permanent; the author is not notified.
+  UI: each row in the admin queue gets "Delete" next to "Update". It opens a confirmation in the row
+  ("Delete this report? This cannot be undone." → "Delete" / "Cancel", like the photo removal step).
+  After deleting, the queue and the summary reload and a toast says "Report deleted".
+- **Report details on the map:** clicking a pin on the home map (or "Show on map" on a card) opens a details
+  card over the bottom of the map instead of the small MapLibre popup: photo (the after photo when the report
+  is fixed, otherwise the approved photo), title, category, neighbourhood, status, the start of the
+  description, Me too (the count also updates the list) and "View details" (`/track/:code`), plus Close.
+  The card is plain React (`ReportPreview.tsx`) rendered by `CityMap`; the open report is derived from the
+  current list, so a filter that hides it also closes the card. The heatmap view closes it. The track page map
+  keeps its popup. (A popup with React buttons would need `createPortal`, which the course does not teach.)
+- **"All" status filter:** also clears the category, so it shows every report (search text stays). Its count is
+  every report that matches the search; it is pressed only when neither a category nor a status is chosen.

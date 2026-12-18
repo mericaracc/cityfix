@@ -163,6 +163,18 @@ export function markStillBroken(code: string, actor: PublicUser) {
   return { report: reportDetails(report, actor.id) };
 }
 
+// Removes the report and every row that points at it. The route deletes the photo files afterwards.
+export function deleteReport(code: string) {
+  const report = findReport(code);
+  if (!report) return null;
+  db.prepare('DELETE FROM supports WHERE reportId = ?').run(report.id);
+  db.prepare('DELETE FROM stillBrokenVotes WHERE reportId = ?').run(report.id);
+  db.prepare('DELETE FROM statusChanges WHERE reportId = ?').run(report.id);
+  db.prepare('DELETE FROM notifications WHERE code = ?').run(report.code);
+  db.prepare('DELETE FROM reports WHERE id = ?').run(report.id);
+  return { photos: [report.photo, report.afterPhoto].filter(photo => photo !== null) };
+}
+
 export function markNotificationsRead(userId: string) {
   db.prepare('UPDATE notifications SET read = 1 WHERE userId = ? AND read = 0').run(userId);
 }

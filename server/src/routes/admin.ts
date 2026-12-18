@@ -5,7 +5,7 @@ import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router, type RequestHandler } from 'express';
 import { requireAdmin, requireUser } from '../auth.ts';
 import { publicReport, reportNotFound } from '../publicReport.ts';
-import { countRows, reportDetails, reviewReportPhoto, updateReportStatus } from '../store.ts';
+import { countRows, deleteReport, reportDetails, reviewReportPhoto, updateReportStatus } from '../store.ts';
 import { withPhoto } from '../uploads.ts';
 import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation.ts';
 
@@ -94,6 +94,18 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
       // Keep the file until the report and notification are safely saved.
       if (removedPhoto) await rm(join(uploadsDir, basename(removedPhoto)), { force: true });
       res.json({ report: publicReport(report, req.user, req.language) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/reports/:code', ...adminOnly, async (req: ApiRequest, res, next) => {
+    try {
+      const result = deleteReport(normalizeCode(req.params.code));
+      if (!result) return res.status(404).json(reportNotFound);
+      // No row points at these files any more.
+      for (const photo of result.photos) await rm(join(uploadsDir, basename(photo)), { force: true });
+      res.status(204).end();
     } catch (error) {
       next(error);
     }

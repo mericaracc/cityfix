@@ -79,6 +79,10 @@ export function updateReportStatus(code: string, { status, note, afterPhoto }: S
   return request<ReportResult>('/admin/reports/' + encodeURIComponent(code), body, 'PATCH')
 }
 
+export function deleteReport(code: string) {
+  return request<void>('/admin/reports/' + encodeURIComponent(code), undefined, 'DELETE')
+}
+
 export function reviewPhoto(code: string, action: PhotoAction) {
   return request<ReportResult>('/admin/reports/' + encodeURIComponent(code) + '/photo', { action }, 'PATCH')
 }

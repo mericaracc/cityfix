@@ -129,6 +129,10 @@ export function repairForm(session: Session, code: string, changes: object = {})
     .attach('afterPhoto', withExif, 'repair.webp');
 }
 
+export function removeReport(session: Session, code: string) {
+  return apiRequest('delete', '/admin/reports/' + code, session);
+}
+
 export function markRead(session?: Session) {
   return apiRequest('post', '/notifications/read', session);
 }
