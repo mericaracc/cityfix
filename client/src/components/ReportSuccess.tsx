@@ -31,18 +31,20 @@ export default function ReportSuccess({ code, hasPhoto, onReset }: ReportSuccess
     <section className="page-panel">
       <h1 ref={heading} tabIndex={-1}>{t('Report received')}</h1>
       {hasPhoto && <p>{t('Your photo will be public after a staff member checks it.')}</p>}
-      <p>{t('Save your tracking code to check for updates.')}</p>
-      <div className={styles.code}>
+      <p>{t('You can follow it under Your reports on the Report page.')}</p>
+      <div className={styles.actions}>
+        <Link className="primary" to={'/track/' + code}>{t('View your report')}</Link>
+        <Link to="/report" onClick={onReset}>{t('Report another')}</Link>
+      </div>
+      {/* People without an account can follow the report with this code. */}
+      <div className={styles.share}>
+        <span>{t('Tracking code to share:')}</span>
         <strong>{code}</strong>
         <button type="button" className="secondary" onClick={copyCode}>
           <span role="status">{copied ? t('Copied') : t('Copy')}</span>
         </button>
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
-      <div className={styles.actions}>
-        <Link className="primary" to={'/track/' + code}>{t('Track this report')}</Link>
-        <Link to="/report" onClick={onReset}>{t('Report another')}</Link>
-      </div>
     </section>
   )
 }

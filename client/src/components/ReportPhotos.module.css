@@ -1,70 +1,19 @@
-.comparison, .photo {
+.photo {
+  width: 100%;
   aspect-ratio: 4 / 3;
+  object-fit: contain;
   border-radius: 0.75rem;
   border: 1px solid var(--edge-color);
   background: rgb(var(--night));
 }
 
-.photo { width: 100%; object-fit: contain; }
-.comparison { position: relative; overflow: hidden; }
+/* Before and after side by side, or one above the other on narrow screens. */
+.pair { display: grid; gap: 0.75rem; }
 
-.comparison img, .slider {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.comparison img { object-fit: cover; }
-
-/* The native range handles dragging and keyboard input across the whole photo. */
-.slider {
-  z-index: 10;
-  cursor: ew-resize;
-  touch-action: pan-y;
-  opacity: 0;
-}
-
-.divider {
-  position: absolute;
-  inset-block: 0;
-  width: 0.125rem;
-  transform: translateX(-50%);
-  background: rgb(var(--strong));
-  box-shadow: 0 0 4px #000;
-}
-
-.handle {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  border: 2px solid rgb(var(--strong));
-  background: rgb(var(--night));
-  color: rgb(var(--strong));
-  font-size: 1.25rem;
-  line-height: 1.75rem;
-  font-weight: 700;
-}
-
-.slider:focus-visible ~ .handle { outline: 4px solid rgb(var(--coral)); }
-
-.labels, .links, .caption, .pending { font-size: 0.875rem; line-height: 1.25rem; }
-.labels, .links { display: flex; justify-content: space-between; }
-.labels {
-  position: absolute;
-  inset-inline: 0.5rem;
-  top: 0.5rem;
-  color: rgb(var(--strong));
-  font-weight: 600;
-}
-
-.labels span { padding: 0.25rem 0.5rem; border-radius: 0.5rem; background: rgb(var(--night)); }
-.links { margin-top: 0.5rem; flex-wrap: wrap; column-gap: 0.75rem; }
-.links a { padding-block: 0.5rem; }
+.caption, .pending { font-size: 0.875rem; line-height: 1.25rem; }
 .caption { margin-bottom: 0.375rem; font-weight: 600; }
 .pending { margin-top: 0.375rem; color: rgb(var(--muted)); }
+
+@media (min-width: 640px) {
+  .pair { grid-template-columns: 1fr 1fr; }
+}

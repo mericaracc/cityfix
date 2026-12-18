@@ -16,6 +16,7 @@ import { reportFieldError, reportFields } from '../components/reportFields'
 import ReportReview from '../components/ReportReview'
 import ReportSteps from '../components/ReportSteps'
 import ReportSuccess from '../components/ReportSuccess'
+import YourReports from '../components/YourReports'
 import styles from './ReportPage.module.css'
 
 type ReportFormProps = { onSuccess: (report: PublicReport) => void }
@@ -96,7 +97,6 @@ function ReportForm({ onSuccess }: ReportFormProps) {
 
   return (
     <form noValidate onSubmit={handleSubmit} className={styles.form}>
-      <h1 className="page-title">{t('Report a problem')}</h1>
       <ReportSteps step={step} />
       {step === 1 && (
         <LocationPicker pin={pin} category={category} onChange={chooseLocation}
@@ -184,5 +184,11 @@ export default function ReportPage() {
   }
 
   if (report) return <ReportSuccess code={report.code} hasPhoto={Boolean(report.photo)} onReset={() => setReport(null)} />
-  return <ReportForm onSuccess={setReport} />
+  return (
+    <div className={styles.page}>
+      <h1 className="page-title">{t('Report a problem')}</h1>
+      <YourReports />
+      <ReportForm onSuccess={setReport} />
+    </div>
+  )
 }

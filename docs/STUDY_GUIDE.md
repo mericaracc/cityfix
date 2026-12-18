@@ -512,9 +512,9 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    The last history entry sets the current status. Dates come from the repair cycle starting at the latest Open entry. A skipped step can show a check without a date. If a fixed report is now open, the page shows when it reopened.  
    [client/src/components/ReportProgress.tsx](../client/src/components/ReportProgress.tsx) · `ReportProgress` • [client/src/components/ReportHistory.tsx](../client/src/components/ReportHistory.tsx) · `ReportHistory`
 
-113. **Why is the before/after slider a normal range input?**  
-   A range input works with touch, a mouse and arrow keys. Screen readers can announce its value. The input lies over both photos. Its value sets the clipping edge on the after photo.  
-   [client/src/components/ReportPhotos.tsx](../client/src/components/ReportPhotos.tsx) · `PhotoComparison`
+113. **How are the before and after photos shown?**  
+   The resident adds the first photo when reporting. It is labelled Before. Staff can add a photo only when they mark the report fixed. It appears beside the first one as After, or below it on a phone. Each photo is a `figure` with a `figcaption`, so the label is part of the page text. If the resident sees the wrong after photo, they can press Still broken.  
+   [client/src/components/ReportPhotos.tsx](../client/src/components/ReportPhotos.tsx) · `ReportPhotos, Photo`
 
 114. **Why does the heatmap use a second map source?**  
    The pin source merges nearby points into a bubble. A heatmap needs every location to measure density. Its separate source gets the same filtered reports without clustering. The weight is `1 + supporters / 10`, capped at 5.  

@@ -39,7 +39,7 @@ All numbers below come from the course demo. They describe the sample data only.
 
 ## 2:25–2:50 · A saves the tracking code
 
-**Do** — On **Report received**, click **Copy** and write down the actual `CF-` code. Click **Track this report**. Show **Open**, **Report received** in **Status history**, and the disabled **Your report** button. Click **Sign out**. Hand over to B.
+**Do** — On **Report received**, click **Copy** next to the tracking code and write down the actual `CF-` code. Click **View your report**. Show **Open**, **Report received** in **Status history**, and the disabled **Your report** button. Click **Sign out**. Hand over to B.
 
 **Say** — “This is our receipt. Anyone with the code can follow the repair. Amra can also find it under My reports. She can’t add support to her own report.”
 
@@ -62,7 +62,7 @@ All numbers below come from the course demo. They describe the sample data only.
 
 ## 4:50–5:30 · A checks the result as Amra
 
-**Do** — Sign in from the navigation bar as Amra again. Under **My reports**, click **Broken ramp at the west crossing**. Show the code and **Fixed**. Drag the slider between **Before** and **After**. Read the three entries in **All updates** from top to bottom.
+**Do** — Sign in from the navigation bar as Amra again. Under **My reports**, click **Broken ramp at the west crossing**. Show the code and **Fixed**. Show the **Before** and **After** photos side by side. Read the three entries in **All updates** from top to bottom.
 
 **Say** — “Amra can see both pictures and the whole sequence. Report received. Crew assigned. Repaired — thank you for reporting. Each entry has a time. The public history shows what staff did without publishing their account details.”
 
