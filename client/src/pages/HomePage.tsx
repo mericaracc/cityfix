@@ -41,6 +41,7 @@ export default function HomePage() {
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('newest')
   const [selected, setSelected] = useState<PublicReport | null>(null)
+  const [openCode, setOpenCode] = useState<string | null>(null)
   // Clearing a failed search removes the button that had focus.
   const searchInput = useRef<HTMLInputElement>(null)
 
@@ -52,35 +53,40 @@ export default function HomePage() {
     }))
   }
 
-  // Count each status before applying the status filter.
   const query = searchText(search.trim())
-  const matches = (data?.reports ?? []).filter((report) => {
-    if (category && report.category !== category) return false
-    return !query || [report.title, report.description, report.neighborhood]
-      .some((field) => searchText(field).includes(query))
-  })
+  const found = (data?.reports ?? []).filter((report) => !query ||
+    [report.title, report.description, report.neighborhood].some((field) => searchText(field).includes(query)))
+  // Count each status before applying the status filter.
+  const matches = found.filter((report) => !category || report.category === category)
 
   const place = findPlace(query)
   const visible = matches.filter(report => !status || report.status === status)
   // The API sends newest first, which also breaks ties on support.
   if (sort === 'support') visible.sort((a, b) => b.supporters - a.supporters)
 
+  // A new filter must not move the camera to an old selection or keep a hidden report open.
+  function closeReport() {
+    setSelected(null)
+    setOpenCode(null)
+  }
+
   function filterBy(key: Category) {
     setCategory(category === key ? null : key)
-    setSelected(null)
+    closeReport()
   }
 
   function clearFilters() {
     setCategory(null)
     setSearch('')
     setStatus('')
-    setSelected(null)
+    closeReport()
     searchInput.current?.focus()
   }
 
   function showOnMap(report: PublicReport) {
-    // Selecting the same card again should reopen its popup.
+    // Selecting the same card again should move the camera to it again.
     setSelected({ ...report })
+    setOpenCode(report.code)
     document.getElementById('report-map')?.scrollIntoView({ block: 'nearest' })
   }
 
@@ -106,7 +112,8 @@ export default function HomePage() {
         <a href="#report-search" className="visually-hidden">{t('Skip map to recent reports')}</a>
         <section className={styles.mapRegion} aria-label={t('Sarajevo report map')} id="report-map">
           <CityMap reports={visible} category={category} selected={selected}
-            focused={Boolean(query || status)} place={place} />
+            focused={Boolean(query || status)} place={place}
+            openCode={openCode} onOpen={setOpenCode} onSupportChange={updateSupport} />
         </section>
       </div>
       <section className={`glass ${styles.reports}`} aria-labelledby="recent">
@@ -122,23 +129,26 @@ export default function HomePage() {
               value={search}
               onChange={(event) => {
                 setSearch(event.target.value)
-                setSelected(null)
+                closeReport()
               }}
             />
           </label>
           <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
-              const count = key ? matches.filter((report) => report.status === key).length : matches.length
+              // "All" also clears the category, so it counts every report that matches the search.
+              const all = key === ''
+              const count = all ? found.length : matches.filter((report) => report.status === key).length
               return (
                 <button
                   key={key}
                   type="button"
                   className={chipStyles.chip}
                   data-tone={item.tone}
-                  aria-pressed={status === key}
+                  aria-pressed={all ? !category && !status : status === key}
                   onClick={() => {
+                    if (all) setCategory(null)
                     setStatus(key)
-                    setSelected(null)
+                    closeReport()
                   }}
                 >
                   <span className={styles.statusLabel}>{t(item.label)}</span>

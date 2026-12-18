@@ -158,15 +158,15 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 37. **Walk through what happens when Emir presses Me too.**  
    The button updates its count and pressed state right away. The client sends POST to add a row to `supports` or DELETE to remove it. The server checks permissions and returns the saved count. On failure the button restores its old state and shows the error.  
-   [client/src/components/MeTooButton.tsx](../client/src/components/MeTooButton.tsx) · `toggle` • [client/src/api.ts](../client/src/api.ts) · `setSupport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L107-L121) · `changeSupport` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport`
+   [client/src/components/MeTooButton.tsx](../client/src/components/MeTooButton.tsx) · `toggle` • [client/src/api.ts](../client/src/api.ts) · `setSupport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L107-L121) · `changeSupport` • [server/src/store.ts](../server/src/store.ts#L182-L191) · `setSupport`
 
 38. **Which requests are safe to repeat?**  
    `setSupport` deletes any row for that user and report first. It adds one row only for POST. Repeating DELETE leaves none for that pair. A report retry returns the original report when the same author reuses a `requestId`. A fresh form gets a new ID.  
-   [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport` • [server/src/store.ts](../server/src/store.ts#L73-L80) · `addReport` • [client/src/pages/ReportPage.tsx](../client/src/pages/ReportPage.tsx) · `ReportForm`
+   [server/src/store.ts](../server/src/store.ts#L182-L191) · `setSupport` • [server/src/store.ts](../server/src/store.ts#L73-L80) · `addReport` • [client/src/pages/ReportPage.tsx](../client/src/pages/ReportPage.tsx) · `ReportForm`
 
 39. **Why can’t Amra support her own report?**  
    The button reads `isMine` and disables “Your report”. The store also compares the author and user IDs. The route returns 403 if the author tries to add support.  
-   [client/src/components/MeTooButton.tsx](../client/src/components/MeTooButton.tsx) · `MeTooButton` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L107-L118) · `changeSupport`
+   [client/src/components/MeTooButton.tsx](../client/src/components/MeTooButton.tsx) · `MeTooButton` • [server/src/store.ts](../server/src/store.ts#L182-L191) · `setSupport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L107-L118) · `changeSupport`
 
 40. **Why does My reports start with three reports for Amra and none for Emir?**  
    Amra wrote three of the sample reports. Emir wrote none. The API selects reports whose `authorId` matches the current user and orders them newest first. Supporting a report leaves its author unchanged.  
@@ -305,10 +305,10 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/map/clusters.ts](../client/src/map/clusters.ts) · `addReportLayers, syncReports, reportsToGeoJSON, syncMarkers`
 
    **What does Show on map do?**  
-   Home selects the report and scrolls to the map. The camera moves to its coordinates at zoom 16, where clusters have split into pins. The popup opens when movement ends. Recenter restores the Sarajevo view at zoom 14.3.  
+   Home selects the report, opens its details card and scrolls to the map. The camera moves to its coordinates at zoom 16, where clusters have split into pins. Recenter restores the Sarajevo view at zoom 14.3.  
    [client/src/pages/HomePage.tsx](../client/src/pages/HomePage.tsx) · `showOnMap` • [client/src/components/CityMap.tsx](../client/src/components/CityMap.tsx) · `HomeReports`
 
-70. **Why do popups use `textContent`?**  
+70. **Why does the track page popup use `textContent`?**  
    A resident could type HTML in a report title. Assigning it to `textContent` displays the characters literally, so the browser cannot turn them into elements or run an event handler. We pass the finished nodes to MapLibre with `setDOMContent`.  
    [client/src/map/pins.ts](../client/src/map/pins.ts) · `openReport`
 
@@ -384,7 +384,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 85. **How would you demonstrate that two support requests cannot count twice?**  
    The support test sends two POST requests for the same user and code with `Promise.all`. Both must return the same single increase. Repeated DELETE requests must preserve another resident’s support.  
-   [server/test/helpers.ts](../server/test/helpers.ts#L112-L114) · `supportReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L390-L408) · `test` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport`
+   [server/test/helpers.ts](../server/test/helpers.ts#L112-L114) · `supportReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L390-L408) · `test` • [server/src/store.ts](../server/src/store.ts#L182-L191) · `setSupport`
 
 ## Tooling, lint and build
 
@@ -408,7 +408,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 90. **How does the bell stay up to date without WebSockets?**  
    The signed-in bell checks the inbox when it mounts, when the path changes and every 60 seconds. It skips a check if the tab is hidden. A new message can take a minute to appear. When the panel opens, `markNotificationsRead` changes `read` from 0 to 1 for that user’s unread messages.  
-   [client/src/components/NotificationBell.tsx](../client/src/components/NotificationBell.tsx) · `NotificationBell` • [server/src/routes/notifications.ts](../server/src/routes/notifications.ts#L12-L26) · `notificationRoutes` • [server/src/store.ts](../server/src/store.ts#L166-L168) · `markNotificationsRead`
+   [client/src/components/NotificationBell.tsx](../client/src/components/NotificationBell.tsx) · `NotificationBell` • [server/src/routes/notifications.ts](../server/src/routes/notifications.ts#L12-L26) · `notificationRoutes` • [server/src/store.ts](../server/src/store.ts#L178-L180) · `markNotificationsRead`
 
 91. **Why can the author reopen a report alone, but others need two votes?**  
    The author can confirm the repair failed. Requiring two other residents to agree prevents one mistaken click from reopening it. The first vote from another resident adds a row to `stillBrokenVotes`. A repeat from that resident changes nothing. A vote from a second resident reopens the report and clears its votes.  
@@ -561,7 +561,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/index.css](../client/src/index.css) · `html.light` • [client/index.html](../client/index.html) • [client/src/components/DisplaySettings.tsx](../client/src/components/DisplaySettings.tsx) · `DisplaySettings` • [client/src/map/BaseMap.tsx](../client/src/map/BaseMap.tsx) · `usePageTheme`
 
 124. **How do you test React components?**  
-   Vitest runs the tests in jsdom. Testing Library finds controls by role and label. The report form test replaces the API and location picker with stand-ins. It checks that retrying sends the same request ID. The root `npm test` runs the 113 server tests first, then the 42 client tests.  
+   Vitest runs the tests in jsdom. Testing Library finds controls by role and label. The report form test replaces the API and location picker with stand-ins. It checks that retrying sends the same request ID. The root `npm test` runs the 116 server tests first, then the 48 client tests.  
    [client/src/pages/ReportPage.test.tsx](../client/src/pages/ReportPage.test.tsx) • [client/src/test/setup.ts](../client/src/test/setup.ts) • [client/vite.config.ts](../client/vite.config.ts) • [package.json](../package.json) · `scripts.test` • [.github/workflows/ci.yml](../.github/workflows/ci.yml)
 
 ## Course stack
@@ -588,7 +588,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 130. **How does CityFix count each resident only once per report?**  
    Both `supports` and `stillBrokenVotes` store `userId` and `reportId`. `setSupport` deletes the old pair before adding support. `markStillBroken` reads the votes for that report and skips a resident who already voted. Emir can still vote on other reports.  
-   [server/src/database.ts](../server/src/database.ts#L54-L64) · `supports, stillBrokenVotes` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport` • [server/src/store.ts](../server/src/store.ts#L147-L164) · `markStillBroken`
+   [server/src/database.ts](../server/src/database.ts#L54-L64) · `supports, stillBrokenVotes` • [server/src/store.ts](../server/src/store.ts#L182-L191) · `setSupport` • [server/src/store.ts](../server/src/store.ts#L147-L164) · `markStillBroken`
 
 131. **Why do tests use `cityfix-test.db`?**  
    Tests clear and refill tables. `database.ts` chooses `server/data/cityfix-test.db` when `NODE_ENV=test` or the Node test runner is active. This keeps `server/data/cityfix.db` safe. The test files share one SQLite file, so `npm test` runs the server files one at a time.  
@@ -627,3 +627,18 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 139. **How does CityFix refuse swear words, and why does it compare whole words?**  
    `hasOffensiveWords` makes the text lowercase, removes Bosnian accents and reads look-alike characters such as `1` and `$` as letters. Then it checks every word against two lists. `words` must match the whole word, such as `ass` or `kurac`. `stems` match the start of a word, so `jeb` also catches jebem and jebote. Searching inside words would block ordinary words like `class`, `hljeb` (bread) and `žlijeb` (gutter). The server checks reports and names. The client has an identical copy, so the form shows the error before sending, and a test fails if the two files differ.  
    [server/src/profanity.ts](../server/src/profanity.ts) · `hasOffensiveWords, plainWords, pattern` • [server/src/validation.ts](../server/src/validation.ts) · `reportError, registrationError` • [client/src/components/reportFields.ts](../client/src/components/reportFields.ts) · `reportFieldError` • [server/test/profanity.test.ts](../server/test/profanity.test.ts)
+
+## Staff delete, map details and All (phase 22)
+
+140. **What happens when staff delete a report?**  
+   The row asks “Delete this report? This cannot be undone.” first. `DELETE /api/admin/reports/:code` is staff-only. `deleteReport` runs one SQL `DELETE` per table: supports, still-broken votes, status history, notifications with that code, then the report. Deleting the rows first leaves nothing pointing at a missing report. The route then removes the photo files and answers 204 with no body. The author is not told.  
+   [server/src/store.ts](../server/src/store.ts) · `deleteReport` • [server/src/routes/admin.ts](../server/src/routes/admin.ts) · `adminRoutes` • [client/src/components/admin/AdminReportRow.tsx](../client/src/components/admin/AdminReportRow.tsx) · `confirmDelete` • [server/test/admin.test.ts](../server/test/admin.test.ts)
+
+141. **Why is the pin's detail a card over the map and not a MapLibre popup?**  
+   MapLibre fills a popup with plain DOM nodes, outside React. Me too needs React state, the signed-in user and toasts. Putting React inside the popup would need `createPortal`, and the popup closed whenever the list changed after Me too. The card is an ordinary component that `CityMap` renders above the map. It finds the open report in the current list, so new support counts show at once and a filter that hides the report also closes the card.  
+   [client/src/components/ReportPreview.tsx](../client/src/components/ReportPreview.tsx) · `ReportPreview` • [client/src/components/CityMap.tsx](../client/src/components/CityMap.tsx) · `HomeReports` • [client/src/map/pins.ts](../client/src/map/pins.ts) · `addReportPin`
+
+142. **Why does All also clear the category?**  
+   Residents read All as “show everything”. Earlier it only cleared the status, so with Roads chosen it still showed only roads. Now it clears both. Its count is every report that matches the search, and it is pressed only when no category and no status is chosen.  
+   [client/src/pages/HomePage.tsx](../client/src/pages/HomePage.tsx) · `HomePage`
+

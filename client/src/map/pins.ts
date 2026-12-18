@@ -53,15 +53,15 @@ export function openReport(map: Map, popup: Popup, report: PublicReport, t: Tran
   popup.remove().setLngLat(report).setDOMContent(content).addTo(map)
 }
 
-export function addReportPin(map: Map, popup: Popup, report: PublicReport, t: Translate, pulse = false) {
+export function addReportPin(map: Map, report: PublicReport, t: Translate, onClick: () => void, pulse = false) {
   const { category, title, status } = report
   const element = createPin(category, t)
   element.setAttribute('aria-label', t(categories[category].label) + ' — ' + title + ', ' + t(statuses[status].label))
   if (pulse && status !== 'fixed') element.classList.add('pulsing')
   element.addEventListener('click', (event) => {
-    // A click on the map itself closes the popup.
+    // On the track page a click on the map itself closes the popup this click opens.
     event.stopPropagation()
-    openReport(map, popup, report, t)
+    onClick()
   })
   return new Marker({ element, anchor: 'bottom', opacity: status === 'fixed' ? 0.55 : 1 })
     .setLngLat(report).addTo(map)

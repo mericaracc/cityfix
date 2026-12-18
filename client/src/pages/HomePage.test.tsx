@@ -68,3 +68,17 @@ test('clearing an empty search restores all reports and focuses the search box',
   expect(document.activeElement).toBe(input)
   expect(screen.getByText('2 reports shown')).toBeTruthy()
 })
+
+test('All clears the category as well as the status', () => {
+  const roads = screen.getByRole('button', { name: 'Roads' })
+  fireEvent.click(roads)
+  expect(screen.getByText('1 report shown')).toBeTruthy()
+  const all = screen.getByRole('button', { name: /^All/ })
+  // With Roads chosen, All still counts and offers every report.
+  expect(within(all).getByText('(2)')).toBeTruthy()
+  expect(all.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(all)
+  expect(screen.getByText('2 reports shown')).toBeTruthy()
+  expect(roads.getAttribute('aria-pressed')).toBe('false')
+  expect(all.getAttribute('aria-pressed')).toBe('true')
+})

@@ -6,11 +6,11 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ## What you can do
 
-- **Explore** the Sarajevo map and Recent reports together. Select Roads, Garbage, Streetlights or Accessibility to filter both. Select the same category again to clear it. Click a count bubble to zoom in, or choose **Show on map** on a card to open its pin. The home statistics stay citywide.
+- **Explore** the Sarajevo map and Recent reports together. Select Roads, Garbage, Streetlights or Accessibility to filter both. Select the same category again to clear it, or choose **All** to show every report. Click a count bubble to zoom in. Click a pin, or choose **Show on map** on a card, to see its photo, details and **Me too** over the map. The home statistics stay citywide.
 - **Report a problem** as a resident. Drop or drag a pin, use your location or choose a neighborhood. Add a title, description and optional photo. Reports and account names with English or Bosnian swear words are refused.
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents see their newest reports above the form on the **Report** page and can open **My reports** by selecting their name.
-- **Manage the queue** as staff. Review resident photos, filter by status or category, change a status, leave a public note, attach a repair photo or reopen a report.
+- **Manage the queue** as staff. Review resident photos, filter by status or category, change a status, leave a public note, attach a repair photo, reopen a report or delete it after a confirmation.
 - **Get notified** when staff update a report you made or supported. Open the bell to mark all notifications as read.
 - **Say it is still broken** on a fixed report. If its author says so, or two residents do, the report reopens. Staff and other people following the report get a notification.
 - **Switch language** between English and Bosnian (EN | BS in the top bar). The browser remembers your choice.

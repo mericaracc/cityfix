@@ -1,11 +1,12 @@
 import { useT } from '../i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { LngLatBounds, type Map } from 'maplibre-gl'
-import type { Category, Point, PublicReport } from '../types'
+import type { Category, Point, PublicReport, Support } from '../types'
 import BaseMap from '../map/BaseMap'
 import { homeView, moveMap } from '../map/view'
 import { addReportLayers, showHeatmap, syncMarkers, syncReports } from '../map/clusters'
 import { addReportPin, createPopup, openReport } from '../map/pins'
+import ReportPreview from './ReportPreview'
 import styles from './CityMap.module.css'
 
 // Sits in a bar above the map, not on it: a button on the map can cover a pin,
@@ -42,12 +43,19 @@ type CityMapProps = {
   // True while a search or status filter is active.
   focused: boolean
   place: (Point & { name: string }) | null
+  // The report whose details card is open.
+  openCode: string | null
+  onOpen: (code: string | null) => void
+  onSupportChange: (code: string, support: Support) => void
 }
 
-function HomeReports({ map, reports, category, selected, focused, place, heatmap }: CityMapProps & { map: Map; heatmap: boolean }) {
+function HomeReports({
+  map, reports, category, selected, focused, place, openCode, onOpen, onSupportChange, heatmap,
+}: CityMapProps & { map: Map; heatmap: boolean }) {
   const t = useT()
-  const [popup] = useState(createPopup)
   const currentReports = useRef(reports)
+  // Found in the current list, so a filter that hides the report also closes its card.
+  const open = heatmap ? undefined : reports.find((report) => report.code === openCode)
 
   useEffect(() => {
     addReportLayers(map)
@@ -63,18 +71,15 @@ function HomeReports({ map, reports, category, selected, focused, place, heatmap
   }, [map, heatmap])
 
   useEffect(() => {
-    // A filter or view change can hide the pin behind an open popup.
-    popup.remove()
-    // Unmount the HTML buttons too, so hidden pins cannot receive focus.
-    if (!heatmap) return syncMarkers(map, popup, reports, t)
-  }, [map, popup, reports, t, heatmap])
+    // Unmount the HTML buttons in heatmap view, so hidden pins cannot receive focus.
+    if (!heatmap) return syncMarkers(map, reports, t, onOpen)
+  }, [map, reports, t, heatmap, onOpen])
 
   // Leave the previous close-up when a category filter changes.
   useEffect(() => {
     map.stop()
-    popup.remove()
     map.jumpTo(homeView)
-  }, [map, popup, category])
+  }, [map, category])
 
   // A search or status filter can leave every match outside the opening view,
   // so the map looks empty. Go to a typed place, else fit the matches; go home when filters clear.
@@ -86,7 +91,6 @@ function HomeReports({ map, reports, category, selected, focused, place, heatmap
       const matches = currentReports.current
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
       const angle = { pitch: homeView.pitch, bearing: homeView.bearing, duration: motion }
-      popup.remove()
       if (!focused) {
         map.easeTo({ ...homeView, duration: motion })
       } else if (place) {
@@ -98,7 +102,7 @@ function HomeReports({ map, reports, category, selected, focused, place, heatmap
       }
     }, focused ? 500 : 0)
     return () => clearTimeout(timer)
-  }, [map, popup, focused, ids, place])
+  }, [map, focused, ids, place])
 
   useEffect(() => {
     // Only a new selection should move the camera, even when support counts change.
@@ -106,18 +110,12 @@ function HomeReports({ map, reports, category, selected, focused, place, heatmap
     const report = currentReports.current.find((item) => item.id === selected.id)
     if (!report) return
     map.stop()
-    popup.remove()
-    // A selected report might still be inside a bubble. Zoom beyond the
-    // clustering threshold and open it directly from the list data.
-    const open = () => openReport(map, popup, report, t)
-    map.once('moveend', open)
+    // A selected report might still be inside a bubble. Zoom beyond the clustering threshold.
     moveMap(map, { center: report, zoom: 16, duration: 650 }, true)
-    return () => { map.off('moveend', open) }
-  }, [map, popup, selected, t])
+  }, [map, selected])
 
   function reset() {
     map.stop()
-    popup.remove()
     moveMap(map, homeView)
   }
 
@@ -131,6 +129,7 @@ function HomeReports({ map, reports, category, selected, focused, place, heatmap
           <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
         </svg>
       </button>
+      {open && <ReportPreview report={open} onClose={() => onOpen(null)} onSupportChange={onSupportChange} />}
     </>
   )
 }
@@ -155,7 +154,7 @@ function TrackedPin({ map, report }: { map: Map; report: PublicReport }) {
   useEffect(() => {
     const popup = createPopup()
     map.jumpTo({ center: report })
-    const marker = addReportPin(map, popup, report, t)
+    const marker = addReportPin(map, report, t, () => openReport(map, popup, report, t))
     return () => {
       marker.remove()
       popup.remove()

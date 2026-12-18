@@ -32,6 +32,18 @@
   gap: 0.5rem;
 }
 
+.delete { color: rgb(var(--danger)); }
+
+.confirmation {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(var(--danger) / 0.6);
+  border-radius: 0.75rem;
+}
+.confirmation > * + * { margin-top: 0.5rem; }
+.confirmation p { font-size: 0.875rem; color: rgb(var(--strong)); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .update[aria-expanded="true"] {
   border-color: rgb(var(--coral));
   background: rgb(var(--coral) / 0.1);
@@ -52,6 +64,6 @@
 }
 
 @media (min-width: 1024px) {
-  .summary { grid-template-columns: minmax(0, 1fr) 10rem 7rem 14rem; }
+  .summary { grid-template-columns: minmax(0, 1fr) 10rem 7rem 19rem; }
   .support { flex-direction: column; }
 }

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
-import { admin, cookie, resetDatabase, snapshot, get, login, patchReport, resident, seeded } from './helpers.ts';
+import {
+  admin, cookie, resetDatabase, snapshot, get, jpeg, login, otherResident, patchReport, removeReport, repairForm,
+  reportForm, resident, seeded, stillBroken, supportReport, uploadsDir,
+} from './helpers.ts';
 
 test('admin summary requires a session', async () => {
   await get('/admin/summary').expect(401);
@@ -154,4 +158,32 @@ test('simultaneous requests for the same status append only one history entry', 
   const { reports } = snapshot();
   assert.equal(reports[0].status, 'in_progress');
   assert.equal(reports[0].history.length, history.length + 1);
+});
+
+test('only staff can delete a report', async () => {
+  const code = seeded.reports[0].code;
+  await removeReport(null, code).expect(401);
+  await removeReport(cookie(await login(resident)), code).expect(403);
+  assert.deepEqual(snapshot(), seeded);
+});
+
+test('deleting an unknown report returns 404', async () => {
+  await removeReport(cookie(await login(admin)), 'CF-NONE00').expect(404, { error: 'No report with this tracking code' });
+});
+
+test('staff delete a report with its support, votes, history, notifications and photos', async () => {
+  const author = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { body: { report } } = await reportForm(author).attach('photo', jpeg, 'pothole.jpg').expect(201);
+  await supportReport(cookie(await login(otherResident)), report.code).expect(200);
+  await repairForm(staff, report.code).expect(200);
+  await stillBroken(author, report.code).expect(200);
+  assert.equal((await readdir(uploadsDir)).length, 2);
+
+  await removeReport(staff, report.code.toLowerCase()).expect(204);
+  await get('/reports/' + report.code).expect(404);
+  await removeReport(staff, report.code).expect(404);
+  assert.deepEqual(await readdir(uploadsDir), []);
+  // Every row the report had in the other tables is gone too.
+  assert.deepEqual(snapshot(), seeded);
 });

@@ -1,5 +1,5 @@
 import type { FeatureCollection, Point as GeoPoint } from 'geojson'
-import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap, Marker, Popup } from 'maplibre-gl'
+import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap, Marker } from 'maplibre-gl'
 import type { Translate } from '../i18n/useLanguage'
 import type { PublicReport } from '../types'
 import { moveMap } from './view'
@@ -98,7 +98,7 @@ function visibleReports(map: MapLibreMap, byId: Map<string, PublicReport>) {
   return visible
 }
 
-export function syncMarkers(map: MapLibreMap, popup: Popup, reports: PublicReport[], t: Translate) {
+export function syncMarkers(map: MapLibreMap, reports: PublicReport[], t: Translate, onOpen: (code: string) => void) {
   const byId = new Map(reports.map((report) => [report.id, report]))
   const markers = new Map<string, Marker>()
 
@@ -106,7 +106,7 @@ export function syncMarkers(map: MapLibreMap, popup: Popup, reports: PublicRepor
     if (!map.isSourceLoaded('reports')) return
     const visible = visibleReports(map, byId)
     for (const [id, report] of visible) {
-      if (!markers.has(id)) markers.set(id, addReportPin(map, popup, report, t, true))
+      if (!markers.has(id)) markers.set(id, addReportPin(map, report, t, () => onOpen(report.code), true))
     }
     for (const [id, marker] of markers) {
       if (!visible.has(id)) {
