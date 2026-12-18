@@ -133,12 +133,10 @@ const bs: Record<string, string> = {
   'Remove': 'Ukloni',
   'Sending…': 'Slanje…',
   'Submit report': 'Pošalji prijavu',
-  'Save your tracking code to check for updates.': 'Sačuvaj kod za praćenje statusa prijave.',
   'Your photo will be public after a staff member checks it.': 'Tvoja fotografija bit će javno dostupna nakon što je osoblje pregleda.',
   'Copy': 'Kopiraj',
   'Copied': 'Kopirano',
   'Could not copy automatically. Select the tracking code and copy it manually.': 'Automatsko kopiranje nije uspjelo. Označi kod za praćenje i kopiraj ga ručno.',
-  'Track this report': 'Prati ovu prijavu',
   'Report another': 'Prijavi još jedan problem',
 
   // Tracking and standard history entries
@@ -156,6 +154,11 @@ const bs: Record<string, string> = {
   'Status history': 'Historija statusa',
   'Track another report': 'Prati drugu prijavu',
   'Report received': 'Prijava je zaprimljena',
+  'You can follow it under Your reports on the Report page.': 'Možeš je pratiti u dijelu Tvoje prijave na stranici Prijavi.',
+  'View your report': 'Pogledaj svoju prijavu',
+  'Tracking code to share:': 'Kod za praćenje koji možeš podijeliti:',
+  'Your reports': 'Tvoje prijave',
+  'See all ({count})': 'Prikaži sve ({count})',
   'Your photo was removed because it did not show the problem.': 'Tvoja fotografija je uklonjena jer nije prikazivala prijavljeni problem.',
   'Reopened for another look': 'Prijava je ponovo otvorena radi dodatne provjere',
   'Crew assigned': 'Ekipa je zadužena za rješavanje problema',
@@ -258,10 +261,6 @@ const bs: Record<string, string> = {
   'Received': 'Zaprimljeno',
   'Reopened on {date}': 'Prijava je ponovo otvorena {date}',
   'All updates': 'Sve promjene',
-  'Compare before and after photos': 'Uporedi fotografije prije i poslije popravke',
-  '{n} % after': '{n} % fotografije poslije popravke',
-  'Open before photo': 'Otvori fotografiju prije popravke',
-  'Open after photo': 'Otvori fotografiju poslije popravke',
 
   // Phase 13 — Lane C
   'Map view': 'Prikaz karte',

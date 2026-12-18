@@ -804,3 +804,19 @@ The user asked to use only what the lecture shows, so Prisma and PostgreSQL are 
   (`.env` stays optional for `PORT` and `CITYFIX_ADMIN_PASSWORD`).
 - **Docs:** README, CODE_TOUR, STUDY_GUIDE and ACCESSIBILITY lose Prisma/PostgreSQL text; answers explain the
   same ideas with SQL and better-sqlite3. No new topics beyond the lecture.
+
+## Phase 20 — Your reports on the Report page, plain before/after photos (decided 2026-12-18)
+Asked by the user after testing the live site.
+- **Your reports:** on `/report`, a signed-in resident sees a "Your reports" box under the page title and above
+  the form (`client/src/components/YourReports.tsx`): the newest three of `GET /api/reports/mine`, each a link
+  to `/track/:code` with its status chip, and "See all (n)" to `/account`. Hidden when the resident has none.
+  The page title moves out of the form so the headings stay in order (h1, then h2 Your reports).
+- **After submitting:** "Report received" says the report is under Your reports. The main button is
+  "View your report" (`/track/:code`). The tracking code stays, smaller, as "Tracking code to share" with
+  Copy, because people without an account follow a report by its code.
+- **Photos:** the before/after slider (range input + clip-path) from phase 13 is removed. The resident's photo
+  is labelled Before; the staff photo added when marking fixed is labelled After; side by side from 640 px,
+  stacked below. A single photo has no label. No location check on the after photo (the user decided against
+  it); the safeguard is the resident's Still broken button.
+- No server change. Client tests: the success test uses "View your report"; a new test checks the Your reports list.
+

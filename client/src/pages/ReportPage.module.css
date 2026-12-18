@@ -1,5 +1,5 @@
-.form { width: 94%; max-width: 42rem; margin: 1.5rem auto; }
-.form > * + * { margin-top: 1rem; }
+.page { width: 94%; max-width: 42rem; margin: 1.5rem auto; }
+.page > * + *, .form > * + * { margin-top: 1rem; }
 
 .panel { min-width: 0; padding: 1rem; }
 .panel > * + * { margin-top: 1.25rem; }

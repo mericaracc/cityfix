@@ -114,17 +114,17 @@ The list and map both receive `visible`. City totals come from the original resp
 
 ### Stop 14. Submit the four-step form
 
-[client/src/pages/ReportPage.tsx lines 23–35](../client/src/pages/ReportPage.tsx#L23-L35) · [client/src/pages/ReportPage.tsx lines 54–94](../client/src/pages/ReportPage.tsx#L54-L94) · [client/src/components/LocationPicker.tsx lines 65–90](../client/src/components/LocationPicker.tsx#L65-L90) · [client/src/api.ts lines 89–91](../client/src/api.ts#L89-L91) · [client/src/pages/ReportPage.test.tsx lines 164–175](../client/src/pages/ReportPage.test.tsx#L164-L175)
+[client/src/pages/ReportPage.tsx lines 24–36](../client/src/pages/ReportPage.tsx#L24-L36) · [client/src/pages/ReportPage.tsx lines 55–95](../client/src/pages/ReportPage.tsx#L55-L95) · [client/src/pages/ReportPage.tsx lines 186–194](../client/src/pages/ReportPage.tsx#L186-L194) · [client/src/components/YourReports.tsx lines 9–32](../client/src/components/YourReports.tsx#L9-L32) · [client/src/components/LocationPicker.tsx lines 65–90](../client/src/components/LocationPicker.tsx#L65-L90) · [client/src/api.ts lines 89–91](../client/src/api.ts#L89-L91) · [client/src/pages/ReportPage.test.tsx lines 165–176](../client/src/pages/ReportPage.test.tsx#L165-L176)
 
-One `ReportForm` holds the pin, category, text, photo and request ID. The neighborhood list can place the pin without a map. The first three submits check the current step. Step four calls `createReport`. Read the test that retries after an error.
+Above the form, `YourReports` loads the resident's own reports with `getMyReports` and shows the newest three with their status. One `ReportForm` holds the pin, category, text, photo and request ID. The neighborhood list can place the pin without a map. The first three submits check the current step. Step four calls `createReport`. Read the test that retries after an error.
 
 **Check yourself** — Which value must stay the same for the server to return the first tracking code?
 
 ### Stop 15. Track a repair and vote
 
-[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 8–27](../client/src/components/ReportPhotos.tsx#L8-L27) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/store.ts lines 147–164](../server/src/store.ts#L147-L164)
+[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 19–39](../client/src/components/ReportPhotos.tsx#L19-L39) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/store.ts lines 147–164](../server/src/store.ts#L147-L164)
 
-The latest history entry sets the current step. The range input controls how much of the repair photo shows. Me too changes the count immediately and restores the old value on error. A Still broken vote can reopen a fixed report.
+The latest history entry sets the current step. The resident's photo shows as Before. When staff mark the report fixed with a photo, it shows beside it as After. Me too changes the count immediately and restores the old value on error. A Still broken vote can reopen a fixed report.
 
 **Check yourself** — How does the tracking page avoid showing a date from an earlier repair?
 
@@ -154,7 +154,7 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 ## Trace one code together
 
-1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 66–71](../server/src/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–43](../client/src/components/ReportSuccess.tsx#L32-L43) shows it.
+1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 66–71](../server/src/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–46](../client/src/components/ReportSuccess.tsx#L32-L46) shows it.
 2. Follow `/track/CF-3CYQ9B` through [client/src/App.tsx lines 29–30](../client/src/App.tsx#L29-L30) and [client/src/pages/TrackPage.tsx lines 86–91](../client/src/pages/TrackPage.tsx#L86-L91).
 3. Find the GET request in [client/src/api.ts lines 93–94](../client/src/api.ts#L93-L94). Read the lookup in [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94).
 4. Explain which fields reach [client/src/components/ReportHistory.tsx lines 14–35](../client/src/components/ReportHistory.tsx#L14-L35) when Amra opens the page and when Lejla opens it.

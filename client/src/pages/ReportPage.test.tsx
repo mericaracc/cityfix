@@ -1,8 +1,8 @@
 // Residents can correct mistakes, review their report and submit it once.
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { createReport, getNearbyReports } from '../api'
+import { createReport, getMyReports, getNearbyReports } from '../api'
 import { ToastProvider } from '../components/Toast'
 import { LanguageProvider } from '../i18n/LanguageProvider'
 import { useT } from '../i18n/useLanguage'
@@ -31,6 +31,7 @@ vi.mock('../components/LocationPicker', () => ({
 
 beforeEach(() => {
   vi.mocked(getNearbyReports).mockResolvedValue({ reports: [] })
+  vi.mocked(getMyReports).mockResolvedValue({ reports: [] })
   render(
     <MemoryRouter initialEntries={['/report']}>
       <LanguageProvider>
@@ -153,7 +154,7 @@ test('a second click while sending creates only one report and shows its trackin
   const sending = screen.getByRole<HTMLButtonElement>('button', { name: 'Sending…' })
   expect(sending.disabled).toBe(true)
   fireEvent.click(sending)
-  const link = await screen.findByRole('link', { name: 'Track this report' })
+  const link = await screen.findByRole('link', { name: 'View your report' })
   expect(link.getAttribute('href')).toBe('/track/CF-ABC123')
   expect(createReport).toHaveBeenCalledTimes(1)
   expect(createReport).toHaveBeenCalledWith({
@@ -173,4 +174,23 @@ test('retrying from review after an error reuses the request ID', async () => {
   const firstReport = vi.mocked(createReport).mock.calls[0][0]
   expect(firstReport.requestId).toBeTruthy()
   expect(createReport).toHaveBeenNthCalledWith(2, firstReport)
+})
+
+test('the report page lists the resident\'s newest three reports with their status', async () => {
+  cleanup()
+  const mine = ['Broken bench', 'Overflowing bin', 'Dark underpass', 'Loose railing']
+    .map((title, index) => makeReport({ id: String(index), code: 'CF-MINE0' + index, title }))
+  vi.mocked(getMyReports).mockResolvedValue({ reports: mine })
+  render(
+    <MemoryRouter initialEntries={['/report']}>
+      <LanguageProvider>
+        <ToastProvider><ReportPage /></ToastProvider>
+      </LanguageProvider>
+    </MemoryRouter>,
+  )
+  const list = await screen.findByRole('region', { name: 'Your reports' })
+  const links = within(list).getAllByRole('link')
+  expect(links.map((link) => link.textContent)).toEqual(['See all (4)', 'Broken bench', 'Overflowing bin', 'Dark underpass'])
+  expect(links[1].getAttribute('href')).toBe('/track/CF-MINE00')
+  expect(within(list).getAllByText('Open')).toHaveLength(3)
 })
