@@ -70,7 +70,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 16. **How do two simultaneous registrations avoid creating the same email twice?**  
    The route trims and lowercases the email. After hashing the password, it calls `addUser`. `addUser` checks the email and inserts the user without an `await` between those steps. In one Express process, the next check finds the saved email and the route returns 409.  
-   [server/src/validation.ts](../server/src/validation.ts#L63-L65) · `normalizeEmail` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L54) · `authRoutes` • [server/src/store.ts](../server/src/store.ts#L59-L64) · `addUser` • [server/src/store.ts](../server/src/store.ts#L37-L41) · `insertUser`
+   [server/src/validation.ts](../server/src/validation.ts#L65-L67) · `normalizeEmail` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L54) · `authRoutes` • [server/src/store.ts](../server/src/store.ts#L59-L64) · `addUser` • [server/src/store.ts](../server/src/store.ts#L37-L41) · `insertUser`
 
 17. **How is a tracking code different from a report ID?**  
    The store gives each new report a UUID for its `id`. The public tracking code starts with `CF-` followed by six random uppercase letters or digits. If `findReport` finds that code in SQLite, `addReport` tries another one.  
@@ -116,7 +116,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 27. **Which registration rules run on the server?**  
    A trimmed name needs 2–60 characters. The email must match the format check and fit in 254 characters. A password needs 8–72 characters, a letter and a digit.  
-   [server/src/validation.ts](../server/src/validation.ts#L67-L80) · `registrationError` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L38) · `authRoutes`
+   [server/src/validation.ts](../server/src/validation.ts#L69-L85) · `registrationError` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L38) · `authRoutes`
 
 28. **Which identity fields leave the server?**  
    The account response contains ID, name, email, role and creation date. Reports expose counts. Signed-in viewers also get `isMine`, `supportedByMe` and `stillBrokenByMe`. Staff can see who changed a status. The author ID and voter lists stay private.  
@@ -130,11 +130,11 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 30. **What stops someone from submitting a pin outside Sarajevo?**  
    The server requires finite numeric coordinates within latitude 43.82–43.88 and longitude 18.30–18.45. It converts multipart strings to numbers. JSON must already contain numbers.  
-   [server/src/routes/reports.ts](../server/src/routes/reports.ts#L12-L16) · `coordinate` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L37-L46) · `createReport` • [server/src/validation.ts](../server/src/validation.ts#L15-L22) · `reportLocationError`
+   [server/src/routes/reports.ts](../server/src/routes/reports.ts#L12-L16) · `coordinate` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L37-L46) · `createReport` • [server/src/validation.ts](../server/src/validation.ts#L16-L23) · `reportLocationError`
 
 31. **Which report text and categories are valid?**  
    After trimming, a title needs 5–80 characters and a description needs 10–1000. Both must pass the word checks in question 107. The category must be `roads`, `garbage`, `streetlights` or `accessibility`.  
-   [server/src/validation.ts](../server/src/validation.ts#L3-L51) · `reportError, reportLocationError`
+   [server/src/validation.ts](../server/src/validation.ts#L4-L53) · `reportError, reportLocationError`
 
 32. **Could a client create an already fixed report?**  
    The route takes the author from the session. The store sets `open` and creates the first note, “Report received”. There are no support rows yet. Sending a different status in the body has no effect.  
@@ -150,11 +150,11 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 35. **How does the hourly limit handle simultaneous reports?**  
    `addReport` counts rows for this `authorId` with `createdAt` later than one hour ago. The count and insert run synchronously. Once ten rows qualify, the route returns 429 for a new report. The limit survives a restart because SQLite keeps the rows.  
-   [server/src/store.ts](../server/src/store.ts#L82-L98) · `addReport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L48-L59) · `createReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L220-L239)
+   [server/src/store.ts](../server/src/store.ts#L82-L98) · `addReport` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L48-L59) · `createReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L228-L247)
 
 36. **What happens when someone types a lowercase tracking code?**  
    The form accepts either case and navigates with an uppercase code. The API also uppercases the lookup. An unknown code returns 404 with “No report with this tracking code”.  
-   [client/src/pages/TrackPage.tsx](../client/src/pages/TrackPage.tsx) · `TrackingForm, track` • [server/src/validation.ts](../server/src/validation.ts#L58-L61) · `normalizeCode` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L90-L94) · `reportRoutes` • [server/src/publicReport.ts](../server/src/publicReport.ts#L3-L6) · `reportNotFound`
+   [client/src/pages/TrackPage.tsx](../client/src/pages/TrackPage.tsx) · `TrackingForm, track` • [server/src/validation.ts](../server/src/validation.ts#L60-L63) · `normalizeCode` • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L90-L94) · `reportRoutes` • [server/src/publicReport.ts](../server/src/publicReport.ts#L3-L6) · `reportNotFound`
 
 37. **Walk through what happens when Emir presses Me too.**  
    The button updates its count and pressed state right away. The client sends POST to add a row to `supports` or DELETE to remove it. The server checks permissions and returns the saved count. On failure the button restores its old state and shows the error.  
@@ -170,13 +170,13 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 40. **Why does My reports start with three reports for Amra and none for Emir?**  
    Amra wrote three of the sample reports. Emir wrote none. The API selects reports whose `authorId` matches the current user and orders them newest first. Supporting a report leaves its author unchanged.  
-   [server/data/seed.json](../server/data/seed.json#L10-L26) • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L82-L88) · `reportRoutes` • [server/test/reports.test.ts](../server/test/reports.test.ts#L315-L328) • [client/src/pages/AccountPage.tsx](../client/src/pages/AccountPage.tsx) · `AccountPage`
+   [server/data/seed.json](../server/data/seed.json#L10-L26) • [server/src/routes/reports.ts](../server/src/routes/reports.ts#L82-L88) · `reportRoutes` • [server/test/reports.test.ts](../server/test/reports.test.ts#L323-L336) • [client/src/pages/AccountPage.tsx](../client/src/pages/AccountPage.tsx) · `AccountPage`
 
 ## Admin
 
 41. **How does the staff queue decide what comes first?**  
    The route loads the reports and adds support counts. JavaScript’s `Array.sort` puts Open first, then In progress, then Fixed. Within a status, more support comes first. The oldest report wins a tie.  
-   [server/src/routes/admin.ts](../server/src/routes/admin.ts#L45-L54) · `adminRoutes` • [server/src/validation.ts](../server/src/validation.ts#L3-L5) · `statuses`
+   [server/src/routes/admin.ts](../server/src/routes/admin.ts#L45-L54) · `adminRoutes` • [server/src/validation.ts](../server/src/validation.ts#L4-L6) · `statuses`
 
 42. **Where are queue filters applied?**  
    The API accepts both status and category and rejects invalid values. The page requests all statuses in the selected category, then filters by status locally so it can count each tab.  
@@ -376,7 +376,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 83. **How can a test check an eight-hour expiry without waiting eight hours?**  
    Node’s mock timers control Date. The test signs in, advances the clock eight hours, replays the cookie and expects a null user.  
-   [server/test/helpers.ts](../server/test/helpers.ts#L100-L106) · `login, cookie` • [server/test/auth.test.ts](../server/test/auth.test.ts#L161-L166) · `test`
+   [server/test/helpers.ts](../server/test/helpers.ts#L100-L106) · `login, cookie` • [server/test/auth.test.ts](../server/test/auth.test.ts#L163-L168) · `test`
 
 84. **How do tests catch accidental leaks of private fields?**  
    `checkResponse` searches response text for keys such as `passwordHash`, `authorId`, `requestId` and `byId`. For an error it also checks that the body contains just one nonempty error string.  
@@ -384,7 +384,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 85. **How would you demonstrate that two support requests cannot count twice?**  
    The support test sends two POST requests for the same user and code with `Promise.all`. Both must return the same single increase. Repeated DELETE requests must preserve another resident’s support.  
-   [server/test/helpers.ts](../server/test/helpers.ts#L112-L114) · `supportReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L382-L400) · `test` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport`
+   [server/test/helpers.ts](../server/test/helpers.ts#L112-L114) · `supportReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L390-L408) · `test` • [server/src/store.ts](../server/src/store.ts#L170-L179) · `setSupport`
 
 ## Tooling, lint and build
 
@@ -448,7 +448,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 99. **How do we test the last slot in the hourly quota?**  
    The test creates nine reports for Amra. Then it sends two new requests together and waits for both with `Promise.all`. One request saves the tenth report before the other counts. The test expects one 201, one 429 and exactly ten new reports.  
-   [server/src/store.ts](../server/src/store.ts#L82-L104) · `addReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L233-L239)
+   [server/src/store.ts](../server/src/store.ts#L82-L104) · `addReport` • [server/test/reports.test.ts](../server/test/reports.test.ts#L241-L247)
 
 100. **What does idempotency mean, and how does `requestId` prevent duplicates?**  
    An idempotent operation has the same effect when repeated. One form keeps one `requestId`. Before checking the quota, `addReport` looks for a row with the same `authorId` and `requestId`. On a match it returns the saved report. The upload helper discards any new photo.  
@@ -486,11 +486,11 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 107. **What counts as meaningful report text?**  
    After the length check, a title needs at least one word and a description needs at least three. A word is a run of two or more Unicode letters, so č, ć, š, ž and đ count. At least half of the non-space characters must be letters. Six or more copies of the same character in a row fail the check. “Rupa na cesti kod škole” passes all three checks. “1231231231” meets the description length limit but contains no words.  
-   [server/src/validation.ts](../server/src/validation.ts#L24-L34) · `meaningfulTextError` • [client/src/components/reportFields.ts](../client/src/components/reportFields.ts) · `invalidLength, meaningfulTextError, reportFieldError`
+   [server/src/validation.ts](../server/src/validation.ts#L25-L35) · `meaningfulTextError` • [client/src/components/reportFields.ts](../client/src/components/reportFields.ts) · `invalidLength, meaningfulTextError, reportFieldError`
 
 108. **Why check the text on the server if the form already checks it?**  
    The form gives immediate feedback and puts focus on the first invalid field. Anyone can skip the form and send a request directly to the API. The server checks the same rules before saving so every report has to pass them.  
-   [client/src/pages/ReportPage.tsx](../client/src/pages/ReportPage.tsx) · `next` • [server/src/validation.ts](../server/src/validation.ts#L24-L51) · `reportError, meaningfulTextError`
+   [client/src/pages/ReportPage.tsx](../client/src/pages/ReportPage.tsx) · `next` • [server/src/validation.ts](../server/src/validation.ts#L25-L53) · `reportError, meaningfulTextError`
 
 109. **Who can see a resident’s photo while it waits for review?**  
    The API sends the pending URL only to the author and staff. Other viewers receive `photo: null`. Anyone who already has the file URL can fetch it. Approval publishes the link. Removal deletes the file and notifies the author. Staff repair photos need no review.  
@@ -561,7 +561,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
    [client/src/index.css](../client/src/index.css) · `html.light` • [client/index.html](../client/index.html) • [client/src/components/DisplaySettings.tsx](../client/src/components/DisplaySettings.tsx) · `DisplaySettings` • [client/src/map/BaseMap.tsx](../client/src/map/BaseMap.tsx) · `usePageTheme`
 
 124. **How do you test React components?**  
-   Vitest runs the tests in jsdom. Testing Library finds controls by role and label. The report form test replaces the API and location picker with stand-ins. It checks that retrying sends the same request ID. The root `npm test` runs the 108 server tests first, then the 39 client tests.  
+   Vitest runs the tests in jsdom. Testing Library finds controls by role and label. The report form test replaces the API and location picker with stand-ins. It checks that retrying sends the same request ID. The root `npm test` runs the 113 server tests first, then the 42 client tests.  
    [client/src/pages/ReportPage.test.tsx](../client/src/pages/ReportPage.test.tsx) • [client/src/test/setup.ts](../client/src/test/setup.ts) • [client/vite.config.ts](../client/vite.config.ts) • [package.json](../package.json) · `scripts.test` • [.github/workflows/ci.yml](../.github/workflows/ci.yml)
 
 ## Course stack
@@ -580,7 +580,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 128. **Why use a `?` placeholder when checking for a duplicate email?**  
    `addUser` prepares `SELECT id FROM users WHERE email = ?`. It passes the email separately with `.get(user.email)`. SQLite treats the email as a value, which prevents SQL injection. If a row exists, `addUser` returns `false` and the route sends 409 with “Email is already registered”.  
-   [server/src/validation.ts](../server/src/validation.ts#L63-L65) · `normalizeEmail` • [server/src/store.ts](../server/src/store.ts#L59-L64) · `addUser` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L54) · `authRoutes`
+   [server/src/validation.ts](../server/src/validation.ts#L65-L67) · `normalizeEmail` • [server/src/store.ts](../server/src/store.ts#L59-L64) · `addUser` • [server/src/routes/auth.ts](../server/src/routes/auth.ts#L31-L54) · `authRoutes`
 
 129. **What could stay saved if the server stopped halfway through a repair update?**  
    `applyStatusChange` updates the report, deletes Still broken votes, adds a history entry and calls `notifyStatusChange`. Each SQL statement saves its own change. A report could already say Fixed while its history still says In progress and nobody has received a notification.  
@@ -596,7 +596,7 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 
 132. **How do `type` and `interface` differ, and why avoid `any`?**  
    Both can describe an object. A type alias can also name a union such as `"resident" | "admin"`. An interface can be extended and reopened to add fields. We use aliases for consistency. `any` skips useful checks. With `unknown` we must check a value before using it, as `trimmed` does.  
-   [client/src/types.ts](../client/src/types.ts) · `Role, PublicUser` • [server/src/types.ts](../server/src/types.ts#L69-L72) · `ApiRequest` • [server/src/validation.ts](../server/src/validation.ts#L53-L56) · `trimmed`
+   [client/src/types.ts](../client/src/types.ts) · `Role, PublicUser` • [server/src/types.ts](../server/src/types.ts#L69-L72) · `ApiRequest` • [server/src/validation.ts](../server/src/validation.ts#L55-L58) · `trimmed`
 
 133. **Why does the client build run two commands?**  
    `tsc -b` follows the app and Vite configuration references and checks their types. Both projects use `noEmit`. If the checks pass, `vite build` bundles JavaScript, CSS and other browser files into `client/dist/`.  
@@ -621,3 +621,9 @@ Practice in pairs. Cover the answer, explain the idea in your own words, then op
 138. **Why wrap the City status table in a visually hidden `div`?**  
    A table can grow wider than one pixel to fit its cells. At 320 px with 125% text that widened the whole page. A `div` can stay one pixel wide and clip the table inside it. Screen readers still get the caption, headers and counts.  
    [client/src/pages/StatusPage.tsx](../client/src/pages/StatusPage.tsx) · `CategoryChart` • [client/src/index.css](../client/src/index.css) · `.visually-hidden`
+
+## Offensive words (phase 21)
+
+139. **How does CityFix refuse swear words, and why does it compare whole words?**  
+   `hasOffensiveWords` makes the text lowercase, removes Bosnian accents and reads look-alike characters such as `1` and `$` as letters. Then it checks every word against two lists. `words` must match the whole word, such as `ass` or `kurac`. `stems` match the start of a word, so `jeb` also catches jebem and jebote. Searching inside words would block ordinary words like `class`, `hljeb` (bread) and `žlijeb` (gutter). The server checks reports and names. The client has an identical copy, so the form shows the error before sending, and a test fails if the two files differ.  
+   [server/src/profanity.ts](../server/src/profanity.ts) · `hasOffensiveWords, plainWords, pattern` • [server/src/validation.ts](../server/src/validation.ts) · `reportError, registrationError` • [client/src/components/reportFields.ts](../client/src/components/reportFields.ts) · `reportFieldError` • [server/test/profanity.test.ts](../server/test/profanity.test.ts)

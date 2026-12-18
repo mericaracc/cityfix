@@ -5,6 +5,7 @@ import { useState, type SubmitEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { login, register } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { hasOffensiveWords } from '../profanity'
 import Button from './Button'
 import Field from './Field'
 import styles from './AuthForm.module.css'
@@ -16,6 +17,8 @@ function validate({ name, email, password }: Fields, registering: boolean) {
   const errors: Errors = {}
   if (registering && (name.length < 2 || name.length > 60)) {
     errors.name = 'Name must be between 2 and 60 characters'
+  } else if (registering && hasOffensiveWords(name)) {
+    errors.name = 'Choose a name without offensive words'
   }
   // Same 254-character limit as the server, so both give the same answer.
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

@@ -1,4 +1,5 @@
 import type { ReportText } from '../types'
+import { hasOffensiveWords } from '../profanity'
 
 export type ReportField = {
   name: keyof ReportText
@@ -35,5 +36,6 @@ function meaningfulTextError(text: string, { minWords }: ReportField) {
 
 export function reportFieldError(value: string, field: ReportField) {
   if (invalidLength(value, field)) return '{label} must be {min}–{max} characters.'
-  return meaningfulTextError(value.trim(), field)
+  return meaningfulTextError(value.trim(), field) ||
+    (hasOffensiveWords(value) ? 'Please remove offensive words from the report' : '')
 }

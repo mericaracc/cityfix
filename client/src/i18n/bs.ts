@@ -234,6 +234,8 @@ const bs: Record<string, string> = {
   'Use words in the title, not only numbers or symbols': 'U naslovu koristi riječi, a ne samo brojeve ili simbole',
   'Describe the problem in words (at least 3 words)': 'Opiši problem u najmanje 3 riječi',
   'Name must be between 2 and 60 characters': 'Ime mora imati od 2 do 60 znakova',
+  'Choose a name without offensive words': 'Izaberi ime bez uvredljivih riječi',
+  'Please remove offensive words from the report': 'Ukloni uvredljive riječi iz prijave',
   'Enter a valid email address': 'Unesi ispravnu e-mail adresu',
   'Password must be 8 to 72 characters and include a letter and a digit': 'Lozinka mora imati od 8 do 72 znaka, barem jedno slovo i jednu cifru',
   'Email and password are required': 'E-mail adresa i lozinka su obavezne',
