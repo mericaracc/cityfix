@@ -820,3 +820,25 @@ Asked by the user after testing the live site.
   it); the safeguard is the resident's Still broken button.
 - No server change. Client tests: the success test uses "View your report"; a new test checks the Your reports list.
 
+
+## Phase 21 — Block offensive words (decided 2026-12-18)
+Asked by the user after friends wrote insults into reports on the live demo.
+- One file `profanity.ts` with `hasOffensiveWords(text)`, kept identical in `server/src/` and `client/src/`
+  (a server test compares the two files). No library: two word lists and two regular expressions.
+- **Lists** (English and Bosnian, lowercase, without accents): `words` are blocked only as whole words
+  (`ass`, `dick`, `kurac`, `picka`…); `stems` are blocked at the start of a word so that endings are caught
+  (`fuck` → fucking, `jeb` → jebem, jebote; `zajeb`, `odjeb` for prefixed forms). Mild insults that also
+  appear in real complaints (`idiot`, `budala`, `smrad` = stench, `piss`) are not blocked.
+- **Before matching:** lowercase; `đ` → `dj`; remove accents (č, ć → c, š → s, ž → z); in words that contain a
+  letter, read look-alike characters as letters (`0 o, 1 i, 3 e, 4 a, 5 s, 7 t, @ a, $ s`; so `sh1t` = shit,
+  but a bus number such as `455` stays a number); every letter may repeat (`fuuuck`).
+- **Whole words only**, never a search inside a word: `class`, `assess`, `Dickens`, `hljeb` (bread),
+  `žlijeb` (gutter), `picket` and `posramiti` stay allowed.
+- **Where:** report title and description (server `reportError` after the meaningful-text checks →
+  400 "Please remove offensive words from the report"; client `reportFieldError` shows the same message
+  on the field), and the name on registration (server `registrationError` and client `AuthForm` →
+  "Choose a name without offensive words"). Staff notes are not checked.
+- Existing reports are not changed; demo reset removes them. Any word list can be bypassed (`f u c k`);
+  the goal is to stop casual swearing.
+- Tests: unit tests for blocked and allowed words, API tests for report and registration, every seed text
+  and name passes, the client and server files are identical, client field error.

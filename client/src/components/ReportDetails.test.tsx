@@ -30,3 +30,19 @@ test('letters with Bosnian accents count toward the word and letter limits', () 
   fireEvent.blur(screen.getByLabelText('Description'))
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+test('offensive words get a field error, while ordinary Bosnian words pass', () => {
+  showDetails('Fuuuck this pothole', 'Jebem ti ovu rupu na cesti')
+  fireEvent.blur(screen.getByLabelText('Title'))
+  fireEvent.blur(screen.getByLabelText('Description'))
+  expect(screen.getAllByRole('alert').map(alert => alert.textContent)).toEqual([
+    'Please remove offensive words from the report', 'Please remove offensive words from the report',
+  ])
+})
+
+test('words that only contain an offensive word are not flagged', () => {
+  showDetails('Hljeb na cesti', 'Žlijeb pun lišća, class assess')
+  fireEvent.blur(screen.getByLabelText('Title'))
+  fireEvent.blur(screen.getByLabelText('Description'))
+  expect(screen.queryByRole('alert')).toBeNull()
+})

@@ -1,4 +1,5 @@
 import type { Category, Status } from './types.ts';
+import { hasOffensiveWords } from './profanity.ts';
 
 export const categories: Category[] = ['roads', 'garbage', 'streetlights', 'accessibility'];
 // Also the order of the admin queue: open first, fixed last.
@@ -47,6 +48,7 @@ export function reportError(
   }
   return meaningfulTextError(title, { minWords: 1 }) ||
     meaningfulTextError(description, { minWords: 3 }) ||
+    (hasOffensiveWords(title + ' ' + description) ? 'Please remove offensive words from the report' : null) ||
     reportLocationError(category, lat, lng);
 }
 
@@ -67,6 +69,9 @@ export function normalizeEmail(email: unknown) {
 export function registrationError(name: string, email: string, password: unknown) {
   if (name.length < 2 || name.length > 60) {
     return 'Name must be between 2 and 60 characters';
+  }
+  if (hasOffensiveWords(name)) {
+    return 'Choose a name without offensive words';
   }
   // 254 characters is the longest valid email address.
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

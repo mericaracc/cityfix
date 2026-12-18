@@ -129,6 +129,14 @@ test('meaningful text counts Unicode words, letter share and repeated characters
   assert.equal(meaningfulTextError('Ice on road.....', { minWords: 3 }), null);
 });
 
+test('creation rejects offensive words in the title or the description', async () => {
+  const session = cookie(await login(resident));
+  const error = 'Please remove offensive words from the report';
+  await createReport(session, { title: 'Fuuuck this pothole' }).expect(400, { error });
+  await createReport(session, { description: 'Jebem ti ovu rupu na cesti' }).expect(400, { error });
+  await createReport(session, { title: 'Hljeb na cesti', description: 'Žlijeb je pun lišća i vode.' }).expect(201);
+});
+
 test('creation rejects meaningless titles and descriptions after length checks', async () => {
   const session = cookie(await login(resident));
   for (const title of ['1231231231', '!!!???', 'aaaaaaaaaaaa', '12345 abc 678 999', 'a b c']) {

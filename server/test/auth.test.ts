@@ -88,6 +88,8 @@ test('registration rejects invalid names and email addresses', async () => {
     await postAuth('register', { ...registration, name }).expect(400);
   }
   await postAuth('register', { ...registration, email: 'bad-address' }).expect(400);
+  await postAuth('register', { ...registration, name: 'Yunus Dumbass' })
+    .expect(400, { error: 'Choose a name without offensive words' });
 });
 
 test('resident login returns only public fields and an eight-hour session cookie', async () => {

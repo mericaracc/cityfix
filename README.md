@@ -7,7 +7,7 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 ## What you can do
 
 - **Explore** the Sarajevo map and Recent reports together. Select Roads, Garbage, Streetlights or Accessibility to filter both. Select the same category again to clear it. Click a count bubble to zoom in, or choose **Show on map** on a card to open its pin. The home statistics stay citywide.
-- **Report a problem** as a resident. Drop or drag a pin, use your location or choose a neighborhood. Add a title, description and optional photo.
+- **Report a problem** as a resident. Drop or drag a pin, use your location or choose a neighborhood. Add a title, description and optional photo. Reports and account names with English or Bosnian swear words are refused.
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents see their newest reports above the form on the **Report** page and can open **My reports** by selecting their name.
 - **Manage the queue** as staff. Review resident photos, filter by status or category, change a status, leave a public note, attach a repair photo or reopen a report.

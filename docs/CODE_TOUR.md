@@ -40,9 +40,9 @@ Follow the email lookup and password check. After a successful login, the browse
 
 ### Stop 5. Check what the browser sends
 
-[server/src/validation.ts lines 3–22](../server/src/validation.ts#L3-L22) · [server/src/validation.ts lines 24–51](../server/src/validation.ts#L24-L51) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
+[server/src/validation.ts lines 4–23](../server/src/validation.ts#L4-L23) · [server/src/validation.ts lines 25–53](../server/src/validation.ts#L25-L53) · [server/src/profanity.ts lines 6–54](../server/src/profanity.ts#L6-L54) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
 
-The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check.
+The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check. Then `hasOffensiveWords` removes accents, reads `sh1t` as `shit` and compares each whole word with the English and Bosnian lists. The client has an identical copy of `profanity.ts`.
 
 **Check yourself** — Why can a request with a TypeScript type still contain a bad pin?
 
@@ -72,7 +72,7 @@ The admin route uses JavaScript’s `Array.sort` to put Open first, then In prog
 
 ### Stop 9. Compare the seed, reset and test setup
 
-[server/scripts/seed.ts lines 33–74](../server/scripts/seed.ts#L33-L74) · [server/scripts/seed.ts lines 76–115](../server/scripts/seed.ts#L76-L115) · [server/scripts/resetDemo.ts lines 23–43](../server/scripts/resetDemo.ts#L23-L43) · [server/test/helpers.ts lines 38–67](../server/test/helpers.ts#L38-L67) · [server/test/reports.test.ts lines 233–264](../server/test/reports.test.ts#L233-L264) · [server/package.json lines 9–17](../server/package.json#L9-L17)
+[server/scripts/seed.ts lines 33–74](../server/scripts/seed.ts#L33-L74) · [server/scripts/seed.ts lines 76–115](../server/scripts/seed.ts#L76-L115) · [server/scripts/resetDemo.ts lines 23–43](../server/scripts/resetDemo.ts#L23-L43) · [server/test/helpers.ts lines 38–67](../server/test/helpers.ts#L38-L67) · [server/test/reports.test.ts lines 241–272](../server/test/reports.test.ts#L241-L272) · [server/package.json lines 9–17](../server/package.json#L9-L17)
 
 The seed creates three accounts that can sign in and 51 supporters who cannot. `replaceDatabase` clears all six tables with `DELETE FROM` and inserts the sample rows. The demo reset also removes extra uploads. Server tests share `server/data/cityfix-test.db` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
 
