@@ -119,3 +119,12 @@ db.exec(`
     (3,'Skenderija','Accessible toilet',43.8556,18.4136,1),
     (4,'Baščaršija','Accessible parking',43.8597,18.4312,1);
 `);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS reportImpact (
+    reportId TEXT PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+    affectedGroups TEXT NOT NULL,
+    accessEffects TEXT NOT NULL,
+    severity TEXT NOT NULL
+  )
+`);

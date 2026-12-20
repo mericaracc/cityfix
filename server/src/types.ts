@@ -72,7 +72,13 @@ export type ApiRequest = Request<Record<string, string>, unknown, Record<string,
 };
 
 // A report row plus what other tables say about it (see reportDetails in store.ts).
-export type ReportDetails = Report & {
+export type ReportImpact = {
+  affectedGroups?: string;
+  accessEffects?: string;
+  severity?: string;
+};
+
+export type ReportDetails = Report & ReportImpact & {
   history: StatusChange[];
   supporters: number;
   stillBroken: number;
@@ -80,7 +86,7 @@ export type ReportDetails = Report & {
   stillBrokenByMe: boolean;
 };
 
-export type NewReport = {
+export type NewReport = ReportImpact & {
   title: string;
   description: string;
   category: Category;

@@ -440,3 +440,17 @@ test('isMine marks only the signed-in author and never exposes authorId', async 
   assert.equal('isMine' in seenSignedOut.report, false);
   assert.equal('authorId' in seenSignedOut.report, false);
 });
+
+test('resident impact and severity survive tracking and staff review, invalid choices are rejected', async () => {
+  const user = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const fields = { affectedGroups: 'disabled,older,children', accessEffects: 'blocked,detour', severity: 'high' };
+  const { report } = (await createReport(user, fields).expect(201)).body;
+  const tracked = (await get('/reports/' + report.code)).body.report;
+  const queued = (await get('/admin/reports', staff)).body.reports.find((row: { code: string }) => row.code === report.code);
+  for (const item of [report, tracked, queued]) {
+    for (const [key, value] of Object.entries(fields)) assert.equal(item[key], value);
+  }
+  for (const invalid of [{ severity: 'urgent' }, { affectedGroups: 'older,older' }, { accessEffects: 'fake' },
+    { affectedGroups: ['children'] }]) await createReport(user, invalid).expect(400);
+});

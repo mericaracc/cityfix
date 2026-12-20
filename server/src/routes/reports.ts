@@ -15,6 +15,14 @@ function coordinate(value: unknown, form: boolean) {
   return typeof value === 'number' ? value : NaN;
 }
 
+// The same comma-separated codes work with JSON and multipart photo uploads.
+function validChoices(value: unknown, allowed: string[]): value is string {
+  if (typeof value !== 'string' || value.length > 100) return false;
+  if (!value) return true;
+  const choices = value.split(',');
+  return choices.every(code => allowed.includes(code)) && new Set(choices).size === choices.length;
+}
+
 export function reportRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
   router.use(sessions.loadUser);
@@ -45,7 +53,14 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
     const error = reportError(title, description, category, lat, lng, requestId);
     if (error) return { status: 400, error };
 
+    const { affectedGroups = '', accessEffects = '', severity = '' } = req.body;
+    if (!validChoices(affectedGroups, ['disabled', 'older', 'children', 'strollers', 'other']) ||
+        !validChoices(accessEffects, ['blocked', 'detour', 'fall', 'visibility', 'assistance']) ||
+        typeof severity !== 'string' || !['', 'low', 'medium', 'high', 'critical'].includes(severity)) {
+      return { status: 400, error: 'Invalid impact or severity' };
+    }
     const saved = addReport({
+      affectedGroups, accessEffects, severity,
       title, description, category: category as Category, lat, lng, photo,
       requestId: requestId as string | undefined,
       authorId: req.user!.id,

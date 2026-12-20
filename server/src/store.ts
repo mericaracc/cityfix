@@ -3,7 +3,7 @@ import { isNewAccount } from './auth.ts';
 import { db } from './database.ts';
 import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from './notifications.ts';
 import type {
-  Actor, Change, NewReport, PublicUser, Report, ReportDetails, StatusChange, User,
+  Actor, Change, NewReport, ReportImpact, PublicUser, Report, ReportDetails, StatusChange, User,
 } from './types.ts';
 
 // better-sqlite3 is synchronous: each query finishes before the next line of JavaScript runs.
@@ -24,6 +24,8 @@ export function reportDetails(report: Report, userId?: string): ReportDetails {
     .all(report.id) as StatusChange[];
   return {
     ...report,
+    ...db.prepare('SELECT affectedGroups, accessEffects, severity FROM reportImpact WHERE reportId=?')
+      .get(report.id) as ReportImpact | undefined,
     history,
     supporters: countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ?', report.id),
     stillBroken: countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ?', report.id),
@@ -96,6 +98,10 @@ export function addReport(fields: NewReport) {
     createdAt, fixedAt: null, requestId: requestId ?? null, authorId,
   };
   insertReport(report);
+  if (fields.affectedGroups || fields.accessEffects || fields.severity) {
+    db.prepare('INSERT INTO reportImpact (reportId, affectedGroups, accessEffects, severity) VALUES (?,?,?,?)')
+      .run(report.id, fields.affectedGroups ?? '', fields.accessEffects ?? '', fields.severity ?? '');
+  }
   insertStatusChange({
     reportId: report.id, status: 'open', at: createdAt, note: 'Report received',
     noteBs: null, byId: null, byName: null, byRole: null,
