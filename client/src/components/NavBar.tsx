@@ -43,9 +43,6 @@ function HeaderInfo() {
   const [time, setTime] = useState('')
   const weather = useWeather()
   const { user } = useAuth()
-  const [paused, setPaused] = useState(false)
-  const action = t(paused ? 'Resume weather ticker' : 'Pause weather ticker')
-
   useEffect(() => {
     const clock = new Intl.DateTimeFormat('en-GB', {
       timeZone: 'Europe/Sarajevo', timeStyle: 'medium',
@@ -82,7 +79,7 @@ function HeaderInfo() {
         </div>
 
         <div className={styles.weatherLine}>
-          <div className={styles.weatherTrack} data-paused={paused}>
+          <div className={styles.weatherTrack}>
             <div className={styles.weatherGroup}>
               {weatherContent}
             </div>
@@ -91,12 +88,6 @@ function HeaderInfo() {
             </div>
           </div>
         </div>
-        <button type="button" className={`icon-button ${styles.pause}`} aria-label={action} title={action}
-          onClick={() => setPaused(value => !value)}>
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path fill="currentColor" d={paused ? 'M4 2v14l11-7Z' : 'M4 2h3v14H4zM11 2h3v14h-3z'} />
-          </svg>
-        </button>
       </div>
       {weather?.icyRisk && (
         <div className={styles.warning} role="status">

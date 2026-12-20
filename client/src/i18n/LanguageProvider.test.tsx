@@ -36,14 +36,11 @@ test('BS translates the navigation and saves the document language', () => {
   expect(localStorage.getItem('cityfix.language')).toBe('bs')
 })
 
-test('the weather ticker stays paused when switching languages and can resume', () => {
+test('the weather ticker has no separate pause button in either language', () => {
   showPage()
-  const button = screen.getByRole('button', { name: 'Pause weather ticker' })
-  fireEvent.click(button)
-  expect(screen.getByRole('button', { name: 'Resume weather ticker' })).toBe(button)
+  expect(screen.queryByRole('button', { name: /weather ticker/i })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /Bosanski/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Nastavi vremensku traku' }))
-  expect(screen.getByRole('button', { name: 'Pauziraj vremensku traku' })).toBe(button)
+  expect(screen.queryByRole('button', { name: /vremensku traku/i })).toBeNull()
 })
 
 test('the Sarajevo clock advances and the ticker retries after ten minutes in Bosnian', async () => {

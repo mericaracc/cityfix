@@ -151,8 +151,6 @@ const bs: Record<string, string> = {
   'Icy road risk: Low': 'Rizik od poledice: nizak',
   'Loading Sarajevo weather…': 'Učitavanje vremena u Sarajevu…',
   'Weather unavailable': 'Vremenski podaci nisu dostupni',
-  'Pause weather ticker': 'Pauziraj vremensku traku',
-  'Resume weather ticker': 'Nastavi vremensku traku',
   'Open': 'Otvoreno',
   'In progress': 'U toku',
   'Fixed': 'Riješeno',

@@ -130,8 +130,6 @@
   flex: 0 0 auto;
 }
 
-.pause { flex-shrink: 0; }
-.weatherTrack[data-paused="true"] { animation-play-state: paused; }
 @media (hover: hover) {
   .weatherLine:hover .weatherTrack { animation-play-state: paused; }
 }
@@ -147,7 +145,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pause, .weatherGroup[aria-hidden="true"] { display: none; }
+  .weatherGroup[aria-hidden="true"] { display: none; }
   .weatherLine { overflow-x: auto; }
   .weatherTrack { animation: none; }
 }
