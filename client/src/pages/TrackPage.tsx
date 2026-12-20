@@ -10,6 +10,7 @@ import ReportHistory from '../components/ReportHistory'
 import ReportInfo from '../components/ReportInfo'
 import ReportPhotos from '../components/ReportPhotos'
 import { TrackingSkeleton } from '../components/Skeleton'
+import { RepairRating } from '../components/Community'
 import StillBroken from '../components/StillBroken'
 import { ReportMap } from '../components/CityMap'
 import styles from './TrackPage.module.css'
@@ -70,6 +71,7 @@ function ReportDetail({ code }: ReportDetailProps) {
         <div className={styles.support}>
           <MeTooButton report={report} />
         </div>
+        {report.isMine && report.status === 'fixed' && <RepairRating code={report.code} />}
         <StillBroken report={report} onUpdate={setReport} />
         <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className={styles.map}>
           <ReportMap report={report} />

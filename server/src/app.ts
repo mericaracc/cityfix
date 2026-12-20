@@ -11,6 +11,7 @@ import { authRoutes } from './routes/auth.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { reportRoutes } from './routes/reports.ts';
 import { statusRoutes } from './routes/status.ts';
+import { communityRoutes } from './routes/community.ts';
 import { weatherRoutes } from './routes/weather.ts';
 
 function notFound(_req: Request, res: Response) {
@@ -46,6 +47,7 @@ export function createApp({ uploadsDir = defaultUploadsDir } = {}) {
   app.use('/api/reports', reportRoutes(sessions, uploadsDir));
   app.use('/api/admin', adminRoutes(sessions, uploadsDir));
   app.use('/api/status', statusRoutes(sessions));
+  app.use('/api/community', communityRoutes(sessions));
   app.use('/api/weather', weatherRoutes());
   // Unknown API requests must never receive the SPA's HTML.
   app.use('/api', notFound);

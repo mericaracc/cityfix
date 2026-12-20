@@ -7,13 +7,12 @@
   background: rgb(var(--night));
 }
 
-/* Before and after side by side, or one above the other on narrow screens. */
-.pair { display: grid; gap: 0.75rem; }
+.frame { position: relative; overflow: hidden; border-radius: 0.75rem; }
+.frame img + img { position: absolute; inset: 0; }
+.frame span { position: absolute; inset-block: 0; width: 3px; background: white; box-shadow: 0 0 5px #000; }
+.labels { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 0.4rem; }
+.compare input { width: 100%; min-height: 2.75rem; accent-color: rgb(var(--cyan)); cursor: ew-resize; }
 
 .caption, .pending { font-size: 0.875rem; line-height: 1.25rem; }
 .caption { margin-bottom: 0.375rem; font-weight: 600; }
 .pending { margin-top: 0.375rem; color: rgb(var(--muted)); }
-
-@media (min-width: 640px) {
-  .pair { grid-template-columns: 1fr 1fr; }
-}

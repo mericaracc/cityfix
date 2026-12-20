@@ -75,6 +75,8 @@ export async function seedDatabase(uploadsDir = defaultUploadsDir, sourceDir = s
 
 // Empties every table, then stores the seed (or a test snapshot) in them.
 export function replaceDatabase(data: Snapshot) {
+  db.exec('DELETE FROM follows');
+  db.exec('DELETE FROM ratings');
   db.exec('DELETE FROM notifications');
   db.exec('DELETE FROM stillBrokenVotes');
   db.exec('DELETE FROM supports');

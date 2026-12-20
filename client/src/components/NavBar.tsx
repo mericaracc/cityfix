@@ -5,8 +5,7 @@ import DisplaySettings from './DisplaySettings'
 import SignOutButton from './SignOutButton'
 import NotificationBell from './NotificationBell'
 import { useAuth } from '../auth/AuthContext'
-import { getWeather } from '../api'
-import type { WeatherData } from '../types'
+import useWeather from '../useWeather'
 import styles from './NavBar.module.css'
 
 function Logo() {
@@ -42,7 +41,8 @@ function LanguageSwitch() {
 function HeaderInfo() {
   const { t } = useLanguage()
   const [time, setTime] = useState('')
-  const [weather, setWeather] = useState<WeatherData | null>()
+  const weather = useWeather()
+  const { user } = useAuth()
   const [paused, setPaused] = useState(false)
   const action = t(paused ? 'Resume weather ticker' : 'Pause weather ticker')
 
@@ -57,16 +57,6 @@ function HeaderInfo() {
     updateTime()
     const timer = setInterval(updateTime, 1000)
 
-    return () => clearInterval(timer)
-  }, [])
-
-  useEffect(() => {
-    function updateWeather() {
-      getWeather().then(setWeather).catch(() => setWeather(null))
-    }
-
-    updateWeather()
-    const timer = setInterval(updateWeather, 10 * 60 * 1000)
     return () => clearInterval(timer)
   }, [])
 
@@ -85,28 +75,38 @@ function HeaderInfo() {
   )
 
   return (
-    <div className={styles.headerInfo}>
-      <div className={styles.clock}>
-        <span aria-hidden="true">◷</span> Sarajevo {time}
-      </div>
+    <>
+      <div className={styles.headerInfo}>
+        <div className={styles.clock}>
+          <span aria-hidden="true">◷</span> Sarajevo {time}
+        </div>
 
-      <div className={styles.weatherLine}>
-        <div className={styles.weatherTrack} data-paused={paused}>
-          <div className={styles.weatherGroup}>
-            {weatherContent}
-          </div>
-          <div className={styles.weatherGroup} aria-hidden="true">
-            {weatherContent}
+        <div className={styles.weatherLine}>
+          <div className={styles.weatherTrack} data-paused={paused}>
+            <div className={styles.weatherGroup}>
+              {weatherContent}
+            </div>
+            <div className={styles.weatherGroup} aria-hidden="true">
+              {weatherContent}
+            </div>
           </div>
         </div>
+        <button type="button" className={`icon-button ${styles.pause}`} aria-label={action} title={action}
+          onClick={() => setPaused(value => !value)}>
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+            <path fill="currentColor" d={paused ? 'M4 2v14l11-7Z' : 'M4 2h3v14H4zM11 2h3v14h-3z'} />
+          </svg>
+        </button>
       </div>
-      <button type="button" className={`icon-button ${styles.pause}`} aria-label={action} title={action}
-        onClick={() => setPaused(value => !value)}>
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-          <path fill="currentColor" d={paused ? 'M4 2v14l11-7Z' : 'M4 2h3v14H4zM11 2h3v14h-3z'} />
-        </svg>
-      </button>
-    </div>
+      {weather?.icyRisk && (
+        <div className={styles.warning} role="status">
+          <strong>{t('Possible ice on Sarajevo roads')}</strong>
+          {user?.role !== 'admin' && <Link className="text-link" to={user ? '/report?category=icy_roads' : '/signin?next=%2Freport%3Fcategory%3Dicy_roads'}>
+            {t('Report an icy road')} →
+          </Link>}
+        </div>
+      )}
+    </>
   )
 }
 

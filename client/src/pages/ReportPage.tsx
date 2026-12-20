@@ -1,8 +1,9 @@
-import type { Category, Point, PublicReport } from '../types'
+import type { Point, PublicReport } from '../types'
 import { errorMessage } from '../errors'
 import { useLanguage } from '../i18n/useLanguage'
 import { useState, type SubmitEvent } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
+import { readDraft, saveDraft, type Draft } from '../draft'
 import { createReport } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { categories, categoryKeys } from '../categories'
@@ -19,31 +20,40 @@ import ReportSuccess from '../components/ReportSuccess'
 import YourReports from '../components/YourReports'
 import styles from './ReportPage.module.css'
 
-type ReportFormProps = { onSuccess: (report: PublicReport) => void }
+type ReportFormProps = { userId: string; onSuccess: (report: PublicReport) => void; onDiscard: () => void }
 
-function ReportForm({ onSuccess }: ReportFormProps) {
+function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
   const { t, language } = useLanguage()
+  const [params] = useSearchParams()
   // Retries reuse this id. "Report another" mounts a fresh form.
-  const [requestId] = useState(() => crypto.randomUUID())
-  const [step, setStep] = useState(1)
-  const [pin, setPin] = useState<Point | null>(null)
+  const [draft, setDraft] = useState<Draft>(() => readDraft(userId) ?? {
+    requestId: crypto.randomUUID(), step: 1, pin: null, details: { title: '', description: '' },
+    category: params.get('category') === 'icy_roads' ? 'icy_roads' : '',
+  })
+  const { requestId, step, pin, category, details } = draft
+  const [storageError, setStorageError] = useState(false)
   const [locationError, setLocationError] = useState('')
-  const [category, setCategory] = useState<Category | ''>('')
-  const [details, setDetails] = useState({ title: '', description: '' })
   const [photo, setPhoto] = useState<File | null>(null)
   const [attempted, setAttempted] = useState(false)
   const [sending, setSending] = useState(false)
   const [message, setMessage] = useState('')
 
+  // Files must be selected again after reloading. Keep the request ID for safe retries.
+  function updateDraft(change: Partial<Draft>) {
+    const next = { ...draft, ...change }
+    setDraft(next)
+    setStorageError(!saveDraft(userId, next))
+  }
+
   function chooseLocation(point: Point | null, error: string) {
-    setPin(point)
+    updateDraft({ pin: point })
     setLocationError(error)
   }
 
   function goToStep(number: number) {
     setAttempted(false)
     setMessage('')
-    setStep(number)
+    updateDraft({ step: number })
   }
 
   function edit(number: number) {
@@ -88,6 +98,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
     setSending(true)
     try {
       const data = await createReport(report)
+      saveDraft(userId, null)
       onSuccess(data.report)
     } catch (err) {
       setMessage(errorMessage(err))
@@ -98,6 +109,15 @@ function ReportForm({ onSuccess }: ReportFormProps) {
   return (
     <form noValidate onSubmit={handleSubmit} className={styles.form}>
       <ReportSteps step={step} />
+      {(pin || details.description || details.title || storageError) && (
+        <div className={styles.draft}>
+          <span>{storageError ? t('Draft storage unavailable') : t('Draft saved on this device · Photos excluded')}</span>
+          <button type="button" className="text-link" disabled={sending} onClick={() => {
+            saveDraft(userId, null)
+            onDiscard()
+          }}>{t('Discard draft')}</button>
+        </div>
+      )}
       {step === 1 && (
         <LocationPicker pin={pin} category={category} onChange={chooseLocation}
           error={locationError || (attempted && !pin ? 'Pick a location inside Sarajevo' : '')} />
@@ -109,7 +129,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
             aria-describedby={attempted && !category ? 'category-error' : undefined}>
             <div className={styles.categories}>
               {categoryKeys.map(key => (
-                <CategoryChip key={key} category={categories[key]} active={category === key} onClick={() => setCategory(key)} />
+                <CategoryChip key={key} category={categories[key]} active={category === key} onClick={() => updateDraft({ category: key })} />
               ))}
             </div>
             {attempted && !category && <p id="category-error" role="alert" className={styles.problem}>{t('Choose a category.')}</p>}
@@ -121,7 +141,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
       )}
       {step === 3 && (
         <div className={`glass ${styles.panel}`}>
-          <ReportDetails details={details} onChange={setDetails} attempted={attempted} />
+          <ReportDetails details={details} onChange={details => updateDraft({ details })} attempted={attempted} />
         </div>
       )}
       {/* Keep the native file selection when going back to edit another field. */}
@@ -163,6 +183,7 @@ export default function ReportPage() {
   const { t, language } = useLanguage()
   const { user, loading, error, sessionEnded } = useAuth()
   const [report, setReport] = useState<PublicReport | null>(null)
+  const [version, setVersion] = useState(0)
 
   if (loading) return <p role="status" className={styles.loading}>{t('Checking your session…')}</p>
   if (error) return <p role="alert" className={`error-box ${styles.error}`}>{t(error)}</p>
@@ -188,7 +209,7 @@ export default function ReportPage() {
     <div className={styles.page}>
       <h1 className="page-title">{t('Report a problem')}</h1>
       <YourReports key={language} />
-      <ReportForm onSuccess={setReport} />
+      <ReportForm key={version} userId={user.id} onSuccess={setReport} onDiscard={() => setVersion(v => v + 1)} />
     </div>
   )
 }

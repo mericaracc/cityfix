@@ -12,6 +12,7 @@ import styles from './AdminReportRow.module.css'
 
 type AdminReportRowProps = {
   report: PublicReport
+  priority?: { score: number; label: string; tone: string }
   editing: boolean
   updated: boolean
   saving: boolean
@@ -20,7 +21,7 @@ type AdminReportRowProps = {
   onDelete: () => Promise<void>
 }
 
-export default function AdminReportRow({ report, editing, updated, saving, onToggle, onSave, onDelete }: AdminReportRowProps) {
+export default function AdminReportRow({ report, priority, editing, updated, saving, onToggle, onSave, onDelete }: AdminReportRowProps) {
   const t = useT()
   const relativeTime = useRelativeTime()
   const category = categories[report.category]
@@ -70,6 +71,9 @@ export default function AdminReportRow({ report, editing, updated, saving, onTog
           </Link>
           <h3>{report.title}</h3>
           <p>{report.neighborhood}</p>
+          {priority && priority.score >= 0 && (
+            <strong data-tone={priority.tone}>{t('Priority')} · {t(priority.label)} ({priority.score})</strong>
+          )}
         </div>
         <span className={styles.category} data-tone={category.tone}>
           <CategoryIcon category={category} />

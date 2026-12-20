@@ -3,6 +3,7 @@ import useFetch from '../useFetch'
 import { Link } from 'react-router'
 import { getMyReports } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { Follows } from '../components/Community'
 import ImpactCard from '../components/ImpactCard'
 import ReportCard from '../components/ReportCard'
 import { ImpactSkeleton, ReportsSkeleton } from '../components/Skeleton'
@@ -22,6 +23,7 @@ export default function AccountPage() {
       <SignOutButton mobile />
       {loading && <ImpactSkeleton />}
       {reports && reports.length > 0 && <ImpactCard reports={reports} />}
+      <Follows />
       <h2 className="section-title">{t('My reports')}</h2>
       {error && <p role="alert" className="error-box">{t(error)}</p>}
       {loading && <ReportsSkeleton label={t('Loading your reports…')} />}

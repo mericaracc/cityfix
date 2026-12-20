@@ -80,6 +80,18 @@
   padding: 0.4rem 0;
 }
 
+.warning {
+  order: 4;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  background: rgb(var(--amber) / 0.1);
+  color: rgb(var(--amber));
+  border-radius: 0.6rem;
+  padding: 0.45rem;
+}
 .clock {
   flex: 0 0 auto;
   color: rgb(var(--strong));

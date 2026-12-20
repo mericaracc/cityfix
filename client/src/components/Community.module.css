@@ -1,0 +1,9 @@
+.panel { padding: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.panel > * + * { margin-top: 0.75rem; }
+.panel label { display: block; }
+.panel textarea { display: block; margin-top: 0.4rem; min-height: 5rem; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.row select { flex: 1 1 12rem; min-width: 0; }
+.star { color: rgb(var(--amber)); font-size: 1.8rem; min-height: 2.5rem; min-width: 2rem; }
+.feedback { margin-top: 1rem; }
+.feedback summary { cursor: pointer; font-weight: 700; }

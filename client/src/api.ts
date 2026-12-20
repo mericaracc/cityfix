@@ -19,7 +19,7 @@ function requestLanguage() {
   return document.documentElement.lang === 'bs' ? 'bs' : 'en'
 }
 
-async function request<T>(path: string, body?: Fields | FormData, method = body ? 'POST' : 'GET'): Promise<T> {
+async function request<T>(path: string, body?: Record<string, string | number | boolean> | FormData, method = body ? 'POST' : 'GET'): Promise<T> {
   // The browser adds the multipart boundary when it sends FormData.
   const headers: Record<string, string> = { 'Accept-Language': requestLanguage() }
   const json = body !== undefined && !(body instanceof FormData)
@@ -69,6 +69,17 @@ export const getMe = () => request<{ user: PublicUser | null }>('/auth/me')
 export const getSummary = () => request<AdminSummary>('/admin/summary')
 export const getStatus = () => request<CityStatus>('/status')
 export const getWeather = () => request<WeatherData>('/weather')
+export const getFollows = () => request<{ names: string[] }>('/community/follows')
+export const setFollow = (name: string, follow: boolean) =>
+  request<{ names: string[] }>('/community/follows', { name, follow })
+
+export type Rating = { stars: number; comment: string }
+export const getRating = (code: string) =>
+  request<{ rating: Rating | null }>('/community/ratings/' + code)
+export const saveRating = (code: string, rating: Rating) =>
+  request<{ rating: Rating }>('/community/ratings/' + code, rating)
+export const getRatings = () =>
+  request<{ ratings: (Rating & { code: string })[] }>('/community/ratings')
 
 // The queue filters status tabs in the browser. Only the category is sent.
 export function getAdminReports({ category }: { category?: Category | '' } = {}) {

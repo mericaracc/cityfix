@@ -63,6 +63,18 @@ db.exec(`
     reportId TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS follows (
+    userId TEXT NOT NULL,
+    neighborhood TEXT NOT NULL,
+    PRIMARY KEY (userId, neighborhood)
+  );
+
+  CREATE TABLE IF NOT EXISTS ratings (
+    reportId TEXT PRIMARY KEY,
+    stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    comment TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,
     userId TEXT NOT NULL,

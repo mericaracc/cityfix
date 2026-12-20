@@ -1,0 +1,20 @@
+import { expect, test } from 'vitest'
+import { makeReport } from '../../test/fixtures'
+import { priority, reportCsv } from './queueTools'
+
+const now = Date.parse('2026-03-02T10:00:00Z')
+
+test('weather only boosts icy reports and resolved cases sort last', () => {
+  const icy = makeReport({ category: 'icy_roads', supporters: 10 })
+  expect(priority(icy, true, now).label).toBe('Critical')
+  expect(priority(icy, false, now).score).toBe(20)
+  expect(priority(makeReport(), true, now).score).toBe(0)
+  expect(priority({ ...icy, status: 'fixed' }, true, now).score).toBe(-1)
+})
+
+test('CSV includes only the supplied rows and protects quoted text and formulas', () => {
+  const csv = reportCsv([makeReport({ title: '=1+1,"ice"', neighborhood: 'Baščaršija' })], false, now)
+  expect(csv.split('\r\n')).toHaveLength(2)
+  expect(csv).toContain(`"'=1+1,""ice"""`)
+  expect(csv).toContain('Baščaršija')
+})

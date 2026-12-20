@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PublicReport } from '../types'
 import { useT } from '../i18n/useLanguage'
 import styles from './ReportPhotos.module.css'
@@ -18,6 +19,7 @@ type ReportPhotosProps = { report: PublicReport }
 // The resident's photo is "Before". Staff add the "After" photo when they mark the report fixed.
 export default function ReportPhotos({ report }: ReportPhotosProps) {
   const t = useT()
+  const [split, setSplit] = useState(50)
   const { photo, title } = report
   // A reopened report can still have an after photo on the server.
   const afterPhoto = report.status === 'fixed' ? report.afterPhoto : null
@@ -26,10 +28,19 @@ export default function ReportPhotos({ report }: ReportPhotosProps) {
 
   return (
     <div>
-      <div className={photo && afterPhoto ? styles.pair : undefined}>
-        {photo && <Photo src={photo} alt={alt} caption={afterPhoto ? t('Before') : undefined} />}
-        {afterPhoto && <Photo src={afterPhoto} alt={alt} caption={t('After')} />}
-      </div>
+      {photo && afterPhoto ? (
+        <div className={styles.compare}>
+          <div className={styles.labels}><span>{t('Before')}</span><span>{t('After')}</span></div>
+          <div className={styles.frame}>
+            <img className={styles.photo} src={afterPhoto} alt={t('After') + ' · ' + title} />
+            <img className={styles.photo} src={photo} alt={t('Before') + ' · ' + title}
+              style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} />
+            <span style={{ left: split + '%' }} />
+          </div>
+          <input type="range" min="0" max="100" value={split} aria-label={t('Compare repair photos')}
+            onChange={event => setSplit(Number(event.target.value))} />
+        </div>
+      ) : photo ? <Photo src={photo} alt={alt} /> : afterPhoto && <Photo src={afterPhoto} alt={alt} caption={t('After')} />}
       {photo && report.isMine && report.photoStatus === 'pending' && (
         <p className={styles.pending}>
           {t('Waiting for review — only you and the city staff can see this photo.')}

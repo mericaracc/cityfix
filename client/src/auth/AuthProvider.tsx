@@ -1,4 +1,5 @@
 import { startTransition, useEffect, useState, type ReactNode } from 'react'
+import { saveDraft } from '../draft'
 import { getMe, logout } from '../api'
 import { AuthContext, type Session } from './AuthContext'
 import type { PublicUser } from '../types'
@@ -22,13 +23,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     function onSessionEnded() {
+      if (session.user) saveDraft(session.user.id, null)
       setSession({ ...signedOut, sessionEnded: true })
     }
 
     window.addEventListener('cityfix:session-ended', onSessionEnded)
-    checkSession()
+    if (session.loading) checkSession()
     return () => window.removeEventListener('cityfix:session-ended', onSessionEnded)
-  }, [])
+  }, [session.user, session.loading])
 
   function signIn(user: PublicUser) {
     setSession({ ...signedOut, user })
@@ -36,6 +38,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   async function signOut() {
     await logout()
+    if (session.user) saveDraft(session.user.id, null)
     // Match Router's transition home so RequireAuth doesn't redirect us first.
     startTransition(() => setSession(signedOut))
   }

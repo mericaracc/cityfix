@@ -5,6 +5,7 @@ import useFetch from '../useFetch'
 import { getSummary } from '../api'
 import { categories } from '../categories'
 import { statuses } from '../statuses'
+import { Feedback } from '../components/Community'
 import PhotoReview from '../components/admin/PhotoReview'
 import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
@@ -15,10 +16,12 @@ type SummaryCardProps = {
   title: string
   counts: Record<string, number>
   labels: Record<string, { label: string }>
+  chart?: boolean
 }
 
-function SummaryCard({ title, counts, labels }: SummaryCardProps) {
+function SummaryCard({ title, counts, labels, chart }: SummaryCardProps) {
   const t = useT()
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
   return (
     <section className={`glass ${styles.card}`}>
       <h2>{title}</h2>
@@ -27,6 +30,9 @@ function SummaryCard({ title, counts, labels }: SummaryCardProps) {
           <div key={key}>
             <dt>{t(item.label)}</dt>
             <dd>{counts[key] ?? 0}</dd>
+            {chart && <dd aria-hidden="true" className={styles.bar}>
+              <span style={{ width: ((counts[key] ?? 0) / (total || 1)) * 100 + '%' }} />
+            </dd>}
           </div>
         ))}
       </dl>
@@ -51,11 +57,12 @@ export default function AdminDashboardPage() {
       {loading && <SummarySkeleton label={t('Loading summary…')} />}
       {summary && (
         <div className={styles.summary}>
-          <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
-          <SummaryCard title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
+          <SummaryCard chart title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
+          <SummaryCard chart title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
           <SummaryCard title={t('Users')} counts={summary.users} labels={users} />
         </div>
       )}
+      <Feedback key={lastUpdate?.code + String(lastUpdate?.status)} />
       <PhotoReview count={summary?.photosToReview ?? 0} onUpdated={setLastUpdate} />
       <ReportQueue onUpdated={setLastUpdate} />
     </div>

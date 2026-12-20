@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { isNewAccount } from './auth.ts';
 import { db } from './database.ts';
-import { notifyPhotoRemoval, notifyStatusChange } from './notifications.ts';
+import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from './notifications.ts';
 import type {
   Actor, Change, NewReport, PublicUser, Report, ReportDetails, StatusChange, User,
 } from './types.ts';
@@ -100,6 +100,7 @@ export function addReport(fields: NewReport) {
     reportId: report.id, status: 'open', at: createdAt, note: 'Report received',
     noteBs: null, byId: null, byName: null, byRole: null,
   });
+  notifyNewReport(report);
   return { report: reportDetails(report, authorId), duplicate: false };
 }
 
@@ -116,6 +117,8 @@ function applyStatusChange(report: Report, actor: Actor, change: Change) {
     reportId: report.id, status, at, note, noteBs: null,
     byId: actor.id, byName: actor.name, byRole: actor.role,
   });
+  // A new repair should receive its own rating.
+  db.prepare('DELETE FROM ratings WHERE reportId = ?').run(report.id);
   const updated = { ...report, status, fixedAt, afterPhoto };
   notifyStatusChange(updated, actor, note, at);
   return reportDetails(updated, actor.id);
@@ -169,6 +172,7 @@ export function deleteReport(code: string) {
   if (!report) return null;
   db.prepare('DELETE FROM supports WHERE reportId = ?').run(report.id);
   db.prepare('DELETE FROM stillBrokenVotes WHERE reportId = ?').run(report.id);
+  db.prepare('DELETE FROM ratings WHERE reportId = ?').run(report.id);
   db.prepare('DELETE FROM statusChanges WHERE reportId = ?').run(report.id);
   db.prepare('DELETE FROM notifications WHERE code = ?').run(report.code);
   db.prepare('DELETE FROM reports WHERE id = ?').run(report.id);

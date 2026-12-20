@@ -1,6 +1,8 @@
 import type { Category, PublicReport, StatusChange } from '../../types'
 import { useT } from '../../i18n/useLanguage'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import useWeather from '../../useWeather'
+import { priority, reportCsv, downloadCsv } from './queueTools'
 import useFetch from '../../useFetch'
 import { deleteReport, getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
@@ -17,6 +19,14 @@ type ReportQueueProps = { onUpdated: (report: PublicReport) => void }
 export default function ReportQueue({ onUpdated }: ReportQueueProps) {
   const t = useT()
   const showToast = useToast()
+  const [ranked, setRanked] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const weather = useWeather()
+  const icy = Boolean(weather?.icyRisk)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000)
+    return () => clearInterval(timer)
+  }, [])
   const [category, setCategory] = useState<Category | ''>('')
   const [status, setStatus] = useState('')
   const { data: reports, error, loading, setData: setReports } = useFetch(
@@ -74,10 +84,25 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
     }
   }
 
-  const visible = reportsFor(status)
+  const visible = [...reportsFor(status)]
+  if (ranked) visible.sort((a, b) => priority(b, icy, now).score - priority(a, icy, now).score)
   return (
     <section className={styles.queue} aria-labelledby="queue-title">
       <h2 className="section-title" id="queue-title" tabIndex={-1}>{t('Report queue')}</h2>
+      <div className={styles.filters}>
+        <label className={styles.category}>
+          <input type="checkbox" checked={ranked} disabled={saving} onChange={e => setRanked(e.target.checked)} />
+          {t('Sort by priority')}
+        </label>
+        <button className="secondary" disabled={!visible.length || saving}
+          onClick={() => downloadCsv(reportCsv(visible, icy, now))}>{t('Download CSV')} ({visible.length})</button>
+      </div>
+      <details>
+        <summary>{t('How priority works')}</summary>
+        <p>{t('Ice risk on icy roads +30 · 10 or more supporters +20 · Reopened +20 · Seven days old +15 · Accessibility +15')}</p>
+        <p>{t('Low 0–14 · Medium 15–29 · High 30–49 · Critical 50+')}</p>
+        {!weather && <p>{t('Weather unavailable')}</p>}
+      </details>
       <div className={styles.filters}>
         <div className={styles.tabs} role="group" aria-label={t('Filter by status')}>
           {Object.entries(tabs).map(([key, tab]) => (
@@ -126,6 +151,7 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
             <AdminReportRow
               key={report.code}
               report={report}
+              priority={priority(report, icy, now)}
               editing={editingCode === report.code}
               updated={updatedCode === report.code}
               saving={saving}
