@@ -142,7 +142,7 @@ export default function NavBar() {
           </Link>
         </div>
         {/* Anchor both panels to the end of the row, even when the bell has a button after it.
-            From 768px the account buttons share the row, so only they push right and these follow them. */}
+            The tools stay right-aligned even when the account buttons no longer fit on the same row. */}
         <div className={styles.tools}>
           <LanguageSwitch />
           <DisplaySettings />

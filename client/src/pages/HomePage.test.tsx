@@ -57,6 +57,13 @@ test('a place without reports still appears on the map and in the empty message'
   expect(await within(map).findByText('Ilidža')).toBeTruthy()
 })
 
+test('a category filter does not make a populated neighbourhood sound empty', () => {
+  search('bascarsija')
+  fireEvent.click(screen.getByRole('button', { name: 'Icy roads' }))
+  expect(screen.getByText('No reports match.')).toBeTruthy()
+  expect(screen.queryByText('No reports in Baščaršija yet.')).toBeNull()
+})
+
 test('clearing an empty search restores all reports and focuses the search box', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Roads' }))
   fireEvent.click(screen.getByRole('button', { name: /^Open/ }))

@@ -177,7 +177,7 @@ export default function HomePage() {
         </p>
         {data && !visible.length && (
           <div className={styles.empty}>
-            <p>{place ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
+            <p>{place && !found.length ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
             <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
           </div>
         )}

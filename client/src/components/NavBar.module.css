@@ -172,7 +172,7 @@
 @media (min-width: 768px) {
   .account { order: 0; width: auto; }
   .tools {
-    margin-left: 0;
+    /* Keep the panels on screen when larger text pushes the tools onto a new row. */
     padding-left: 0.75rem;
     border-left: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.3));
   }

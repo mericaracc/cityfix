@@ -133,6 +133,7 @@ const bs: Record<string, string> = {
   'Checking nearby reports…': 'Provjera prijava u blizini…',
   'No similar reports within 150 m.': 'Nema sličnih prijava u krugu od 150 m.',
   'Already reported nearby?': 'Je li problem već prijavljen u blizini?',
+  'You have already reported a similar problem nearby.': 'Već ste prijavili sličan problem u blizini.',
   'If you see the same problem within 150 m, select “Me too” to support it.': 'Ako vidiš isti problem u krugu od 150 m, odaberi „I ja“ da podržiš prijavu.',
   '3. Describe the problem': '3. Opiši problem',
   'Title': 'Naslov',

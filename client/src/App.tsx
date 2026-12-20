@@ -1,5 +1,5 @@
 import { useLanguage } from './i18n/useLanguage'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useMatch } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import RequireAuth from './auth/RequireAuth'
 import NavBar from './components/NavBar'
@@ -16,6 +16,8 @@ import NotFoundPage from './pages/NotFoundPage'
 
 export default function App() {
   const { language, t } = useLanguage()
+  // Keep the resident's draft mounted while the report lists reload in the new language.
+  const reporting = useMatch('/report')
   // Discard private drafts and report data when the session ends.
   const userId = useAuth().user?.id
   return (
@@ -23,7 +25,7 @@ export default function App() {
       <a className="visually-hidden" href="#main">{t('Skip to content')}</a>
       <NavBar />
       <main id="main" tabIndex={-1}>
-        <Routes key={language}>
+        <Routes key={reporting ? 'report' : language}>
           <Route path="/" element={<HomePage key={userId} />} />
           <Route path="/report" element={<ReportPage key={userId} />} />
           <Route path="/track" element={<TrackPage />} />

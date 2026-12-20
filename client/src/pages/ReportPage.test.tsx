@@ -5,12 +5,19 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { createReport, getMyReports, getNearbyReports } from '../api'
 import { ToastProvider } from '../components/Toast'
 import { LanguageProvider } from '../i18n/LanguageProvider'
-import { useT } from '../i18n/useLanguage'
+import { useLanguage, useT } from '../i18n/useLanguage'
+import App from '../App'
 import ReportPage from './ReportPage'
 import type { Point } from '../types'
 import { makeReport } from '../test/fixtures'
 
 vi.mock('../api')
+vi.mock('../components/NavBar', () => ({
+  default: function NavBar() {
+    const { setLanguage } = useLanguage()
+    return <button onClick={() => setLanguage('bs')}>BS</button>
+  },
+}))
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { role: 'resident' } }) }))
 
 const pin = { lat: 43.8556, lng: 18.4136 }
@@ -64,6 +71,33 @@ function fillDetails() {
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: title } })
   fireEvent.change(screen.getByLabelText('Description'), { target: { value: description } })
 }
+
+test('switching language keeps the report step, location, category and text', async () => {
+  cleanup()
+  render(
+    <MemoryRouter initialEntries={['/report']}>
+      <LanguageProvider>
+        <ToastProvider><App /></ToastProvider>
+      </LanguageProvider>
+    </MemoryRouter>,
+  )
+  fillDetails()
+  click('BS')
+  expect(screen.getByRole('progressbar', { name: 'Korak 3 od 4' })).toBeTruthy()
+  expect(screen.getByDisplayValue(title)).toBeTruthy()
+  expect(screen.getByDisplayValue(description)).toBeTruthy()
+  click('Dalje')
+  expect(await screen.findByText(/Skenderija/)).toBeTruthy()
+  expect(screen.getByText('Ceste')).toBeTruthy()
+})
+
+test('nearby reports owned by the resident do not prompt self-support', async () => {
+  vi.mocked(getNearbyReports).mockResolvedValue({ reports: [makeReport({ isMine: true })] })
+  chooseLocation()
+  click('Roads')
+  expect(await screen.findByText('You have already reported a similar problem nearby.')).toBeTruthy()
+  expect(screen.queryByText(/select “Me too”/)).toBeNull()
+})
 
 test('Next without a pin announces the location error and focuses the picker', () => {
   click('Next')

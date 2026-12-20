@@ -1,6 +1,6 @@
 import type { Category, Point, PublicReport } from '../types'
 import { errorMessage } from '../errors'
-import { useT } from '../i18n/useLanguage'
+import { useLanguage } from '../i18n/useLanguage'
 import { useState, type SubmitEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { createReport } from '../api'
@@ -22,7 +22,7 @@ import styles from './ReportPage.module.css'
 type ReportFormProps = { onSuccess: (report: PublicReport) => void }
 
 function ReportForm({ onSuccess }: ReportFormProps) {
-  const t = useT()
+  const { t, language } = useLanguage()
   // Retries reuse this id. "Report another" mounts a fresh form.
   const [requestId] = useState(() => crypto.randomUUID())
   const [step, setStep] = useState(1)
@@ -115,7 +115,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
             {attempted && !category && <p id="category-error" role="alert" className={styles.problem}>{t('Choose a category.')}</p>}
           </fieldset>
           {pin && category && (
-            <NearbyReports key={`${pin.lat},${pin.lng},${category}`} pin={pin} category={category} />
+            <NearbyReports key={`${pin.lat},${pin.lng},${category},${language}`} pin={pin} category={category} />
           )}
         </div>
       )}
@@ -160,7 +160,7 @@ function ReportForm({ onSuccess }: ReportFormProps) {
 }
 
 export default function ReportPage() {
-  const t = useT()
+  const { t, language } = useLanguage()
   const { user, loading, error, sessionEnded } = useAuth()
   const [report, setReport] = useState<PublicReport | null>(null)
 
@@ -187,7 +187,7 @@ export default function ReportPage() {
   return (
     <div className={styles.page}>
       <h1 className="page-title">{t('Report a problem')}</h1>
-      <YourReports />
+      <YourReports key={language} />
       <ReportForm onSuccess={setReport} />
     </div>
   )

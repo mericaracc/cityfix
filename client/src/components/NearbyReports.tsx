@@ -20,7 +20,9 @@ export default function NearbyReports({ pin, category }: NearbyReportsProps) {
     <section className={styles.nearby}>
       <h2 className="section-title">{t('Already reported nearby?')}</h2>
       <p className={styles.hint} role="status">
-        {t('If you see the same problem within 150 m, select “Me too” to support it.')}
+        {reports.every(report => report.isMine)
+          ? t('You have already reported a similar problem nearby.')
+          : t('If you see the same problem within 150 m, select “Me too” to support it.')}
       </p>
       <ul className={styles.reports}>
         {reports.map((report) => <ReportCard key={report.id} report={report} />)}
