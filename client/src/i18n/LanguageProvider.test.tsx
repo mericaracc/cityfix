@@ -2,13 +2,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
-import { getWeather } from '../api'
+import { getPublicAlerts, getWeather } from '../api'
 import NavBar from '../components/NavBar'
 import ReportDetails from '../components/ReportDetails'
 import { ToastProvider } from '../components/Toast'
 import { LanguageProvider } from './LanguageProvider'
 
 vi.mock('../api', () => ({
+  getPublicAlerts: vi.fn().mockResolvedValue([]),
   getWeather: vi.fn().mockResolvedValue(null),
 }))
 
@@ -85,4 +86,15 @@ test('a returning Bosnian reader can switch back to English', () => {
   expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   expect(localStorage.getItem('cityfix.language')).toBe('en')
   expect(document.documentElement.lang).toBe('en')
+})
+
+test('guest bell shows public messages and remembers opening them locally', async () => {
+  vi.mocked(getPublicAlerts).mockResolvedValue([{
+    id: 'a1', title: 'Alert', status: 'alert', note: 'Tram update', at: new Date().toISOString(), code: '', read: false,
+  }])
+  showPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }))
+  expect(await screen.findByText('Tram update')).toBeTruthy()
+  await screen.findByRole('button', { name: 'Notifications, 0 unread' })
+  expect(localStorage.getItem('cityfix.publicAlerts.read')).toBe('["a1"]')
 })

@@ -41,3 +41,8 @@
 @media (min-width: 768px) {
   .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.alertForm { display: grid; gap: .65rem; padding: 1rem; margin-bottom: 1.25rem; }
+.alertForm > div { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.alertForm button { margin-left: auto; }
+.alertForm textarea { resize: vertical; }

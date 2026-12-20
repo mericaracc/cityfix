@@ -1,5 +1,6 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { broadcastAlert } from '../notifications.ts';
 import { db } from '../database.ts';
 import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router, type RequestHandler } from 'express';
@@ -12,6 +13,14 @@ import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../valid
 export function adminRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
   const adminOnly: RequestHandler[] = [sessions.loadUser, requireUser, requireAdmin];
+
+  router.post('/alert', ...adminOnly, (req, res) => {
+    const message = trimmed(req.body?.message);
+    if (!message || message.length > 300) {
+      return res.status(400).json({ error: 'Enter a message of up to 300 characters.' });
+    }
+    res.json({ sent: broadcastAlert(message) });
+  });
 
   router.get('/summary', ...adminOnly, (_req, res) => {
     const reports = db.prepare('SELECT status, category, photoStatus FROM reports').all() as

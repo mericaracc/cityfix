@@ -118,7 +118,6 @@ export default function NavBar() {
           <NavLink to="/report" className={styles.link}>{t('Report')}</NavLink>
           <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
           <NavLink to="/community" className={styles.link}>{t('Community')}</NavLink>
-          <NavLink to="/alerts" className={styles.link}>{t('Alerts')}</NavLink>
           <NavLink to="/awareness" className={styles.link}>{t('Awareness')}</NavLink>
           <NavLink to="/status" className={styles.link}>{t('City status')}</NavLink>
         </nav>
@@ -140,7 +139,7 @@ export default function NavBar() {
         <div className={styles.tools}>
           <LanguageSwitch />
           <DisplaySettings />
-          {user && <NotificationBell key={user.id + language} />}
+          {!loading && <NotificationBell guest={!user} key={(user?.id ?? "guest") + language} />}
           <div className={styles.mobile}>
             {user ? (
               <Link className="icon-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>

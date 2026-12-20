@@ -23,6 +23,26 @@ function notify(report: Report, userId: string, note: string, at: string, noteBs
   const { code, title, titleBs, status } = report;
   insertNotification({ id: randomUUID(), userId, code, title, titleBs, status, note, noteBs, at, read: 0 });
 
+  trimInbox(userId);
+}
+
+export const broadcastAlert = db.transaction((message: string) => {
+  // Exclude synthetic seed supporters who cannot sign in.
+  const users = db.prepare("SELECT id FROM users WHERE passwordHash != '!'").all() as { id: string }[];
+  const at = new Date().toISOString();
+  // A separate public copy keeps guest access independent of private inboxes.
+  insertNotification({ id: randomUUID(), userId: 'public:alerts', code: '', title: 'Alert',
+    titleBs: null, status: 'alert', note: message, noteBs: null, at, read: 0 });
+  trimInbox('public:alerts');
+  for (const { id: userId } of users) {
+    insertNotification({ id: randomUUID(), userId, code: '', title: 'Alert', titleBs: null,
+      status: 'alert', note: message, noteBs: null, at, read: 0 });
+    trimInbox(userId);
+  }
+  return users.length;
+});
+
+function trimInbox(userId: string) {
   // Keep only the 50 newest notifications of this person.
   const rows = db.prepare('SELECT id FROM notifications WHERE userId = ? ORDER BY at DESC, id DESC')
     .all(userId) as { id: string }[];

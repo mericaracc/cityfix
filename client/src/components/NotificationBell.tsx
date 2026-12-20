@@ -1,8 +1,8 @@
 import type { Notification } from '../types'
 import { errorMessage } from '../errors'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { getNotifications, markNotificationsRead } from '../api'
+import { getPublicAlerts, getNotifications, markNotificationsRead } from '../api'
 import { useT } from '../i18n/useLanguage'
 import { historyNote } from '../i18n/history'
 import { useRelativeTime } from '../relativeTime'
@@ -11,7 +11,19 @@ import { NotificationsSkeleton } from './Skeleton'
 import usePanel from './usePanel'
 import styles from './NotificationBell.module.css'
 
-export default function NotificationBell() {
+const readKey = 'cityfix.publicAlerts.read'
+function readIds(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(readKey) ?? '[]')
+    return Array.isArray(ids) ? ids : []
+  } catch {
+    return []
+  }
+}
+
+export default function NotificationBell({ guest = false }: { guest?: boolean }) {
+  const seen = useRef<string[]>([])
+
   const t = useT()
   const relativeTime = useRelativeTime()
   const { wrapper, trigger, open, setOpen, path } = usePanel()
@@ -33,7 +45,17 @@ export default function NotificationBell() {
   useEffect(() => {
     if (request === null) return
     let active = true
-    getNotifications().then(data => {
+    async function fetchInbox() {
+      if (!guest) return getNotifications()
+      const alerts = await getPublicAlerts()
+      if (active && open) {
+        seen.current = alerts.map(item => item.id)
+        try { localStorage.setItem(readKey, JSON.stringify(seen.current)) } catch { /* Session only. */ }
+      }
+      const ids = new Set([...readIds(), ...seen.current])
+      return { notifications: alerts, unread: alerts.filter(item => !ids.has(item.id)).length }
+    }
+    fetchInbox().then(data => {
       if (!active) return
       setNotifications(data.notifications)
       setUnread(data.unread)
@@ -42,17 +64,16 @@ export default function NotificationBell() {
       if (active) setError(errorMessage(err))
     })
     return () => { active = false }
-  }, [request])
+  }, [request, guest, open])
 
   async function toggle() {
     setOpen(!open)
-    if (open) return
+    if (open || guest) return
     try {
       const result = await markNotificationsRead()
       setUnread(result.unread)
-      // Cancel an older check so it cannot put the badge back.
-      if (!notifications || error) refresh()
-      else setRequest(null)
+      // Include alerts delivered since the last background check.
+      refresh()
     } catch (err) {
       setError(errorMessage(err))
     }
@@ -84,14 +105,22 @@ export default function NotificationBell() {
           <ul className={styles.notifications}>
             {notifications?.map(({ id, code, title, status, note, at }) => (
               <li key={id}>
-                <Link to={'/track/' + code} className={styles.notification}>
+                {status === 'alert' ? (
+                  <div className={styles.notification}>
+                    <div className={styles.meta}>
+                      <strong className="status-chip" data-tone="amber">Alert</strong>
+                      <time dateTime={at} className={styles.time}>{relativeTime(at)}</time>
+                    </div>
+                    <p style={{ whiteSpace: 'pre-wrap' }}>{note}</p>
+                  </div>
+                ) : <Link to={'/track/' + code} className={styles.notification}>
                   <h3 className={styles.subject}>{title}</h3>
                   <div className={styles.meta}>
                     <StatusChip status={status} />
                     <time dateTime={at} className={styles.time}>{relativeTime(at)}</time>
                   </div>
                   <p>{historyNote(note, t)}</p>
-                </Link>
+                </Link>}
               </li>
             ))}
           </ul>

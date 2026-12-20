@@ -126,6 +126,12 @@ export function setSupport(code: string, supported: boolean) {
   return request<Support>(path, undefined, supported ? 'POST' : 'DELETE')
 }
 
+export const sendAlert = (message: string) => request<{ sent: number }>('/admin/alert', { message })
+export async function getPublicAlerts(): Promise<Notification[]> {
+  const { alerts } = await request<{ alerts: Pick<Notification, 'id' | 'note' | 'at'>[] }>('/notifications/public')
+  return alerts.map(item => ({ ...item, code: '', title: 'Alert', status: 'alert', read: false }))
+}
+
 export const getNotifications = () => request<{ notifications: Notification[]; unread: number }>('/notifications')
 export const markNotificationsRead = () => request<{ unread: number }>('/notifications/read', undefined, 'POST')
 
@@ -147,24 +153,4 @@ export function getCivic() {
 }
 export function updateCivic(path: string, fields: Record<string, string | number | boolean>) {
   return request<unknown>('/civic/' + path, fields)
-}
-
-export type CityAlert = {
-  id: number
-  level: 'info' | 'warning' | 'critical'
-  state: 'active' | 'scheduled' | 'archive'
-  neighborhood: string
-  title: string
-  message: string
-  starts: string
-  ends: string
-}
-export function getAlerts() {
-  return request<{ alerts: CityAlert[]; now: string }>('/alerts')
-}
-export function saveAlert(fields: Omit<CityAlert, 'state' | 'id'> & { id?: number }) {
-  return request<{ id: number }>('/alerts', fields)
-}
-export function deleteAlert(id: number) {
-  return request<void>('/alerts/' + id, undefined, 'DELETE')
 }

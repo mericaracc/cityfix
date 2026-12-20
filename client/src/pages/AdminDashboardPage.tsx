@@ -1,9 +1,8 @@
-import { Link } from 'react-router'
 import type { PublicReport } from '../types'
 import { useT } from '../i18n/useLanguage'
 import { useState } from 'react'
 import useFetch from '../useFetch'
-import { getSummary } from '../api'
+import { getSummary, sendAlert } from '../api'
 import { categories } from '../categories'
 import { statuses } from '../statuses'
 import { Feedback } from '../components/Community'
@@ -12,6 +11,41 @@ import ReportQueue from '../components/admin/ReportQueue'
 import SignOutButton from '../components/SignOutButton'
 import { SummarySkeleton } from '../components/Skeleton'
 import styles from './AdminDashboardPage.module.css'
+
+function AlertForm() {
+  const t = useT()
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState('')
+  const [error, setError] = useState('')
+  return <form className={`glass ${styles.alertForm}`} onSubmit={async e => {
+    e.preventDefault()
+    if (busy || !message.trim() || !window.confirm(t('Publish this alert to everyone, including guests?'))) return
+    setBusy(true)
+    setError('')
+    try {
+      const { sent } = await sendAlert(message.trim())
+      setResult(t('Alert sent to {count} accounts.', { count: sent }))
+      setMessage('')
+    } catch (err) {
+      setError(t(err instanceof Error ? err.message : 'CityFix is unavailable. Please try again later.'))
+    } finally {
+      setBusy(false)
+    }
+  }}>
+    <label htmlFor="broadcast"><strong>Alert</strong> · {t('Message everyone')}</label>
+    <textarea className="form-input" id="broadcast" rows={2} required maxLength={300}
+      disabled={busy} value={message} onChange={e => {
+        setMessage(e.target.value); setResult(''); setError('')
+      }} />
+    <div>
+      <small>{message.length}/300</small>
+      {result && <span role="status">{result}</span>}
+      <button className="primary" disabled={busy || !message.trim()}>{t('Send alert')}</button>
+    </div>
+    {error && <p role="alert" className="error-box">{error}</p>}
+  </form>
+}
 
 type SummaryCardProps = {
   title: string
@@ -52,9 +86,9 @@ export default function AdminDashboardPage() {
     <div className={styles.dashboard}>
       <div className={styles.heading}>
         <h1 className="page-title">{t('Admin dashboard')}</h1>
-        <Link className="secondary" to="/alerts">{t('Manage city alerts')}</Link>
         <SignOutButton mobile />
       </div>
+      <AlertForm />
       {error && <p className="error-box" role="alert">{t(error)}</p>}
       {loading && <SummarySkeleton label={t('Loading summary…')} />}
       {summary && (

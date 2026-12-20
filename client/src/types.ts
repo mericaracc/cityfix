@@ -56,7 +56,7 @@ export type Notification = {
   id: string
   code: string
   title: string
-  status: Status
+  status: Status | 'alert'
   note: string
   at: string
   read: boolean

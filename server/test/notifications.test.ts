@@ -1,10 +1,11 @@
+import request from 'supertest';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { db } from '../src/database.ts';
 import { notifyPhotoRemoval, publicNotification } from '../src/notifications.ts';
 import type { Notification, Report } from '../src/types.ts';
 import {
-  admin, cookie, resetDatabase, snapshot, englishHistory, get, login, markRead, otherResident, patchReport, postAuth,
+  admin, app, cookie, resetDatabase, snapshot, englishHistory, get, login, markRead, otherResident, patchReport, postAuth,
   registration, resident, seeded, stillBroken, supportReport,
 } from './helpers.ts';
 
@@ -238,4 +239,33 @@ test('accounts younger than a day cannot add support or reopen other residents\'
   settleNewAccounts();
   await supportReport(fresh, open.code).expect(200);
   await stillBroken(fresh, fixed.code).expect(200);
+});
+
+test('only staff can send a short Alert to every real inbox, read independently', async () => {
+  const staff = cookie(await login(admin));
+  const first = cookie(await login(resident));
+  const second = cookie(await login(otherResident));
+  const send = (session: string, message: string) =>
+    request(app).post('/api/admin/alert').set('Cookie', session).send({ message });
+  await request(app).post('/api/admin/alert').send({ message: 'Hello' }).expect(401);
+  await send(first, 'Hello').expect(403);
+  await send(staff, '   ').expect(400);
+  await send(staff, 'x'.repeat(301)).expect(400);
+  await get('/notifications/public').expect(200, { alerts: [] });
+  await send(staff, '  Tram update  ').expect(200, { sent: 3 });
+  const { alerts } = (await get('/notifications/public').expect(200)).body;
+  assert.equal(alerts.length, 1);
+  assert.deepEqual(Object.keys(alerts[0]).sort(), ['at', 'id', 'note']);
+  assert.equal(alerts[0].note, 'Tram update');
+  await get('/notifications').expect(401);
+  for (const session of [first, second, staff]) {
+    const items = (await get('/notifications', session)).body.notifications
+      .filter((item: { status: string }) => item.status === 'alert');
+    assert.equal(items.length, 1);
+    assert.equal(items[0].title, 'Alert');
+    assert.equal(items[0].note, 'Tram update');
+    assert.equal(items[0].read, false);
+  }
+  await markRead(first).expect(200);
+  assert.equal((await get('/notifications', second)).body.unread, 1);
 });

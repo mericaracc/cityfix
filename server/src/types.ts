@@ -55,7 +55,7 @@ export type Notification = {
   code: string;
   title: string;
   titleBs: string | null;
-  status: Status;
+  status: Status | 'alert';
   note: string;
   noteBs: string | null;
   at: string;
@@ -129,7 +129,7 @@ type StoredNotification = {
   userId: string;
   code: string;
   title: string;
-  status: Status;
+  status: Status | 'alert';
   note: string;
   at: string;
   read: boolean;
