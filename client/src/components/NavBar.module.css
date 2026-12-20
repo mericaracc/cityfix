@@ -1,7 +1,9 @@
+
 .header {
   background: rgb(var(--night) / 0.9);
   border-bottom: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.25));
 }
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -22,6 +24,7 @@
   font-weight: 800;
   letter-spacing: -0.025em;
 }
+
 .mark { fill: rgb(var(--coral)); }
 
 .navigation {
@@ -34,7 +37,12 @@
   color: rgb(var(--strong));
   font-weight: 600;
 }
-.link, .language { padding: 0.5rem 0.25rem; border-radius: 0.5rem; }
+
+.link, .language {
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.5rem;
+}
+
 .link:hover { background: rgb(var(--strong) / 0.05); }
 .link[aria-current="page"] { background: rgb(var(--surface) / 0.6); }
 
@@ -50,26 +58,110 @@
   gap: 0.5rem 0.75rem;
   font-weight: 600;
 }
+
 .name {
   max-width: 10rem;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
 .admin { color: rgb(var(--cyan)); }
 .signIn { font-weight: 600; }
 .name:hover, .admin:hover, .signIn:hover { text-decoration: underline; }
 .report { gap: 0.5rem; }
 .plus { font-size: 1.25rem; line-height: 1; }
 
-.tools, .languages { display: flex; align-items: center; }
-.tools { position: relative; margin-left: auto; gap: 0.25rem; }
+.tools, .languages {
+  display: flex;
+  align-items: center;
+}
+
+.tools {
+  position: relative;
+  margin-left: auto;
+  gap: 0.25rem;
+}
+
 .loading, .separator, .language { color: rgb(var(--muted)); }
 .language { font-weight: 600; text-underline-offset: 4px; }
 .language:hover { color: rgb(var(--strong)); }
-.language[aria-pressed="true"] { color: rgb(var(--coral)); text-decoration: underline; }
 
-/* Both the settings and notification panels align with the end of the row. */
+.language[aria-pressed="true"] {
+  color: rgb(var(--coral));
+  text-decoration: underline;
+}
+
+/* Clock and moving weather ticker */
+.headerInfo {
+  order: 3;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.clock {
+  flex: 0 0 auto;
+  color: rgb(var(--strong));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding-right: 0.75rem;
+  border-right: 1px solid rgb(var(--muted) / 0.35);
+}
+
+.weatherLine {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: rgb(var(--muted));
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.weatherTrack {
+  display: flex;
+  width: max-content;
+  animation: weatherScroll 35s linear infinite;
+}
+
+.weatherGroup {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+.weatherGroup span {
+  flex: 0 0 auto;
+}
+
+.weatherLine:hover .weatherTrack {
+  animation-play-state: paused;
+}
+
+@keyframes weatherScroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weatherTrack {
+    animation: none;
+  }
+}
+
+/* Settings and notification panels */
 .tools section {
   position: absolute;
   top: 100%;
@@ -85,6 +177,7 @@
   background-color: rgb(var(--panel));
   box-shadow: var(--panel-shadow);
 }
+
 :global(html.high-contrast) .tools section { box-shadow: none; }
 
 @media (min-width: 640px) {
@@ -100,6 +193,7 @@
 
 @media (min-width: 768px) {
   .account { order: 0; width: auto; }
+
   .tools {
     margin-left: 0;
     padding-left: 0.75rem;
@@ -109,10 +203,17 @@
 
 @media (min-width: 1280px) {
   .bar { column-gap: 1.25rem; }
+
   .navigation {
     order: 0;
     width: auto;
     padding-left: 1rem;
     border-left: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.3));
+  }
+
+  .headerInfo {
+    order: 0;
+    flex: 1;
+    width: auto;
   }
 }

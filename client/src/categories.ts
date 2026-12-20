@@ -24,6 +24,11 @@ export const categories: Record<Category, CategoryInfo> = {
     tone: 'violet',
     glyph: 'M10 3a1.4 1.4 0 1 1-2.8 0A1.4 1.4 0 1 1 10 3ZM9 7l1 6h7l3 6 2-1M10 9h5M6 10a6.5 6.5 0 1 0 9.5 8',
   },
+    icy_roads: {
+    label: 'Icy Road',
+    tone: 'cyan',
+    glyph: 'M12 2v20M4.93 4.93l14.14 14.14M2 12h20M4.93 19.07 19.07 4.93M8 4l4 2 4-2M8 20l4-2 4 2',
+  },
 }
 
 export const categoryKeys = Object.keys(categories) as Category[]

@@ -1,6 +1,6 @@
-// Dates arrive as ISO strings. The server only sends public fields.
+
 export type Role = 'resident' | 'admin'
-export type Category = 'roads' | 'garbage' | 'streetlights' | 'accessibility'
+export type Category = 'roads' | 'garbage' | 'streetlights' | 'accessibility' | 'icy_roads'
 export type Status = 'open' | 'in_progress' | 'fixed'
 export type Point = { lat: number; lng: number }
 
@@ -33,7 +33,6 @@ export type PublicReport = ReportText & Point & {
   stillBroken: number
   photo: string | null
   afterPhoto: string | null
-  // Only staff and the author see the review status.
   photoStatus?: 'pending' | 'approved' | null
   supportedByMe?: boolean
   stillBrokenByMe?: boolean
@@ -78,4 +77,25 @@ export type AdminSummary = {
   counts: { byStatus: Record<Status, number>; byCategory: Record<Category, number> }
   photosToReview: number
   users: { residents: number; admins: number }
+}
+
+export type WeatherData = {
+  location: string
+  current: {
+    temperature: number
+    feelsLike: number
+    humidity: number
+    precipitation: number
+    snowfall: number
+    weatherCode: number
+    windSpeed: number
+  }
+  hourly: {
+    time: string[]
+    temperature_2m: number[]
+    precipitation_probability: number[]
+    precipitation: number[]
+    snowfall: number[]
+  }
+  icyRisk: boolean
 }

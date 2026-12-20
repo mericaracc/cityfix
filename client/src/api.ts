@@ -1,7 +1,8 @@
+
 import { unavailable } from './errors'
 import type {
   AdminSummary, Category, CityStatus, NewReport, Notification, PhotoAction, Point,
-  PublicReport, PublicUser, ReportStats, Role, StatusChange, Support,
+  PublicReport, PublicUser, ReportStats, Role, StatusChange, Support, WeatherData,
 } from './types'
 
 type Fields = Record<string, string | number>
@@ -20,7 +21,6 @@ function requestLanguage() {
 }
 
 async function request<T>(path: string, body?: Fields | FormData, method = body ? 'POST' : 'GET'): Promise<T> {
-  // The browser adds the multipart boundary when it sends FormData.
   const headers: Record<string, string> = { 'Accept-Language': requestLanguage() }
   const json = body !== undefined && !(body instanceof FormData)
   if (json) headers['Content-Type'] = 'application/json'
@@ -31,12 +31,10 @@ async function request<T>(path: string, body?: Fields | FormData, method = body 
     body: json ? JSON.stringify(body) : body,
   }).catch(() => { throw new Error(unavailable) })
 
-  // A failed login is a form error. A session check handles its own result.
   if (response.status === 401 && path !== '/auth/login' && path !== '/auth/me') {
     window.dispatchEvent(new Event('cityfix:session-ended'))
   }
 
-  // Logout has no response body. Other endpoints return JSON.
   const data: unknown = response.status === 204 ? undefined : await response.json().catch(() => null)
   if (data === null) throw new Error(unavailable)
   if (!response.ok) {
@@ -68,6 +66,7 @@ export const logout = () => request<void>('/auth/logout', {})
 export const getMe = () => request<{ user: PublicUser | null }>('/auth/me')
 export const getSummary = () => request<AdminSummary>('/admin/summary')
 export const getStatus = () => request<CityStatus>('/status')
+export const getWeather = () => request<WeatherData>('/weather')
 
 // The queue filters status tabs in the browser. Only the category is sent.
 export function getAdminReports({ category }: { category?: Category | '' } = {}) {

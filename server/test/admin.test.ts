@@ -20,7 +20,13 @@ test('admin summary returns counts for every category, status and role', async (
   await get('/admin/summary', session).expect(200, {
     counts: {
       byStatus: { open: 7, in_progress: 4, fixed: 5 },
-      byCategory: { roads: 4, garbage: 4, streetlights: 4, accessibility: 4 },
+      byCategory: {
+  roads: 4,
+  garbage: 4,
+  streetlights: 4,
+  accessibility: 4,
+  icy_roads: 0,
+ },
     },
     photosToReview: 0,
     users: { residents: 53, admins: 1 },

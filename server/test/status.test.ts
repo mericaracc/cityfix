@@ -12,7 +12,8 @@ test('public city status counts seeded reports and ranks unfinished problems by 
     { category: 'garbage', open: 2, inProgress: 1, fixed: 1 },
     { category: 'streetlights', open: 1, inProgress: 1, fixed: 2 },
     { category: 'accessibility', open: 2, inProgress: 1, fixed: 1 },
-  ]);
+    { category: 'icy_roads', open: 0, inProgress: 0, fixed: 0 },
+   ]);
   assert.deepEqual(body.byNeighborhood, [
     { name: 'Baščaršija', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 9 },
     { name: 'Marijin Dvor', open: 1, inProgress: 0, fixed: 0, avgDaysToFix: null },
@@ -58,6 +59,6 @@ test('city status returns null averages without repairs and lists only neighborh
   assert.deepEqual(body.byNeighborhood, [
     { name: 'Marijin Dvor', open: 1, inProgress: 0, fixed: 0, avgDaysToFix: null },
   ]);
-  assert.equal(body.byCategory.length, 4);
+  assert.equal(body.byCategory.length, 5);
   assert.equal(body.topOpen.length, 1);
 });

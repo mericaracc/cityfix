@@ -1,7 +1,7 @@
 import type { Category, Status } from './types.ts';
 import { hasOffensiveWords } from './profanity.ts';
 
-export const categories: Category[] = ['roads', 'garbage', 'streetlights', 'accessibility'];
+export const categories: Category[] = ['roads', 'garbage', 'streetlights', 'accessibility', 'icy_roads'];
 // Also the order of the admin queue: open first, fixed last.
 export const statuses: Status[] = ['open', 'in_progress', 'fixed'];
 

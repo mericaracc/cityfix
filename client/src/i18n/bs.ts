@@ -61,6 +61,7 @@ const bs: Record<string, string> = {
   'Garbage': 'Otpad',
   'Streetlights': 'Ulična rasvjeta',
   'Accessibility': 'Pristupačnost',
+  'Icy Road': 'Zaleđena cesta',
   'Open': 'Otvoreno',
   'In progress': 'U toku',
   'Fixed': 'Riješeno',
