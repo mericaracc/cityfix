@@ -228,3 +228,20 @@ test('the report page lists the resident\'s newest three reports with their stat
   expect(links[1].getAttribute('href')).toBe('/track/CF-MINE00')
   expect(within(list).getAllByText('Open')).toHaveLength(3)
 })
+
+test('residents can review and submit several groups, barriers and one severity', async () => {
+  vi.mocked(createReport).mockResolvedValueOnce({ report: makeReport({ code: 'CF-ABC123' }) })
+  fillDetails()
+  fireEvent.click(screen.getByLabelText('Older adults'))
+  fireEvent.click(screen.getByLabelText('Children'))
+  fireEvent.click(screen.getByLabelText('Detour required'))
+  fireEvent.change(screen.getByLabelText('Problem severity'), { target: { value: 'high' } })
+  click('Next')
+  expect(screen.getByText(/Older adults, Children/)).toBeTruthy()
+  expect(screen.getByText(/High — access blocked/)).toBeTruthy()
+  click('Submit report')
+  await screen.findByRole('link', { name: 'View your report' })
+  expect(createReport).toHaveBeenCalledWith(expect.objectContaining({
+    affectedGroups: 'older,children', accessEffects: 'detour', severity: 'high',
+  }))
+})

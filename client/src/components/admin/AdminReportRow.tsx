@@ -1,3 +1,4 @@
+import { ImpactSummary } from '../ReportImpact'
 import type { PublicReport, StatusChange } from '../../types'
 import { useT } from '../../i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
@@ -70,6 +71,7 @@ export default function AdminReportRow({ report, priority, editing, updated, sav
             {report.code}
           </Link>
           <h3>{report.title}</h3>
+          <ImpactSummary value={report} />
           <p>{report.neighborhood}</p>
           {priority && priority.score >= 0 && (
             <strong data-tone={priority.tone}>{t('Priority')} · {t(priority.label)} ({priority.score})</strong>

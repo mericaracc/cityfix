@@ -12,6 +12,7 @@ import LocationPicker from '../components/LocationPicker'
 import NearbyReports from '../components/NearbyReports'
 import PhotoInput from '../components/PhotoInput'
 import { photoError } from '../components/photoError'
+import { ImpactFields, ImpactSummary } from '../components/ReportImpact'
 import ReportDetails from '../components/ReportDetails'
 import { reportFieldError, reportFields } from '../components/reportFields'
 import ReportReview from '../components/ReportReview'
@@ -92,6 +93,9 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
       description: details.description.trim(),
       category,
       photo,
+      affectedGroups: draft.impact?.affectedGroups,
+      accessEffects: draft.impact?.accessEffects,
+      severity: draft.impact?.severity,
       ...pin,
     }
 
@@ -142,6 +146,7 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
       {step === 3 && (
         <div className={`glass ${styles.panel}`}>
           <ReportDetails details={details} onChange={details => updateDraft({ details })} attempted={attempted} />
+          <ImpactFields value={draft.impact ?? {}} change={next => updateDraft({ impact: { ...draft.impact, ...next } })} />
         </div>
       )}
       {/* Keep the native file selection when going back to edit another field. */}
@@ -162,6 +167,7 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
             <ReportReview pin={pin} category={category} details={details} photo={photo}
               onEdit={edit} disabled={sending} />
           )}
+          {step === 4 && draft.impact && <ImpactSummary value={draft.impact} />}
           {message && <p className="error-box" role="alert">{t(message)}</p>}
         </div>
       )}

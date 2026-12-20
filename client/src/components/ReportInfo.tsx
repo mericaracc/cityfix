@@ -1,3 +1,4 @@
+import { ImpactSummary } from './ReportImpact'
 import type { PublicReport } from '../types'
 import { useEffect, useRef } from 'react'
 import { categories } from '../categories'
@@ -28,6 +29,7 @@ export default function ReportInfo({ report }: ReportInfoProps) {
         <span data-tone={category.tone}>{t(category.label)}</span> · {report.neighborhood}
       </p>
       <p className={styles.description}>{report.description}</p>
+      <ImpactSummary value={report} />
     </>
   )
 }

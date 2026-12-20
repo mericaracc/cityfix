@@ -21,7 +21,9 @@ export type HistoryEntry = {
 
 export type ReportText = { title: string; description: string }
 
-export type PublicReport = ReportText & Point & {
+export type ImpactChoices = { affectedGroups?: string; accessEffects?: string; severity?: string }
+
+export type PublicReport = ImpactChoices & ReportText & Point & {
   id: string
   code: string
   category: Category
@@ -40,7 +42,7 @@ export type PublicReport = ReportText & Point & {
   isMine?: boolean
 }
 
-export type NewReport = ReportText & Point & {
+export type NewReport = ImpactChoices & ReportText & Point & {
   requestId: string
   category: Category
   photo: File | null

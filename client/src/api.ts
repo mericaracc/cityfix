@@ -103,6 +103,9 @@ export function reviewPhoto(code: string, action: PhotoAction) {
 export const getReports = () => request<ReportList & { stats: ReportStats }>('/reports')
 
 export function createReport({ photo, ...fields }: NewReport) {
+  if (!fields.affectedGroups) delete fields.affectedGroups
+  if (!fields.accessEffects) delete fields.accessEffects
+  if (!fields.severity) delete fields.severity
   return request<ReportResult & { duplicate?: true }>('/reports', withPhoto(fields, 'photo', photo))
 }
 

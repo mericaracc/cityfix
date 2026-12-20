@@ -247,3 +247,19 @@ GET /api/civic returns public aggregates and the current user's own choices.
 Staff POST to /api/civic/events, /api/civic/events/:id/finish and
 /api/civic/places. Residents POST to /api/civic/events/:id/join and
 /api/civic/places/:id. Running seed clears civic activity and custom pins.
+
+### Accessibility impact and severity
+
+In step 3 of any resident report, optionally select affected groups, access
+barriers and one severity. These public observations appear in the review,
+tracking page and staff queue. They do not change the staff priority score.
+Use the description to explain how particular groups are affected, without
+including personal details.
+
+POST /api/reports accepts the same optional strings for JSON and photo forms.
+
+- `affectedGroups` accepts comma-separated disabled, older, children, strollers, other.
+- `accessEffects` accepts comma-separated blocked, detour, fall, visibility, assistance.
+- `severity` accepts low, medium, high or critical.
+
+Existing reports remain unchanged. Missing values are omitted from responses.
