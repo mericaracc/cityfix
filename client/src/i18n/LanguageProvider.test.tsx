@@ -1,4 +1,4 @@
-// People can switch languages, read translated field limits and keep their choice.
+
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
@@ -7,8 +7,13 @@ import ReportDetails from '../components/ReportDetails'
 import { ToastProvider } from '../components/Toast'
 import { LanguageProvider } from './LanguageProvider'
 
-vi.mock('../api')
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: null }) }))
+vi.mock('../api', () => ({
+  getWeather: vi.fn().mockResolvedValue(null),
+}))
+
+vi.mock('../auth/AuthContext', () => ({
+  useAuth: () => ({ user: null }),
+}))
 
 function showPage() {
   render(
@@ -16,7 +21,11 @@ function showPage() {
       <LanguageProvider>
         <ToastProvider>
           <NavBar />
-          <ReportDetails details={{ title: '', description: '' }} attempted onChange={() => {}} />
+          <ReportDetails
+            details={{ title: '', description: '' }}
+            attempted
+            onChange={() => {}}
+          />
         </ToastProvider>
       </LanguageProvider>
     </MemoryRouter>,
@@ -25,7 +34,9 @@ function showPage() {
 
 test('BS translates the navigation and saves the document language', () => {
   showPage()
+
   fireEvent.click(screen.getByRole('button', { name: /Bosanski/ }))
+
   expect(screen.getByRole('button', { name: /Bosanski/, pressed: true })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Prijavi problem' })).toBeTruthy()
   expect(document.documentElement.lang).toBe('bs')
@@ -34,17 +45,24 @@ test('BS translates the navigation and saves the document language', () => {
 
 test('validation fills in the translated field name and both length limits', () => {
   showPage()
+
   expect(screen.getByText('Title must be 5–80 characters.')).toBeTruthy()
+
   fireEvent.click(screen.getByRole('button', { name: /Bosanski/ }))
+
   expect(screen.getByText('Naslov mora imati od 5 do 80 znakova.')).toBeTruthy()
   expect(screen.getByText('Opis mora imati od 10 do 1000 znakova.')).toBeTruthy()
 })
 
 test('a returning Bosnian reader can switch back to English', () => {
   localStorage.setItem('cityfix.language', 'bs')
+
   showPage()
+
   expect(screen.getByRole('navigation', { name: 'Glavna navigacija' })).toBeTruthy()
+
   fireEvent.click(screen.getByRole('button', { name: /English/ }))
+
   expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy()
   expect(localStorage.getItem('cityfix.language')).toBe('en')
   expect(document.documentElement.lang).toBe('en')
