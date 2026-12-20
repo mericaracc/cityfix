@@ -1,3 +1,4 @@
+import type { Support } from '../types'
 import { useT } from '../i18n/useLanguage'
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -65,7 +66,7 @@ function ReportDetail({ code }: ReportDetailProps) {
   if (error) return <TrackingForm message={t(error)} onRetry={() => setAttempt(n => n + 1)} />
   if (!report) return <TrackingSkeleton label={t('Looking up report…')} />
 
-  function syncSupport(_: string, support: import('../types').Support) {
+  function syncSupport(_: string, support: Support) {
     setReport(current => current && ({ ...current, ...support }))
   }
 

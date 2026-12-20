@@ -26,7 +26,7 @@ function notify(report: Report, userId: string, note: string, at: string, noteBs
   trimInbox(userId);
 }
 
-export const broadcastAlert = db.transaction((message: string) => {
+export function broadcastAlert(message: string) {
   // Exclude synthetic seed supporters who cannot sign in.
   const users = db.prepare("SELECT id FROM users WHERE passwordHash != '!'").all() as { id: string }[];
   const at = new Date().toISOString();
@@ -40,7 +40,7 @@ export const broadcastAlert = db.transaction((message: string) => {
     trimInbox(userId);
   }
   return users.length;
-});
+}
 
 function trimInbox(userId: string) {
   // Keep only the 50 newest notifications of this person.
