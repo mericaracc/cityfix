@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAdmin, requireResident, requireUser } from '../auth.ts';
 import { db } from '../database.ts';
 import { neighborhoods } from '../neighborhoods.ts';
+import { hasOffensiveWords } from '../profanity.ts';
 import { findReport } from '../store.ts';
 import type { ApiRequest, Sessions } from '../types.ts';
 
@@ -50,6 +51,10 @@ export function communityRoutes(sessions: Sessions) {
     const { stars, comment = '' } = req.body ?? {};
     if (!Number.isInteger(stars) || stars < 1 || stars > 5 || typeof comment !== 'string' || comment.length > 500) {
       return res.status(400).json({ error: 'Invalid rating' });
+    }
+    // Staff read these comments, so they follow the same word filter as reports.
+    if (hasOffensiveWords(comment)) {
+      return res.status(400).json({ error: 'Please remove offensive words from the comment' });
     }
     db.prepare('INSERT OR REPLACE INTO ratings (reportId, stars, comment) VALUES (?, ?, ?)')
       .run(res.locals.reportId, stars, comment.trim());

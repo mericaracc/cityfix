@@ -360,6 +360,7 @@ const bs: Record<string, string> = {
   'Name must be between 2 and 60 characters': 'Ime mora imati od 2 do 60 znakova',
   'Choose a name without offensive words': 'Izaberi ime bez uvredljivih riječi',
   'Please remove offensive words from the report': 'Ukloni uvredljive riječi iz prijave',
+  'Please remove offensive words from the comment': 'Ukloni uvredljive riječi iz komentara',
   'Delete': 'Obriši',
   'Delete this report? This cannot be undone.': 'Obrisati ovu prijavu? To se ne može poništiti.',
   'Yes, delete': 'Da, obriši',

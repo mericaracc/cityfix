@@ -4,6 +4,7 @@ import { getFollows, setFollow, getRating, saveRating, getRatings, type Rating }
 import { neighborhoods } from '../neighborhoods'
 import { useT } from '../i18n/useLanguage'
 import { errorMessage } from '../errors'
+import { hasOffensiveWords } from '../profanity'
 import useFetch from '../useFetch'
 import styles from './Community.module.css'
 
@@ -59,6 +60,8 @@ function RatingForm({ code, initial }: { code: string; initial: Rating | null })
   const [error, setError] = useState('')
 
   async function save() {
+    // The server checks again. This only saves a round trip.
+    if (hasOffensiveWords(comment)) return setError('Please remove offensive words from the comment')
     setBusy(true)
     setError('')
     try {
