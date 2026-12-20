@@ -11,7 +11,7 @@ test('staff publish and complete once, residents join once or leave, guests see 
   const staff = cookie(await login(admin));
   const user = cookie(await login(resident));
   const day = (await get('/civic')).body.today;
-  const event = { title: 'Park cleanup', meeting: 'West entrance', day };
+  const event = { title: 'Park cleanup', meeting: 'West entrance', lat: 43.85, lng: 18.4, day };
   await request(app).post('/api/civic/events').send(event).expect(401);
   await post('events', user, event).expect(403);
   await post('events', staff, { ...event, day: '2099-02-30' }).expect(400);

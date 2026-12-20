@@ -96,6 +96,10 @@ db.exec(`
     kg INTEGER DEFAULT 0, trees INTEGER DEFAULT 0, hours INTEGER DEFAULT 0,
     sites INTEGER DEFAULT 0, parks INTEGER DEFAULT 0
   );
+  CREATE TABLE IF NOT EXISTS meetingPoints (
+    activity INTEGER PRIMARY KEY REFERENCES activities(id),
+    lat REAL NOT NULL, lng REAL NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS volunteers (
     activity INTEGER NOT NULL REFERENCES activities(id),
     userId TEXT NOT NULL REFERENCES users(id), PRIMARY KEY(activity,userId)

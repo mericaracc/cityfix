@@ -19,9 +19,9 @@ export function civicRoutes(sessions: Sessions) {
   router.use(sessions.loadUser);
   router.get('/', (req: ApiRequest, res) => {
     const user = req.user?.id ?? '';
-    const events = db.prepare(`SELECT a.*, count(v.userId) AS participants,
+    const events = db.prepare(`SELECT a.*, p.lat, p.lng, count(v.userId) AS participants,
       count(CASE WHEN v.userId = ? THEN 1 END) AS joined
-      FROM activities a LEFT JOIN volunteers v ON v.activity=a.id
+      FROM activities a LEFT JOIN meetingPoints p ON p.activity=a.id LEFT JOIN volunteers v ON v.activity=a.id
       GROUP BY a.id ORDER BY finished, day, a.id`).all(user);
     const impact = db.prepare(`SELECT count(*) AS completed, total(kg) AS kg,
       total(trees) AS trees, total(hours) AS hours, total(sites) AS sites,
@@ -36,14 +36,21 @@ export function civicRoutes(sessions: Sessions) {
 
   router.use(requireUser);
   router.post('/events', requireAdmin, (req, res) => {
-    const { title, meeting, day } = req.body ?? {};
+    const { title, meeting, day, lat, lng } = req.body ?? {};
     if (typeof title !== 'string' || typeof meeting !== 'string' || !validDay(day) || !trimmed(title) || !trimmed(meeting) ||
         title.length > 100 || meeting.length > 160) {
       return res.status(400).json({ error: 'Check the event details and date.' });
     }
-    const result = db.prepare('INSERT INTO activities(title,meeting,day) VALUES (?,?,?)')
-      .run(title.trim(), meeting.trim(), day);
-    res.status(201).json({ id: result.lastInsertRowid });
+    if (typeof lat !== 'number' || typeof lng !== 'number' || reportLocationError('accessibility', lat, lng)) {
+      return res.status(400).json({ error: 'Pick a location inside Sarajevo' });
+    }
+    const id = db.transaction(() => {
+      const result = db.prepare('INSERT INTO activities(title,meeting,day) VALUES (?,?,?)')
+        .run(title.trim(), meeting.trim(), day);
+      db.prepare('INSERT INTO meetingPoints VALUES (?,?,?)').run(result.lastInsertRowid, lat, lng);
+      return result.lastInsertRowid;
+    })();
+    res.status(201).json({ id });
   });
 
   router.post('/events/:id/join', requireResident, (req: ApiRequest, res) => {
