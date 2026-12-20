@@ -1,0 +1,94 @@
+import { Router } from 'express';
+import { requireAdmin, requireResident, requireUser } from '../auth.ts';
+import { db } from '../database.ts';
+import type { ApiRequest, Sessions } from '../types.ts';
+import { reportLocationError, trimmed } from '../validation.ts';
+
+function today() {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Sarajevo' });
+}
+
+function validDay(day: unknown): day is string {
+  if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const date = new Date(day);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day) && day >= today();
+}
+
+export function civicRoutes(sessions: Sessions) {
+  const router = Router();
+  router.use(sessions.loadUser);
+  router.get('/', (req: ApiRequest, res) => {
+    const user = req.user?.id ?? '';
+    const events = db.prepare(`SELECT a.*, count(v.userId) AS participants,
+      count(CASE WHEN v.userId = ? THEN 1 END) AS joined
+      FROM activities a LEFT JOIN volunteers v ON v.activity=a.id
+      GROUP BY a.id ORDER BY finished, day, a.id`).all(user);
+    const impact = db.prepare(`SELECT count(*) AS completed, total(kg) AS kg,
+      total(trees) AS trees, total(hours) AS hours, total(sites) AS sites,
+      total(parks) AS parks FROM activities WHERE finished=1`).get();
+    const places = db.prepare(`SELECT f.*, sum(o.available=1) AS working,
+      sum(o.available=0) AS unavailable, max(o.observed) AS latest,
+      max(CASE WHEN o.userId=? THEN o.available END) AS mine
+      FROM facilities f LEFT JOIN observations o ON o.facility=f.id
+      GROUP BY f.id ORDER BY sample, f.id DESC`).all(user);
+    res.json({ events, impact, places, today: today() });
+  });
+
+  router.use(requireUser);
+  router.post('/events', requireAdmin, (req, res) => {
+    const { title, meeting, day } = req.body ?? {};
+    if (typeof title !== 'string' || typeof meeting !== 'string' || !validDay(day) || !trimmed(title) || !trimmed(meeting) ||
+        title.length > 100 || meeting.length > 160) {
+      return res.status(400).json({ error: 'Check the event details and date.' });
+    }
+    const result = db.prepare('INSERT INTO activities(title,meeting,day) VALUES (?,?,?)')
+      .run(title.trim(), meeting.trim(), day);
+    res.status(201).json({ id: result.lastInsertRowid });
+  });
+
+  router.post('/events/:id/join', requireResident, (req: ApiRequest, res) => {
+    const event = db.prepare('SELECT day,finished FROM activities WHERE id=?')
+      .get(req.params.id) as { day: string; finished: number } | undefined;
+    if (!event) return res.sendStatus(404);
+    if (event.finished || event.day < today()) return res.status(409).json({ error: 'Registration closed' });
+    const join = req.body?.join;
+    if (typeof join !== 'boolean') return res.sendStatus(400);
+    db.prepare(join ? 'INSERT OR IGNORE INTO volunteers VALUES (?,?)'
+      : 'DELETE FROM volunteers WHERE activity=? AND userId=?').run(req.params.id, req.user!.id);
+    res.sendStatus(204);
+  });
+
+  router.post('/events/:id/finish', requireAdmin, (req, res) => {
+    const { kg, trees, hours, sites, parks } = req.body ?? {};
+    const values = [kg, trees, hours, sites, parks];
+    if (!values.every(n => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 100000)) {
+      return res.status(400).json({ error: 'Enter whole numbers from 0 to 100000.' });
+    }
+    const result = db.prepare(`UPDATE activities SET finished=1,kg=?,trees=?,hours=?,sites=?,parks=?
+      WHERE id=? AND finished=0 AND day<=?`).run(...values, req.params.id, today());
+    if (!result.changes) return res.status(409).json({ error: 'Cannot complete this event.' });
+    res.sendStatus(204);
+  });
+
+  router.post('/places', requireAdmin, (req, res) => {
+    const { name, kind, lat, lng } = req.body ?? {};
+    if (typeof lat !== 'number' || typeof lng !== 'number' || typeof kind !== 'string' ||
+        typeof name !== 'string' || !trimmed(name) || name.length > 100 || reportLocationError('accessibility', lat, lng) ||
+        !['Ramp', 'Lift', 'Accessible parking', 'Accessible toilet'].includes(kind)) {
+      return res.status(400).json({ error: 'Check the facility details.' });
+    }
+    const result = db.prepare('INSERT INTO facilities(name,kind,lat,lng) VALUES (?,?,?,?)')
+      .run(name.trim(), kind, lat, lng);
+    res.status(201).json({ id: result.lastInsertRowid });
+  });
+
+  router.post('/places/:id', requireResident, (req: ApiRequest, res) => {
+    const available = req.body?.available;
+    if (typeof available !== 'boolean') return res.sendStatus(400);
+    if (!db.prepare('SELECT 1 FROM facilities WHERE id=?').get(req.params.id)) return res.sendStatus(404);
+    db.prepare('INSERT OR REPLACE INTO observations VALUES (?,?,?,?)')
+      .run(req.params.id, req.user!.id, Number(available), new Date().toISOString());
+    res.sendStatus(204);
+  });
+  return router;
+}

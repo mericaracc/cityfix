@@ -88,3 +88,30 @@ db.exec(`
     read INTEGER NOT NULL
   )
 `);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS activities (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, meeting TEXT NOT NULL,
+    day TEXT NOT NULL, finished INTEGER NOT NULL DEFAULT 0,
+    kg INTEGER DEFAULT 0, trees INTEGER DEFAULT 0, hours INTEGER DEFAULT 0,
+    sites INTEGER DEFAULT 0, parks INTEGER DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS volunteers (
+    activity INTEGER NOT NULL REFERENCES activities(id),
+    userId TEXT NOT NULL REFERENCES users(id), PRIMARY KEY(activity,userId)
+  );
+  CREATE TABLE IF NOT EXISTS facilities (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, kind TEXT NOT NULL,
+    lat REAL NOT NULL, lng REAL NOT NULL, sample INTEGER DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS observations (
+    facility INTEGER NOT NULL REFERENCES facilities(id),
+    userId TEXT NOT NULL REFERENCES users(id), available INTEGER NOT NULL,
+    observed TEXT NOT NULL, PRIMARY KEY(facility,userId)
+  );
+  INSERT OR IGNORE INTO facilities VALUES
+    (1,'Centar','Ramp',43.8588,18.4216,1),
+    (2,'Marijin Dvor','Lift',43.8561,18.4087,1),
+    (3,'Skenderija','Accessible toilet',43.8556,18.4136,1),
+    (4,'Baščaršija','Accessible parking',43.8597,18.4312,1);
+`);

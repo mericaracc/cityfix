@@ -6,6 +6,7 @@ import { createSessions } from './auth.ts';
 import type { NextFunction, Request, Response } from 'express';
 import type { ApiRequest } from './types.ts';
 import { defaultUploadsDir } from './uploads.ts';
+import { civicRoutes } from './routes/civic.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -47,6 +48,7 @@ export function createApp({ uploadsDir = defaultUploadsDir } = {}) {
   app.use('/api/reports', reportRoutes(sessions, uploadsDir));
   app.use('/api/admin', adminRoutes(sessions, uploadsDir));
   app.use('/api/status', statusRoutes(sessions));
+  app.use('/api/civic', civicRoutes(sessions));
   app.use('/api/community', communityRoutes(sessions));
   app.use('/api/weather', weatherRoutes());
   // Unknown API requests must never receive the SPA's HTML.
