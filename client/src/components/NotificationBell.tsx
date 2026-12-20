@@ -108,7 +108,7 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
                 {status === 'alert' ? (
                   <div className={styles.notification}>
                     <div className={styles.meta}>
-                      <strong className="status-chip" data-tone="amber">Alert</strong>
+                      <strong className="status-chip" data-tone="amber">{t('Alert')}</strong>
                       <time dateTime={at} className={styles.time}>{relativeTime(at)}</time>
                     </div>
                     <p style={{ whiteSpace: 'pre-wrap' }}>{note}</p>

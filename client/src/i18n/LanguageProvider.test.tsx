@@ -97,4 +97,8 @@ test('guest bell shows public messages and remembers opening them locally', asyn
   expect(await screen.findByText('Tram update')).toBeTruthy()
   await screen.findByRole('button', { name: 'Notifications, 0 unread' })
   expect(localStorage.getItem('cityfix.publicAlerts.read')).toBe('["a1"]')
+  // The bell remounts in the new language, so open it again.
+  fireEvent.click(screen.getByRole('button', { name: /Bosanski/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Obavijesti, nepročitano: 0' }))
+  expect(await screen.findByText('Obavijest')).toBeTruthy()
 })

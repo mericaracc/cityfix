@@ -33,7 +33,7 @@ function AlertForm() {
       setBusy(false)
     }
   }}>
-    <label htmlFor="broadcast"><strong>Alert</strong> · {t('Message everyone')}</label>
+    <label htmlFor="broadcast"><strong>{t('Alert')}</strong> · {t('Message everyone')}</label>
     <textarea className="form-input" id="broadcast" rows={2} required maxLength={300}
       disabled={busy} value={message} onChange={e => {
         setMessage(e.target.value); setResult(''); setError('')

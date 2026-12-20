@@ -74,6 +74,7 @@ const bs: Record<string, string> = {
   'Resident-reported severity': 'Procjena ozbiljnosti građana',
   'Invalid impact or severity': 'Neispravan uticaj ili stepen ozbiljnosti',
   'Awareness': 'Svijest',
+  'Alert': 'Obavijest',
   'Message everyone': 'Poruka svim korisnicima',
   'Send alert': 'Pošalji obavijest',
   'Publish this alert to everyone, including guests?': 'Objaviti ovu obavijest svima, uključujući goste?',
