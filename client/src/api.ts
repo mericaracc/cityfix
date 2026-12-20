@@ -125,3 +125,19 @@ export const markNotificationsRead = () => request<{ unread: number }>('/notific
 export function markStillBroken(code: string) {
   return request<ReportResult>('/reports/' + encodeURIComponent(code) + '/still-broken', undefined, 'POST')
 }
+
+export type Impact = Record<'kg' | 'trees' | 'hours' | 'sites' | 'parks' | 'completed', number>
+export type Activity = Omit<Impact, 'completed'> & {
+  id: number; title: string; meeting: string; day: string
+  lat: number | null; lng: number | null; participants: number; joined: number; finished: number
+}
+export type Facility = Point & {
+  id: number; name: string; kind: string; sample: number
+  working: number | null; unavailable: number | null; mine: number | null; latest: string | null
+}
+export function getCivic() {
+  return request<{ events: Activity[]; impact: Impact; places: Facility[]; today: string }>('/civic')
+}
+export function updateCivic(path: string, fields: Record<string, string | number | boolean>) {
+  return request<unknown>('/civic/' + path, fields)
+}

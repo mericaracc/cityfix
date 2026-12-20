@@ -1,0 +1,81 @@
+.page {
+  width: min(94%, 68rem);
+  margin: 2rem auto 5rem;
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.content, .panel, .form {
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.panel {
+  padding: clamp(1rem, 3vw, 2rem);
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--muted) / .35);
+  border-radius: 1.25rem;
+  scroll-margin-top: 1rem;
+}
+.panel summary, .row time { color: rgb(var(--cyan-ink)); font-weight: 700; }
+.panel summary { cursor: pointer; padding-block: .6rem; }
+.panel p { color: rgb(var(--secondary)); }
+.row, .actions, .notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.actions select { width: min(100%, 16rem); }
+.row {
+  justify-content: space-between;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(var(--muted) / .35);
+}
+.row > * { min-width: 0; }
+.row h3 { font-size: 1.2rem; margin: .3rem 0; }
+.form { margin: 1rem 0; max-width: 38rem; }
+.form label { display: grid; gap: .35rem; min-width: 0; }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  margin: 0;
+  gap: .6rem;
+}
+.metrics div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: end;
+  border-radius: .8rem;
+  background: rgb(var(--lime) / .08);
+  padding: 1rem;
+}
+.metrics dd { font-size: 2rem; color: rgb(var(--lime-ink)); font-weight: 800; margin: 0; }
+.map { height: clamp(18rem, 42vh, 28rem); border-radius: .8rem; overflow: hidden; min-width: 0; }
+.pin {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: #153854;
+  color: white;
+  border: 3px solid #83f1dd;
+  font-weight: bold;
+  cursor: pointer;
+}
+.notice {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .75rem 1rem;
+  background: rgb(var(--panel));
+  border-radius: 1rem;
+  border: 1px solid var(--control-border);
+  box-shadow: var(--panel-shadow);
+  z-index: 10;
+  width: max-content;
+  max-width: 94vw;
+}
