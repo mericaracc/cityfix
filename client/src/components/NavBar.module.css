@@ -190,11 +190,13 @@
 
 @media (min-width: 1280px) {
   .bar { column-gap: 1.25rem; }
+  /* The links share the free space evenly, so the account buttons sit next to the tools. */
   .navigation {
     order: 0;
+    flex: 1;
     width: auto;
+    justify-content: space-evenly;
     padding-left: 1rem;
     border-left: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.3));
   }
-  .headerInfo { order: 0; flex: 1; width: auto; }
 }
