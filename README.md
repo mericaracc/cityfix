@@ -226,3 +226,24 @@ cityfix/
 Social responsibility web application for Sarajevo.
 
 `Team: <names>`
+
+### Community demo
+
+Open [/community](http://localhost:5180/community). The four pins marked Demo
+are fictional examples. They are not verified accessibility information.
+
+1. As staff, publish a volunteer event for today's Sarajevo date. Include
+   the time in the meeting description and place a pin. Participants can
+   open that point in OpenStreetMap. Staff can also add accessible facilities.
+2. In a separate resident session, join or leave the event. Filter the
+   accessibility map and select a pin or list item. Each resident can
+   replace their own working/out-of-service observation. Counts show the
+   latest response per resident, without an expiry. Names are private.
+3. Refresh the staff page. Record the actual outcomes on or after the event
+   date. Confirm the figures before submitting. Completion is final and
+   closes registration. Refresh other tabs to see updated impact totals.
+
+GET /api/civic returns public aggregates and the current user's own choices.
+Staff POST to /api/civic/events, /api/civic/events/:id/finish and
+/api/civic/places. Residents POST to /api/civic/events/:id/join and
+/api/civic/places/:id. Running seed clears civic activity and custom pins.
