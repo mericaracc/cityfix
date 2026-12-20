@@ -73,6 +73,7 @@ const bs: Record<string, string> = {
   'Affected groups': 'Pogođene grupe',
   'Resident-reported severity': 'Procjena ozbiljnosti građana',
   'Invalid impact or severity': 'Neispravan uticaj ili stepen ozbiljnosti',
+  'Awareness': 'Svijest',
   // Navigation and sessions
   'Skip to content': 'Preskoči na sadržaj',
   'Notifications': 'Obavijesti',

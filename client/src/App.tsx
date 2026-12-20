@@ -6,6 +6,7 @@ import NavBar from './components/NavBar'
 import ReportPage from './pages/ReportPage'
 import TrackPage from './pages/TrackPage'
 import CommunityPage from './pages/CommunityPage'
+import Awareness from './pages/Awareness'
 import StatusPage from './pages/StatusPage'
 import HomePage from './pages/HomePage'
 import SignInPage from './pages/SignInPage'
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/track" element={<TrackPage />} />
           <Route path="/track/:code" element={<TrackPage key={userId} />} />
           <Route path="/community" element={<CommunityPage key={userId} />} />
+          <Route path="/awareness" element={<Awareness />} />
           <Route path="/status" element={<StatusPage key={userId} />} />
           <Route path="/signin" element={<SignInPage />} />
           <Route path="/register" element={<RegisterPage />} />

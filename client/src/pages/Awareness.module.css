@@ -1,0 +1,13 @@
+.wrap { width: min(92%, 72rem); margin: clamp(2rem, 6vw, 5rem) auto; }
+.tag { color: rgb(var(--cyan-ink)); letter-spacing: .15em; font-size: .8rem; }
+.wrap h1 { font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.045em; font-weight: 800; line-height: 1.12; margin: .7rem 0; }
+.wrap p { color: rgb(var(--secondary)); line-height: 1.6; }
+.grid { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: 1.25rem; }
+.card,.dialog { display: flex; flex-direction: column; border-radius: 1.3rem; background: rgb(var(--panel)); border: 1px solid rgb(var(--muted)/.3); overflow: hidden; color: rgb(var(--strong)); }
+.wrap svg { width: 100%; flex: none; }
+.card > div,.dialog > div { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: .9rem; padding: 1.45rem; }
+.wrap h2 { font-size: 1.32rem; font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
+.card button { margin-top: auto; padding: .6rem 0; font-weight: 700; }
+.dialog { margin: auto; padding: 0; width: min(92%,35rem); max-height: 90dvh; overflow-y: auto; }
+.dialog::backdrop { background: #041020bf; backdrop-filter: blur(5px); }
+.dialog footer { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .8rem; }
