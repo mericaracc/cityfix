@@ -118,6 +118,7 @@ export default function NavBar() {
           <NavLink to="/report" className={styles.link}>{t('Report')}</NavLink>
           <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
           <NavLink to="/community" className={styles.link}>{t('Community')}</NavLink>
+          <NavLink to="/alerts" className={styles.link}>{t('Alerts')}</NavLink>
           <NavLink to="/awareness" className={styles.link}>{t('Awareness')}</NavLink>
           <NavLink to="/status" className={styles.link}>{t('City status')}</NavLink>
         </nav>

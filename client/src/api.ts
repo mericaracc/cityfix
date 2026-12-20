@@ -148,3 +148,23 @@ export function getCivic() {
 export function updateCivic(path: string, fields: Record<string, string | number | boolean>) {
   return request<unknown>('/civic/' + path, fields)
 }
+
+export type CityAlert = {
+  id: number
+  level: 'info' | 'warning' | 'critical'
+  state: 'active' | 'scheduled' | 'archive'
+  neighborhood: string
+  title: string
+  message: string
+  starts: string
+  ends: string
+}
+export function getAlerts() {
+  return request<{ alerts: CityAlert[]; now: string }>('/alerts')
+}
+export function saveAlert(fields: Omit<CityAlert, 'state' | 'id'> & { id?: number }) {
+  return request<{ id: number }>('/alerts', fields)
+}
+export function deleteAlert(id: number) {
+  return request<void>('/alerts/' + id, undefined, 'DELETE')
+}

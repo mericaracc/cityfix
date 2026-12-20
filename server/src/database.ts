@@ -128,3 +128,12 @@ db.exec(`
     severity TEXT NOT NULL
   )
 `);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS cityAlerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL, message TEXT NOT NULL,
+    level TEXT NOT NULL CHECK(level IN ('info','warning','critical')),
+    neighborhood TEXT NOT NULL, starts TEXT NOT NULL, ends TEXT NOT NULL
+  )
+`);

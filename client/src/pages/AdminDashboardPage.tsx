@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { PublicReport } from '../types'
 import { useT } from '../i18n/useLanguage'
 import { useState } from 'react'
@@ -51,6 +52,7 @@ export default function AdminDashboardPage() {
     <div className={styles.dashboard}>
       <div className={styles.heading}>
         <h1 className="page-title">{t('Admin dashboard')}</h1>
+        <Link className="secondary" to="/alerts">{t('Manage city alerts')}</Link>
         <SignOutButton mobile />
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}

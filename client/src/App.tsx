@@ -6,6 +6,7 @@ import NavBar from './components/NavBar'
 import ReportPage from './pages/ReportPage'
 import TrackPage from './pages/TrackPage'
 import CommunityPage from './pages/CommunityPage'
+import AlertsPage, { CriticalAlerts } from './pages/AlertsPage'
 import Awareness from './pages/Awareness'
 import StatusPage from './pages/StatusPage'
 import HomePage from './pages/HomePage'
@@ -28,11 +29,12 @@ export default function App() {
       <NavBar />
       <main id="main" tabIndex={-1}>
         <Routes key={reporting ? 'report' : language}>
-          <Route path="/" element={<HomePage key={userId} />} />
+          <Route path="/" element={<><CriticalAlerts /><HomePage key={userId} /></>} />
           <Route path="/report" element={<ReportPage key={userId} />} />
           <Route path="/track" element={<TrackPage />} />
           <Route path="/track/:code" element={<TrackPage key={userId} />} />
           <Route path="/community" element={<CommunityPage key={userId} />} />
+          <Route path="/alerts" element={<AlertsPage key={userId} />} />
           <Route path="/awareness" element={<Awareness />} />
           <Route path="/status" element={<StatusPage key={userId} />} />
           <Route path="/signin" element={<SignInPage />} />
