@@ -7,6 +7,7 @@ import Button from '../components/Button'
 import Field from '../components/Field'
 import MeTooButton from '../components/MeTooButton'
 import ReportHistory from '../components/ReportHistory'
+import DeleteOwnReport from '../components/DeleteOwnReport'
 import ReportInfo from '../components/ReportInfo'
 import ReportPhotos from '../components/ReportPhotos'
 import { TrackingSkeleton } from '../components/Skeleton'
@@ -55,6 +56,7 @@ type ReportDetailProps = { code: string }
 
 function ReportDetail({ code }: ReportDetailProps) {
   const t = useT()
+  const navigate = useNavigate()
   const [attempt, setAttempt] = useState(0)
   const { data: report, error, setData: setReport } = useFetch(
     async () => (await getReport(code)).report, [code, attempt],
@@ -63,18 +65,23 @@ function ReportDetail({ code }: ReportDetailProps) {
   if (error) return <TrackingForm message={t(error)} onRetry={() => setAttempt(n => n + 1)} />
   if (!report) return <TrackingSkeleton label={t('Looking up report…')} />
 
+  function syncSupport(_: string, support: import('../types').Support) {
+    setReport(current => current && ({ ...current, ...support }))
+  }
+
   return (
     <article className={styles.report}>
       <div className={`glass ${styles.details}`}>
         <ReportInfo report={report} />
         <ReportPhotos report={report} />
         <div className={styles.support}>
-          <MeTooButton report={report} />
+          <MeTooButton report={report} onSupportChange={syncSupport} />
+          {report.isMine && <DeleteOwnReport code={report.code} onDeleted={() => navigate('/report', { replace: true })} />}
         </div>
         {report.isMine && report.status === 'fixed' && <RepairRating code={report.code} />}
         <StillBroken report={report} onUpdate={setReport} />
         <section aria-label={t('Report location in {neighborhood}', { neighborhood: report.neighborhood })} className={styles.map}>
-          <ReportMap report={report} />
+          <ReportMap report={report} onSupportChange={syncSupport} />
         </section>
       </div>
       <div className={styles.timeline}>

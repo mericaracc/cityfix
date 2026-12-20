@@ -1,4 +1,4 @@
-import { Marker, Popup, type Map } from 'maplibre-gl'
+import { Marker, type Map } from 'maplibre-gl'
 import { categories } from '../categories'
 import { statuses } from '../statuses'
 import type { Translate } from '../i18n/useLanguage'
@@ -25,32 +25,6 @@ export function createPin(category: Category | '', t: Translate) {
   span.append(svg)
   button.append(span)
   return button
-}
-
-export function createPopup() {
-  // Leave room for the 46 px pin above the point, even on a short track map.
-  return new Popup({
-    maxWidth: 'min(15rem, 90%)',
-    offset: {
-      center: [0, 0], top: [0, 0], 'top-left': [0, 0], 'top-right': [0, 0], left: [0, 0], right: [0, 0],
-      bottom: [0, -48], 'bottom-left': [0, -48], 'bottom-right': [0, -48],
-    },
-  })
-}
-
-export function openReport(map: Map, popup: Popup, report: PublicReport, t: Translate) {
-  const content = document.createElement('div')
-  const title = document.createElement('p')
-  const status = document.createElement('span')
-  const { label, tone } = statuses[report.status]
-  // A resident's title may contain markup. Always display it as plain text.
-  title.textContent = report.title
-  title.className = 'popup-title'
-  status.textContent = t(label)
-  status.className = 'status-chip'
-  status.dataset.tone = tone
-  content.append(title, status)
-  popup.remove().setLngLat(report).setDOMContent(content).addTo(map)
 }
 
 export function addReportPin(map: Map, report: PublicReport, t: Translate, onClick: () => void, pulse = false) {

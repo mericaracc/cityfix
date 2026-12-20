@@ -454,3 +454,17 @@ test('resident impact and severity survive tracking and staff review, invalid ch
   for (const invalid of [{ severity: 'urgent' }, { affectedGroups: 'older,older' }, { accessEffects: 'fake' },
     { affectedGroups: ['children'] }]) await createReport(user, invalid).expect(400);
 });
+
+test('only the author can delete via the resident endpoint', async () => {
+  const { default: request } = await import('supertest');
+  const { app } = await import('./helpers.ts');
+  const user = cookie(await login(resident));
+  const other = cookie(await login(otherResident));
+  const { report } = (await createReport(user, { severity: 'high' })).body;
+  const url = '/api/reports/' + report.code;
+  await request(app).delete(url).expect(401);
+  await request(app).delete(url).set('Cookie', other).expect(404);
+  await get('/reports/' + report.code).expect(200);
+  await request(app).delete(url).set('Cookie', user).expect(204);
+  await get('/reports/' + report.code).expect(404);
+});

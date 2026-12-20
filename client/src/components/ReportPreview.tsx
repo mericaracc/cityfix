@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { categories } from '../categories'
 import { CategoryIcon } from './CategoryChip'
+import { ImpactSummary } from './ReportImpact'
 import MeTooButton from './MeTooButton'
 import StatusChip from './StatusChip'
 import styles from './ReportPreview.module.css'
@@ -49,6 +50,7 @@ export default function ReportPreview({ report, onClose, onSupportChange }: Repo
           <StatusChip status={report.status} />
         </div>
         <p className={styles.description}>{report.description}</p>
+        <ImpactSummary value={report} />
         <div className={styles.actions}>
           <MeTooButton report={report} onSupportChange={onSupportChange} />
           <Link className="text-link" to={'/track/' + report.code}>

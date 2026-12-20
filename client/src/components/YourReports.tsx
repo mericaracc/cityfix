@@ -1,3 +1,4 @@
+import DeleteOwnReport from './DeleteOwnReport'
 import { Link } from 'react-router'
 import { getMyReports } from '../api'
 import { useT } from '../i18n/useLanguage'
@@ -8,7 +9,7 @@ import styles from './YourReports.module.css'
 // The newest reports of the signed-in resident, shown above the report form.
 export default function YourReports() {
   const t = useT()
-  const { data, error } = useFetch(getMyReports, [])
+  const { data, error, setData } = useFetch(getMyReports, [])
   const reports = data?.reports
   if (error) return <p role="alert" className="error-box">{t(error)}</p>
   if (!reports || reports.length === 0) return null
@@ -24,6 +25,9 @@ export default function YourReports() {
           <li key={report.id} className={styles.item}>
             <Link className={styles.link} to={'/track/' + report.code}>{report.title}</Link>
             <StatusChip status={report.status} />
+            <DeleteOwnReport code={report.code} onDeleted={() => setData(current => current && ({
+              reports: current.reports.filter(item => item.code !== report.code),
+            }))} />
           </li>
         ))}
       </ul>

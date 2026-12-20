@@ -89,3 +89,11 @@ test('All clears the category as well as the status', () => {
   expect(roads.getAttribute('aria-pressed')).toBe('false')
   expect(all.getAttribute('aria-pressed')).toBe('true')
 })
+
+test.each(['Roads', 'Garbage'])('All resets search and category after %s', name => {
+  fireEvent.click(screen.getByRole('button', { name }))
+  search(name === 'Roads' ? 'Rupa' : 'bin')
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+  expect(screen.getByText('2 reports shown')).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('')
+})

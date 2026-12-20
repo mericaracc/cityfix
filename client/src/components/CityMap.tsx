@@ -5,7 +5,7 @@ import type { Category, Point, PublicReport, Support } from '../types'
 import BaseMap from '../map/BaseMap'
 import { homeView, moveMap } from '../map/view'
 import { addReportLayers, showHeatmap, syncMarkers, syncReports } from '../map/clusters'
-import { addReportPin, createPopup, openReport } from '../map/pins'
+import { addReportPin } from '../map/pins'
 import ReportPreview from './ReportPreview'
 import styles from './CityMap.module.css'
 
@@ -149,26 +149,32 @@ export default function CityMap(props: CityMapProps) {
   )
 }
 
-function TrackedPin({ map, report }: { map: Map; report: PublicReport }) {
+function TrackedPin({ map, report, onSupportChange }: {
+  map: Map; report: PublicReport; onSupportChange: CityMapProps['onSupportChange']
+}) {
   const t = useT()
+  const [open, setOpen] = useState(false)
   useEffect(() => {
-    const popup = createPopup()
-    map.jumpTo({ center: report })
-    const marker = addReportPin(map, report, t, () => openReport(map, popup, report, t))
+    const marker = addReportPin(map, report, t, () => setOpen(true))
+    const close = () => setOpen(false)
+    map.on('click', close)
     return () => {
       marker.remove()
-      popup.remove()
+      map.off('click', close)
     }
   }, [map, report, t])
-  return null
+  return open ? <ReportPreview report={report} onClose={() => setOpen(false)}
+    onSupportChange={onSupportChange} /> : null
 }
 
-export function ReportMap({ report }: { report: PublicReport }) {
+export function ReportMap({ report, onSupportChange }: {
+  report: PublicReport; onSupportChange: CityMapProps['onSupportChange']
+}) {
   const t = useT()
   const view = { center: report, zoom: 16, pitch: 45, scrollZoom: false }
   return (
     <BaseMap view={view} fallback={t('Map unavailable — {neighborhood}', { neighborhood: report.neighborhood })}>
-      {(map) => <TrackedPin map={map} report={report} />}
+      {(map) => <TrackedPin map={map} report={report} onSupportChange={onSupportChange} />}
     </BaseMap>
   )
 }

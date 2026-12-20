@@ -135,18 +135,21 @@ export default function HomePage() {
           </label>
           <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
-              // "All" also clears the category, so it counts every report that matches the search.
+              // All resets the map and list, including search terms.
               const all = key === ''
-              const count = all ? found.length : matches.filter((report) => report.status === key).length
+              const count = all ? (data?.reports.length ?? 0) : matches.filter((report) => report.status === key).length
               return (
                 <button
                   key={key}
                   type="button"
                   className={chipStyles.chip}
                   data-tone={item.tone}
-                  aria-pressed={all ? !category && !status : status === key}
+                  aria-pressed={all ? !category && !status && !query : status === key}
                   onClick={() => {
-                    if (all) setCategory(null)
+                    if (all) {
+                      setCategory(null)
+                      setSearch('')
+                    }
                     setStatus(key)
                     closeReport()
                   }}

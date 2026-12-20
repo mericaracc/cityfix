@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { db } from '../database.ts';
 import type { ApiRequest, Category, Report, Sessions } from '../types.ts';
 import { Router, type Response } from 'express';
@@ -5,7 +7,7 @@ import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../au
 import { distanceMeters, nearestNeighborhood } from '../neighborhoods.ts';
 import { publicReport, reportNotFound } from '../publicReport.ts';
 import { avgDaysToFix, statusCounts } from '../reportStats.ts';
-import { addReport, findReport, markStillBroken, reportDetails, setSupport } from '../store.ts';
+import { addReport, deleteReport, findReport, markStillBroken, reportDetails, setSupport } from '../store.ts';
 import { withPhoto } from '../uploads.ts';
 import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation.ts';
 
@@ -133,6 +135,19 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
   }
 
   router.post('/:code/support', requireUser, requireResident, changeSupport);
+  router.delete('/:code', requireUser, requireResident, async (req: ApiRequest, res, next) => {
+    try {
+      const code = normalizeCode(req.params.code);
+      const report = findReport(code);
+      if (!report || report.authorId !== req.user!.id) return res.status(404).json(reportNotFound);
+      const removed = deleteReport(code)!;
+      for (const photo of removed.photos) await rm(join(uploadsDir, basename(photo)), { force: true });
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.delete('/:code/support', requireUser, requireResident, changeSupport);
 
   return router;
