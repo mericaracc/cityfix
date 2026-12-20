@@ -19,8 +19,7 @@ export function weatherRoutes() {
         'https://api.open-meteo.com/v1/forecast' +
         '?latitude=43.8563' +
         '&longitude=18.4131' +
-        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,snowfall,weather_code,wind_speed_10m' +
-        '&hourly=temperature_2m,precipitation_probability,precipitation,snowfall' +
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,snowfall,wind_speed_10m' +
         '&timezone=Europe%2FSarajevo' +
         '&forecast_days=1';
 
@@ -42,10 +41,8 @@ export function weatherRoutes() {
           humidity: weather.current.relative_humidity_2m,
           precipitation,
           snowfall,
-          weatherCode: weather.current.weather_code,
           windSpeed: weather.current.wind_speed_10m,
         },
-        hourly: weather.hourly,
         icyRisk: temperature <= 1 && (precipitation > 0 || snowfall > 0),
       };
 

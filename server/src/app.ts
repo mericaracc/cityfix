@@ -1,4 +1,3 @@
-
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
@@ -48,7 +47,6 @@ export function createApp({ uploadsDir = defaultUploadsDir } = {}) {
   app.use('/api/admin', adminRoutes(sessions, uploadsDir));
   app.use('/api/status', statusRoutes(sessions));
   app.use('/api/weather', weatherRoutes());
-
   // Unknown API requests must never receive the SPA's HTML.
   app.use('/api', notFound);
 

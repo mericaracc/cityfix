@@ -23,9 +23,9 @@ function Logo() {
 
 function LanguageSwitch() {
   const { language, setLanguage, t } = useLanguage()
-
   return (
     <div className={styles.languages} role="group" aria-label={t('Language')}>
+      {/* The spoken name starts with the visible "EN", so voice control users can say it. */}
       <button type="button" lang="en" className={styles.language}
         aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
         EN<span className="visually-hidden"> (English)</span>
@@ -43,6 +43,8 @@ function HeaderInfo() {
   const { t } = useLanguage()
   const [time, setTime] = useState('')
   const [weather, setWeather] = useState<WeatherData | null>()
+  const [paused, setPaused] = useState(false)
+  const action = t(paused ? 'Resume weather ticker' : 'Pause weather ticker')
 
   useEffect(() => {
     const clock = new Intl.DateTimeFormat('en-GB', {
@@ -89,7 +91,7 @@ function HeaderInfo() {
       </div>
 
       <div className={styles.weatherLine}>
-        <div className={styles.weatherTrack}>
+        <div className={styles.weatherTrack} data-paused={paused}>
           <div className={styles.weatherGroup}>
             {weatherContent}
           </div>
@@ -98,6 +100,12 @@ function HeaderInfo() {
           </div>
         </div>
       </div>
+      <button type="button" className={`icon-button ${styles.pause}`} aria-label={action} title={action}
+        onClick={() => setPaused(value => !value)}>
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <path fill="currentColor" d={paused ? 'M4 2v14l11-7Z' : 'M4 2h3v14H4zM11 2h3v14h-3z'} />
+        </svg>
+      </button>
     </div>
   )
 }
@@ -106,7 +114,6 @@ export default function NavBar() {
   const { language, t } = useLanguage()
   const { user, loading } = useAuth()
   const accountPath = user?.role === 'admin' ? '/admin' : '/account'
-
   const guest = loading
     ? <span role="status" className={styles.loading}>{t('Loading…')}</span>
     : <Link className={styles.signIn} to="/signin">{t('Sign in')}</Link>
@@ -115,16 +122,13 @@ export default function NavBar() {
     <header className={styles.header}>
       <div className={styles.bar}>
         <Logo />
-
         <nav aria-label={t('Main')} className={styles.navigation}>
           <NavLink to="/" className={styles.link}>{t('Map')}</NavLink>
           <NavLink to="/report" className={styles.link}>{t('Report')}</NavLink>
           <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
           <NavLink to="/status" className={styles.link}>{t('City status')}</NavLink>
         </nav>
-
         <HeaderInfo />
-
         <div className={styles.account}>
           {user ? (
             <>
@@ -133,17 +137,16 @@ export default function NavBar() {
               <SignOutButton />
             </>
           ) : guest}
-
           <Link className={`primary ${styles.report}`} to="/report">
             <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
           </Link>
         </div>
-
+        {/* Anchor both panels to the end of the row, even when the bell has a button after it.
+            From 768px the account buttons share the row, so only they push right and these follow them. */}
         <div className={styles.tools}>
           <LanguageSwitch />
           <DisplaySettings />
           {user && <NotificationBell key={user.id + language} />}
-
           <div className={styles.mobile}>
             {user ? (
               <Link className="icon-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>

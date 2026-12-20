@@ -18,9 +18,11 @@ import styles from './HomePage.module.css'
 const statusFilters = { '': { label: 'All', tone: 'light' }, ...statuses }
 
 function searchText(text: string) {
+  // Unlike č or ć, đ does not split into a letter and a mark.
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'dj')
 }
 
+// Prefer exact names, then a prefix of a word in the name ("ilid", "polje").
 function findPlace(query: string) {
   if (query.length < 3) return null
   const names = Object.keys(neighborhoods)
@@ -34,15 +36,16 @@ export default function HomePage() {
   const { t, locale } = useLanguage()
   const { loading: checkingSession } = useAuth()
   const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports, [checkingSession])
-
   const [category, setCategory] = useState<Category | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('newest')
   const [selected, setSelected] = useState<PublicReport | null>(null)
   const [openCode, setOpenCode] = useState<string | null>(null)
+  // Clearing a failed search removes the button that had focus.
   const searchInput = useRef<HTMLInputElement>(null)
 
+  // Keep support counts when category filters unmount and restore cards.
   function updateSupport(code: string, support: Support) {
     setData(current => current && ({
       ...current,
@@ -53,13 +56,15 @@ export default function HomePage() {
   const query = searchText(search.trim())
   const found = (data?.reports ?? []).filter((report) => !query ||
     [report.title, report.description, report.neighborhood].some((field) => searchText(field).includes(query)))
-
+  // Count each status before applying the status filter.
   const matches = found.filter((report) => !category || report.category === category)
+
   const place = findPlace(query)
   const visible = matches.filter(report => !status || report.status === status)
-
+  // The API sends newest first, which also breaks ties on support.
   if (sort === 'support') visible.sort((a, b) => b.supporters - a.supporters)
 
+  // A new filter must not move the camera to an old selection or keep a hidden report open.
   function closeReport() {
     setSelected(null)
     setOpenCode(null)
@@ -79,6 +84,7 @@ export default function HomePage() {
   }
 
   function showOnMap(report: PublicReport) {
+    // Selecting the same card again should move the camera to it again.
     setSelected({ ...report })
     setOpenCode(report.code)
     document.getElementById('report-map')?.scrollIntoView({ block: 'nearest' })
@@ -91,7 +97,6 @@ export default function HomePage() {
           <h1 className={styles.title}>
             {t('Report it.')} <span className={styles.tagline}>{t('Track it. Fix it together.')}</span>
           </h1>
-
           <div className={styles.categories} role="group" aria-label={t('Filter reports by category. Select again to show all.')}>
             {categoryKeys.map(key => (
               <CategoryChip
@@ -102,26 +107,15 @@ export default function HomePage() {
               />
             ))}
           </div>
-
           {data && <StatsStrip stats={data.stats} />}
         </div>
-
         <a href="#report-search" className="visually-hidden">{t('Skip map to recent reports')}</a>
-
         <section className={styles.mapRegion} aria-label={t('Sarajevo report map')} id="report-map">
-          <CityMap
-            reports={visible}
-            category={category}
-            selected={selected}
-            focused={Boolean(query || status)}
-            place={place}
-            openCode={openCode}
-            onOpen={setOpenCode}
-            onSupportChange={updateSupport}
-          />
+          <CityMap reports={visible} category={category} selected={selected}
+            focused={Boolean(query || status)} place={place}
+            openCode={openCode} onOpen={setOpenCode} onSupportChange={updateSupport} />
         </section>
       </div>
-
       <section className={`glass ${styles.reports}`} aria-labelledby="recent">
         <div className={styles.filters}>
           <label className={styles.search}>
@@ -139,12 +133,11 @@ export default function HomePage() {
               }}
             />
           </label>
-
           <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
+              // "All" also clears the category, so it counts every report that matches the search.
               const all = key === ''
               const count = all ? found.length : matches.filter((report) => report.status === key).length
-
               return (
                 <button
                   key={key}
@@ -164,7 +157,6 @@ export default function HomePage() {
               )
             })}
           </div>
-
           <label className={styles.sort}>
             <span className={styles.label}>{t('Sort by')}</span>
             <select className={`form-input ${styles.sortOrder}`} value={sort} onChange={(event) => setSort(event.target.value)}>
@@ -173,35 +165,25 @@ export default function HomePage() {
             </select>
           </label>
         </div>
-
         <h2 id="recent" tabIndex={-1} className={`section-title ${styles.recent}`}>
           {t('Recent reports')}
         </h2>
-
         {error && <p className={`error-box ${styles.error}`} role="alert">{t(error)}</p>}
         {loading && <ReportsSkeleton className={styles.list} label={t('Loading reports…')} />}
-
         <p className="visually-hidden" role="status" aria-live="polite">
           {data && (visible.length === 1
             ? t('1 report shown')
             : t('{count} reports shown', { count: visible.length.toLocaleString(locale) }))}
         </p>
-
         {data && !visible.length && (
           <div className={styles.empty}>
             <p>{place ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
             <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
           </div>
         )}
-
         <ul key={[category, status, sort, query].join(':')} className={styles.list}>
           {visible.map((report) => (
-            <ReportCard
-              key={report.id}
-              report={report}
-              onShowMap={() => showOnMap(report)}
-              onSupportChange={updateSupport}
-            />
+            <ReportCard key={report.id} report={report} onShowMap={() => showOnMap(report)} onSupportChange={updateSupport} />
           ))}
         </ul>
       </section>

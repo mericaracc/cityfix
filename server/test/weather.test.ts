@@ -9,10 +9,8 @@ const weatherResponse = {
     relative_humidity_2m: 82,
     precipitation: 0.4,
     snowfall: 0.2,
-    weather_code: 71,
     wind_speed_10m: 12,
   },
-  hourly: { time: ['2026-12-20T12:00'], temperature_2m: [-1] },
 };
 
 test('weather endpoint returns Sarajevo weather and estimates icy-road risk', async t => {
@@ -23,9 +21,11 @@ test('weather endpoint returns Sarajevo weather and estimates icy-road risk', as
 
   const { body } = await get('/weather').expect(200);
   assert.equal(body.location, 'Sarajevo');
-  assert.equal(body.current.temperature, -1);
+  assert.deepEqual(body.current, {
+    temperature: -1, feelsLike: -4, humidity: 82, precipitation: 0.4, snowfall: 0.2, windSpeed: 12,
+  });
   assert.equal(body.icyRisk, true);
-  assert.deepEqual(body.hourly, weatherResponse.hourly);
+  assert.equal('hourly' in body, false);
 });
 
 test('weather endpoint caches a successful response for ten minutes', async t => {
