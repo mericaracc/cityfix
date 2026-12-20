@@ -1,4 +1,3 @@
-
 import type { Category, PublicReport, Support } from '../types'
 import { useLanguage } from '../i18n/useLanguage'
 import { useRef, useState } from 'react'
@@ -19,7 +18,7 @@ import styles from './HomePage.module.css'
 const statusFilters = { '': { label: 'All', tone: 'light' }, ...statuses }
 
 function searchText(text: string) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('Ã„â€˜', 'dj')
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'dj')
 }
 
 function findPlace(query: string) {
@@ -180,7 +179,7 @@ export default function HomePage() {
         </h2>
 
         {error && <p className={`error-box ${styles.error}`} role="alert">{t(error)}</p>}
-        {loading && <ReportsSkeleton className={styles.list} label={t('Loading reportsâ€¦')} />}
+        {loading && <ReportsSkeleton className={styles.list} label={t('Loading reports…')} />}
 
         <p className="visually-hidden" role="status" aria-live="polite">
           {data && (visible.length === 1

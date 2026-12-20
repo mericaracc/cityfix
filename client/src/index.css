@@ -252,6 +252,7 @@ html.high-contrast {
 [data-tone="cyan"] { --tone: var(--cyan); --ink: var(--cyan-ink); }
 [data-tone="lime"] { --tone: var(--lime); --ink: var(--lime-ink); }
 [data-tone="violet"] { --tone: var(--violet); }
+[data-tone="amber"] { --tone: 205 145 55; --ink: 35 27 10; }
 [data-tone="strong"] { --tone: var(--strong); }
 [data-tone="light"] { --tone: var(--light); }
 [data-tone] { color: rgb(var(--tone)); }

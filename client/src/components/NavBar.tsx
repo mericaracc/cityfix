@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { useLanguage } from '../i18n/useLanguage'
 import { Link, NavLink } from 'react-router'
@@ -41,17 +40,16 @@ function LanguageSwitch() {
 }
 
 function HeaderInfo() {
+  const { t } = useLanguage()
   const [time, setTime] = useState('')
-  const [weather, setWeather] = useState<WeatherData | null>(null)
+  const [weather, setWeather] = useState<WeatherData | null>()
 
   useEffect(() => {
+    const clock = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Sarajevo', timeStyle: 'medium',
+    })
     function updateTime() {
-      const now = new Date()
-      const hours = String(now.getHours()).padStart(2, '0')
-      const minutes = String(now.getMinutes()).padStart(2, '0')
-      const seconds = String(now.getSeconds()).padStart(2, '0')
-
-      setTime(`${hours}:${minutes}:${seconds}`)
+      setTime(clock.format(new Date()))
     }
 
     updateTime()
@@ -61,23 +59,27 @@ function HeaderInfo() {
   }, [])
 
   useEffect(() => {
-    getWeather()
-      .then(result => setWeather(result))
-      .catch(() => setWeather(null))
+    function updateWeather() {
+      getWeather().then(setWeather).catch(() => setWeather(null))
+    }
+
+    updateWeather()
+    const timer = setInterval(updateWeather, 10 * 60 * 1000)
+    return () => clearInterval(timer)
   }, [])
 
   const weatherContent = weather ? (
     <>
-      <span>Sarajevo: {weather.current.temperature}°C</span>
-      <span>Feels like: {weather.current.feelsLike}°C</span>
-      <span>Precipitation: {weather.current.precipitation} mm</span>
-      <span>Snowfall: {weather.current.snowfall} cm</span>
-      <span>Wind: {weather.current.windSpeed} km/h</span>
-      <span>Humidity: {weather.current.humidity}%</span>
-      <span>Icy road risk: {weather.icyRisk ? 'Possible' : 'Low'}</span>
+      <span>{t('Sarajevo: {temperature}°C', { temperature: weather.current.temperature })}</span>
+      <span>{t('Feels like: {temperature}°C', { temperature: weather.current.feelsLike })}</span>
+      <span>{t('Precipitation: {amount} mm', { amount: weather.current.precipitation })}</span>
+      <span>{t('Snowfall: {amount} cm', { amount: weather.current.snowfall })}</span>
+      <span>{t('Wind: {speed} km/h', { speed: weather.current.windSpeed })}</span>
+      <span>{t('Humidity: {humidity}%', { humidity: weather.current.humidity })}</span>
+      <span>{t(weather.icyRisk ? 'Icy road risk: Possible' : 'Icy road risk: Low')}</span>
     </>
   ) : (
-    <span>Loading Sarajevo weather...</span>
+    <span>{t(weather === null ? 'Weather unavailable' : 'Loading Sarajevo weather…')}</span>
   )
 
   return (

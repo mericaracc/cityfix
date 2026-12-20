@@ -13,7 +13,7 @@ test('public city status counts seeded reports and ranks unfinished problems by 
     { category: 'streetlights', open: 1, inProgress: 1, fixed: 2 },
     { category: 'accessibility', open: 2, inProgress: 1, fixed: 1 },
     { category: 'icy_roads', open: 0, inProgress: 0, fixed: 0 },
-   ]);
+  ]);
   assert.deepEqual(body.byNeighborhood, [
     { name: 'Baščaršija', open: 1, inProgress: 0, fixed: 1, avgDaysToFix: 9 },
     { name: 'Marijin Dvor', open: 1, inProgress: 0, fixed: 0, avgDaysToFix: null },

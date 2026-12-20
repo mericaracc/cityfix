@@ -19,13 +19,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     const residents = countRows('SELECT COUNT(*) AS count FROM users WHERE role = ?', 'resident');
     const admins = countRows('SELECT COUNT(*) AS count FROM users WHERE role = ?', 'admin');
     const byStatus = { open: 0, in_progress: 0, fixed: 0 };
-   const byCategory = {
-  roads: 0,
-  garbage: 0,
-  streetlights: 0,
-  accessibility: 0,
-  icy_roads: 0,
-  };
+    const byCategory = { roads: 0, garbage: 0, streetlights: 0, accessibility: 0, icy_roads: 0 };
     let photosToReview = 0;
     for (const report of reports) {
       byStatus[report.status] += 1;

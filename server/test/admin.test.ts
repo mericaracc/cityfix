@@ -20,17 +20,21 @@ test('admin summary returns counts for every category, status and role', async (
   await get('/admin/summary', session).expect(200, {
     counts: {
       byStatus: { open: 7, in_progress: 4, fixed: 5 },
-      byCategory: {
-  roads: 4,
-  garbage: 4,
-  streetlights: 4,
-  accessibility: 4,
-  icy_roads: 0,
- },
+      byCategory: { roads: 4, garbage: 4, streetlights: 4, accessibility: 4, icy_roads: 0 },
     },
     photosToReview: 0,
     users: { residents: 53, admins: 1 },
   });
+});
+
+test('icy road reports appear in public filters and the admin summary', async () => {
+  const author = cookie(await login(resident));
+  const { body: { report } } = await reportForm(author, { category: 'icy_roads' }).expect(201);
+  const { body } = await get('/reports?category=icy_roads').expect(200);
+  assert.deepEqual(body.reports.map((item: { code: string }) => item.code), [report.code]);
+  const session = cookie(await login(admin));
+  const summary = await get('/admin/summary', session).expect(200);
+  assert.equal(summary.body.counts.byCategory.icy_roads, 1);
 });
 
 test('only admins can list the queue or change a status', async () => {

@@ -1,7 +1,8 @@
-
-import { fireEvent, render, screen } from '@testing-library/react'
+// People can switch languages, read translated field limits and keep their choice.
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
+import { getWeather } from '../api'
 import NavBar from '../components/NavBar'
 import ReportDetails from '../components/ReportDetails'
 import { ToastProvider } from '../components/Toast'
@@ -41,6 +42,32 @@ test('BS translates the navigation and saves the document language', () => {
   expect(screen.getByRole('link', { name: 'Prijavi problem' })).toBeTruthy()
   expect(document.documentElement.lang).toBe('bs')
   expect(localStorage.getItem('cityfix.language')).toBe('bs')
+})
+
+test('the Sarajevo clock advances and the ticker retries after ten minutes in Bosnian', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-20T12:00:00Z'))
+  vi.mocked(getWeather).mockRejectedValueOnce(new Error('Network failure'))
+  vi.mocked(getWeather).mockResolvedValueOnce({
+    location: 'Sarajevo',
+    current: {
+      temperature: -1, feelsLike: -4, humidity: 82, precipitation: 0.4,
+      snowfall: 0.2, weatherCode: 71, windSpeed: 12,
+    },
+    hourly: { time: [], temperature_2m: [], precipitation_probability: [], precipitation: [], snowfall: [] },
+    icyRisk: true,
+  })
+  await act(async () => showPage())
+  expect(screen.getByText(/Sarajevo 13:00:00/)).toBeTruthy()
+  expect(screen.getAllByText('Weather unavailable')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: /Bosanski/ }))
+  expect(screen.getAllByText('Vremenski podaci nisu dostupni')).toHaveLength(2)
+  act(() => vi.advanceTimersByTime(599_000))
+  expect(getWeather).toHaveBeenCalledTimes(1)
+  await act(async () => { vi.advanceTimersByTime(1000) })
+  expect(getWeather).toHaveBeenCalledTimes(2)
+  expect(screen.getByText(/Sarajevo 13:10:00/)).toBeTruthy()
+  expect(screen.getAllByText('Rizik od poledice: moguć')).toHaveLength(2)
 })
 
 test('validation fills in the translated field name and both length limits', () => {

@@ -861,3 +861,11 @@ Asked by the user after testing the live demo.
   keeps its popup. (A popup with React buttons would need `createPortal`, which the course does not teach.)
 - **"All" status filter:** also clears the category, so it shows every report (search text stays). Its count is
   every report that matches the search; it is pressed only when neither a category nor a status is chosen.
+
+## Phase 23 — Sarajevo weather ticker and icy-road reports (2026-12-20)
+
+- The Navbar displays Sarajevo local time and a continuously moving, single-line weather ticker in English or Bosnian. It refreshes every 10 minutes and shows a translated message if weather data is unavailable. The Home page has no separate weather card.
+- Weather data comes from the Open-Meteo forecast API for Sarajevo. The server caches successful results for 10 minutes and aborts upstream requests after 8 seconds. Upstream failures return HTTP 502.
+- The ticker includes temperature, feels-like temperature, precipitation, snowfall, wind, humidity and an estimated icy-road risk. The risk is possible when the current temperature is at or below 1 °C and precipitation or snowfall is reported.
+- `Icy roads` is a report category with its own amber category colour, separate from the report status colours.
+- Home-page search ignores diacritics and treats Bosnian `đ` as `dj`, so searches such as `cevabdzinice` can find `ćevabdžinice`.
