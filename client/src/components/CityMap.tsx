@@ -75,12 +75,6 @@ function HomeReports({
     if (!heatmap) return syncMarkers(map, reports, t, onOpen)
   }, [map, reports, t, heatmap, onOpen])
 
-  // Leave the previous close-up when a category filter changes.
-  useEffect(() => {
-    map.stop()
-    map.jumpTo(homeView)
-  }, [map, category])
-
   // A search or status filter can leave every match outside the opening view,
   // so the map looks empty. Go to a typed place, else fit the matches; go home when filters clear.
   // The id list (not the reports) is the dependency: new support counts must not move the camera.
@@ -92,7 +86,7 @@ function HomeReports({
       const matches = currentReports.current
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
       const angle = { pitch: homeView.pitch, bearing: homeView.bearing, duration: motion }
-      if (!focused) {
+      if (!focused || (!place && !matches.length)) {
         map.easeTo({ ...homeView, duration: motion })
       } else if (place) {
         map.easeTo({ center: [place.lng, place.lat], zoom: 15.5, ...angle })
@@ -103,7 +97,7 @@ function HomeReports({
       }
     }, focused ? 500 : 0)
     return () => clearTimeout(timer)
-  }, [map, focused, ids, place, selected])
+  }, [map, category, focused, ids, place, selected])
 
   useEffect(() => {
     // Only a new selection should move the camera, even when support counts change.

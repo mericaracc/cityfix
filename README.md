@@ -11,7 +11,7 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 - **Avoid duplicates** by checking open and in-progress reports of the same category within 150 m. Press **Me too** to support another resident’s report, or press again to withdraw support.
 - **Track a repair** publicly by code. Read the status history and compare before and after photos. Residents see their newest reports above the form on the **Report** page and can open **My reports** by selecting their name.
 - **Manage the queue** as staff. Review resident photos, filter by status or category, change a status, leave a public note, attach a repair photo, reopen a report or delete it after a confirmation.
-- **Get notified** when staff update a report you made or supported. Open the bell to mark all notifications as read.
+- **Get notified** when staff update a report you made or supported. Open the bell and select **Mark all as read** to clear the unread count.
 - **Say it is still broken** on a fixed report. If its author says so, or two residents do, the report reopens. Staff and other people following the report get a notification.
 - **Switch language** between English and Bosnian (EN | BS in the top bar). The browser remembers your choice.
 - **Check City status** for totals, recent fixes, average repair time, category and neighborhood breakdowns, and the five most supported unfinished reports.
@@ -131,11 +131,11 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | GET | `/api/admin/reports` | Admin | Optional `status` and `category` query filters → 200 `{reports}` in queue order |
 | PATCH | `/api/admin/reports/:code` | Admin | `status, note` and optional file `afterPhoto` only when moving to `fixed` → 200 `{report}` |
 | PATCH | `/api/admin/reports/:code/photo` | Admin | `action` of `approve` or `remove` for a pending photo → 200 `{report}` |
-| GET | `/api/notifications` | Signed in | 200 `{notifications, unread}`: own, newest first, max 20 |
+| GET | `/api/notifications` | Signed in | 200 `{notifications, unread}`: own, newest first, max 50 |
 | POST | `/api/notifications/read` | Signed in | Mark all own notifications read → 200 `{unread:0}` |
 | POST | `/api/reports/:code/still-broken` | Resident | Only on `fixed` reports → 200 `{report}`. The author or two residents can reopen it. |
 | GET | `/api/status` | Public | 200 `{totals, fixedLast30Days, avgDaysToFix, byNeighborhood, byCategory, topOpen}` |
-| GET | `/uploads/<filename>` | Public | 200 image at the URL returned in `photo` or `afterPhoto` |
+| GET | `/uploads/<filename>` | Author or staff for pending photos, otherwise public | 200 image at the URL returned in `photo` or `afterPhoto` |
 
 - Categories are `roads`, `garbage`, `streetlights` and `accessibility`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of 35 centers determines the neighborhood.
 - Codes start with `CF-` followed by six uppercase letters or digits. An unknown code returns 404 with “No report with this tracking code”.
@@ -150,7 +150,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 - **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [server/src/limiter.ts](server/src/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in the SQLite database.
 
 - **Fake accounts.** An account younger than 24 hours cannot add “Me too” or mark someone else’s repair as still broken (403). Authors can always reopen their own report.
-- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. The API shares a pending photo link only with the author and staff. Anyone with the URL can request the file. Express serves photos with `nosniff` and a one-year immutable cache.
+- **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. The API shares a pending photo link only with the author and staff. Direct links enforce the same permissions. Images use `nosniff` and `private, no-store`. A repeat repair without a new photo clears the previous repair image. The status history stays available.
 - **Public reports.** Responses include a count and, for signed-in viewers, `isMine` and `supportedByMe`. They omit author and supporter IDs. History includes status, time and public note. Only staff see the name of the person who made a status change. Locations, text and photos are public. Avoid personal details and identifying images.
 
 ## Accessibility
@@ -254,7 +254,7 @@ Staff POST to /api/civic/events, /api/civic/events/:id/finish and
 
 In step 3 of any resident report, optionally select affected groups, access
 barriers and one severity. These public observations appear in the review,
-tracking page and staff queue. They do not change the staff priority score.
+tracking page and staff queue. Medium, high and critical severity add 5, 15 and 25 priority points respectively. Blocked access and fall risk each add 10 points.
 Use the description to explain how particular groups are affected, without
 including personal details.
 

@@ -22,3 +22,14 @@ test('an explicit retry clears the previous error and loads the result', async (
   await waitFor(() => expect(result.current.data).toBe('Ready'))
   expect(load).toHaveBeenCalledTimes(2)
 })
+
+test('changing a report code clears the previous result and fetches once per code', async () => {
+  const load = vi.fn(async (code: string) => code)
+  const { result, rerender } = renderHook(code => useFetch(load, undefined, code), { initialProps: 'A' })
+  await waitFor(() => expect(result.current.data).toBe('A'))
+  rerender('B')
+  expect(result.current.data).toBeNull()
+  await waitFor(() => expect(result.current.data).toBe('B'))
+  rerender('B')
+  expect(load).toHaveBeenCalledTimes(2)
+})

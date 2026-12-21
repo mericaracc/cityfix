@@ -1,7 +1,7 @@
 import LineIcon from '../components/LineIcon'
 import type { Support } from '../types'
 import { useT } from '../i18n/useLanguage'
-import { useCallback, useState, type SubmitEvent } from 'react'
+import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getReport } from '../api'
 import useFetch from '../useFetch'
@@ -66,7 +66,7 @@ function ReportDetail({ code }: ReportDetailProps) {
   const navigate = useNavigate()
   const [attempt, setAttempt] = useState(0)
   const { data: report, error, setData: setReport } = useFetch(
-    useCallback(async () => (await getReport(code)).report, [code]), attempt,
+    loadReport, attempt, code,
   )
 
   if (error) return <TrackingForm message={t(error)} onRetry={() => setAttempt(n => n + 1)} />
@@ -97,6 +97,10 @@ function ReportDetail({ code }: ReportDetailProps) {
       </div>
     </article>
   )
+}
+
+async function loadReport(code: string) {
+  return (await getReport(code)).report
 }
 
 export default function TrackPage() {

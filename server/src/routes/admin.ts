@@ -81,7 +81,10 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     if ('unchanged' in result) return { status: 400, error: 'Report already has this status' };
     const { report, replacedPhoto } = result;
     // The database now points at the new photo, so the old file is no longer used.
-    if (replacedPhoto) await rm(join(uploadsDir, basename(replacedPhoto)), { force: true });
+    if (replacedPhoto) {
+      await rm(join(uploadsDir, basename(replacedPhoto)), { force: true })
+        .catch(error => console.error('Could not remove previous repair photo', error));
+    }
     return { status: 200, report: publicReport(report, req.user, req.language) };
   }
 

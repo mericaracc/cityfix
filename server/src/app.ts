@@ -1,3 +1,4 @@
+import { db } from './database.ts';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
@@ -54,14 +55,22 @@ export function createApp({ uploadsDir = defaultUploadsDir } = {}) {
   // Unknown API requests must never receive the SPA's HTML.
   app.use('/api', notFound);
 
-  // Every photo gets a new URL, so cached copies never need to change.
-  app.use('/uploads', express.static(uploadsDir, {
-    maxAge: '1y',
-    immutable: true,
-    index: false,
-    redirect: false,
-    setHeaders: res => res.setHeader('X-Content-Type-Options', 'nosniff'),
-  }), notFound);
+  // Check the stored URL before serving bytes, including direct links and HEAD requests.
+  app.get('/uploads/:name', sessions.loadUser, (req: ApiRequest, res, next) => {
+    const name = String(req.params.name);
+    if (!/^[a-zA-Z0-9_-]+\.(jpg|jpeg|webp|png)$/i.test(name)) return notFound(req, res);
+    const url = '/uploads/' + name;
+    const photo = db.prepare(`SELECT 1 FROM reports WHERE afterPhoto = ? OR
+      (photo = ? AND (photoStatus IS NULL OR photoStatus = 'approved' OR authorId = ? OR ? = 'admin'))`)
+      .get(url, url, req.user?.id ?? null, req.user?.role ?? '');
+    res.set('Cache-Control', 'private, no-store');
+    if (!photo) return notFound(req, res);
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.sendFile(name, { root: uploadsDir, cacheControl: false }, err => {
+      if (err) next(err);
+    });
+  });
+  app.use('/uploads', notFound);
 
   // After `npm run build`, `npm start` serves the whole site from this one server.
   // Skipped when NODE_ENV is "test", so the API tests never depend on a local build.

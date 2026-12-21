@@ -3,7 +3,7 @@ import type { ApiRequest, Notification, Sessions } from '../types.ts';
 import { Router } from 'express';
 import { requireUser } from '../auth.ts';
 import { publicNotification } from '../notifications.ts';
-import { countRows, markNotificationsRead } from '../store.ts';
+import { markNotificationsRead } from '../store.ts';
 
 export function notificationRoutes(sessions: Sessions) {
   const router = Router();
@@ -18,9 +18,9 @@ export function notificationRoutes(sessions: Sessions) {
 
   router.get('/', (req: ApiRequest, res) => {
     const userId = req.user!.id;
-    const own = db.prepare('SELECT * FROM notifications WHERE userId = ? ORDER BY at DESC, id DESC LIMIT 20')
+    const own = db.prepare('SELECT * FROM notifications WHERE userId = ? ORDER BY at DESC, id DESC LIMIT 50')
       .all(userId) as Notification[];
-    const unread = countRows('SELECT COUNT(*) AS count FROM notifications WHERE userId = ? AND read = 0', userId);
+    const unread = own.filter(item => !item.read).length;
     res.json({
       notifications: own.map(item => publicNotification(item, req.language)),
       unread,

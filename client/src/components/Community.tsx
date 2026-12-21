@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { getFollows, setFollow, getRating, saveRating, getRatings, type Rating } from '../api'
 import { neighborhoods } from '../neighborhoods'
@@ -95,7 +95,7 @@ function RatingForm({ code, initial }: { code: string; initial: Rating | null })
 
 export function RepairRating({ code }: { code: string }) {
   const t = useT()
-  const { data, error } = useFetch(useCallback(() => getRating(code), [code]))
+  const { data, error } = useFetch(getRating, undefined, code)
   if (error) return <p role="alert">{t(error)}</p>
   return data && <RatingForm code={code} initial={data.rating} />
 }

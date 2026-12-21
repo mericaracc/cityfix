@@ -8,7 +8,7 @@ import { findReport, reportDetails } from '../src/store.ts';
 import { publicReport } from '../src/publicReport.ts';
 import {
   admin, app, cookie, snapshot, get, jpeg, login, otherResident, patchReport, png, problem,
-  repairForm, reportForm, resident, seeded, supportReport, uploadsDir, webp,
+  repairForm, reportForm, stillBroken, resident, seeded, supportReport, uploadsDir, webp,
 } from './helpers.ts';
 
 const photoError = { error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
@@ -36,6 +36,12 @@ test('only the author and admins see pending photos until approval', async () =>
     .attach('photo', jpeg, 'road.jpg').expect(201);
   const { code, photo } = report;
   assert.equal(report.photoStatus, 'pending');
+  await request(app).get(photo).expect(404);
+  await request(app).head(photo).expect(404);
+  await request(app).get(photo).set('Cookie', other).expect(404);
+  for (const session of [author, staff]) {
+    await request(app).get(photo).set('Cookie', session).expect(200).expect('Cache-Control', /no-store/);
+  }
   assert.equal((await get('/admin/summary', staff)).body.photosToReview, 1);
   const queue = await get('/admin/reports', staff).expect(200);
   const pending = queue.body.reports.find((item: { code: string }) => item.code === code)!;
@@ -114,12 +120,12 @@ test('photo review requires an admin, valid action, known code and pending photo
   assert.deepEqual(snapshot(), before);
 });
 
-test('a public JPEG contains no EXIF location or owner from the upload', async () => {
+test('a cleaned JPEG contains no EXIF location or owner from the upload', async () => {
   const session = cookie(await login(resident));
   const app1 = Buffer.from('\xff\xe1\x00\x10Exif\0\0GPS Sara', 'latin1');
   const original = Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)]);
   const { body: { report } } = await reportForm(session).attach('photo', original, 'phone.jpg').expect(201);
-  const image = await request(app).get(report.photo).expect(200).expect('Content-Type', 'image/jpeg');
+  const image = await request(app).get(report.photo).set('Cookie', session).expect(200).expect('Content-Type', 'image/jpeg');
   assert.doesNotMatch(image.body.toString('latin1'), /Exif|GPS|Sara/);
   assert.deepEqual(image.body, jpeg);
 });
@@ -140,10 +146,10 @@ test('multipart reports use numeric coordinates and serve a UUID photo named by 
   assert.deepEqual(await readFile(join(uploadsDir, name)), png);
   const tracking = await get('/reports/' + report.code).expect(200);
   assert.equal(tracking.body.report.photo, null);
-  const image = await request(app).get(report.photo).expect(200)
+  const image = await request(app).get(report.photo).set('Cookie', session).expect(200)
     .expect('Content-Type', 'image/png')
     .expect('X-Content-Type-Options', 'nosniff')
-    .expect('Cache-Control', /max-age=31536000, immutable/);
+    .expect('Cache-Control', /private, no-store/);
   assert.deepEqual(image.body, png);
 });
 
@@ -153,7 +159,7 @@ test('a multipart retry discards the new upload and keeps the original photo', a
   const { body: { report } } = await reportForm(session, fields).attach('photo', png, 'first.png').expect(201);
   await reportForm(session, fields).attach('photo', jpeg, 'retry.jpg').expect(200, { report, duplicate: true });
   assert.deepEqual(await readdir(uploadsDir), [report.photo.split('/').at(-1)]);
-  const image = await request(app).get(report.photo).expect(200);
+  const image = await request(app).get(report.photo).set('Cookie', session).expect(200);
   assert.deepEqual(image.body, png);
 });
 
@@ -246,4 +252,16 @@ test('marking fixed saves the after photo and reopening preserves both photos', 
   const files = await readdir(uploadsDir);
   assert.equal(files.includes(afterPhoto.split('/').pop()), false);
   assert.equal(files.length, 2); // the before photo and the new after photo
+});
+
+test('a second repair without a photo does not reuse the previous repair image', async () => {
+  const owner = cookie(await login(resident));
+  const staff = cookie(await login(admin));
+  const { code } = (await reportForm(owner).expect(201)).body.report;
+  const old = (await repairForm(staff, code).expect(200)).body.report.afterPhoto;
+  await stillBroken(owner, code).expect(200);
+  await patchReport(staff, code, { status: 'in_progress', note: 'Checking' }).expect(200);
+  await patchReport(staff, code, { status: 'fixed', note: 'Second repair' }).expect(200);
+  assert.equal((await get('/reports/' + code)).body.report.afterPhoto, null);
+  await request(app).get(old).expect(404);
 });

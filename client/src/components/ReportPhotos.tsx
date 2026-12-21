@@ -23,7 +23,8 @@ export default function ReportPhotos({ report }: ReportPhotosProps) {
   const { photo, title } = report
   // A reopened report can still have an after photo on the server.
   const afterPhoto = report.status === 'fixed' ? report.afterPhoto : null
-  if (!photo && !afterPhoto) return null
+  const missing = report.status === 'fixed' && !afterPhoto
+  if (!photo && !afterPhoto && !missing) return null
   const alt = t('Photo of: {title}', { title })
 
   return (
@@ -41,6 +42,7 @@ export default function ReportPhotos({ report }: ReportPhotosProps) {
             onChange={event => setSplit(Number(event.target.value))} />
         </div>
       ) : photo ? <Photo src={photo} alt={alt} /> : afterPhoto && <Photo src={afterPhoto} alt={alt} caption={t('After')} />}
+      {missing && <p>{t('No repair photo provided')}</p>}
       {photo && report.isMine && report.photoStatus === 'pending' && (
         <p className={styles.pending}>
           {t('Waiting for review — only you and the city staff can see this photo.')}

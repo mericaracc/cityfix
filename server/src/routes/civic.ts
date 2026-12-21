@@ -14,26 +14,38 @@ function validDay(day: unknown): day is string {
   return Number.isFinite(date.getTime()) && date.toISOString().startsWith(day) && day >= today();
 }
 
+function eventsForDashboard(user: string) {
+  return db.prepare(`SELECT activities.*, meetingPoints.lat, meetingPoints.lng,
+    count(volunteers.userId) AS participants,
+    count(CASE WHEN volunteers.userId = ? THEN 1 END) AS joined
+    FROM activities
+    LEFT JOIN meetingPoints ON meetingPoints.activity = activities.id
+    LEFT JOIN volunteers ON volunteers.activity = activities.id
+    GROUP BY activities.id ORDER BY finished, day, activities.id`).all(user);
+}
+
+function impactForDashboard() {
+  return db.prepare(`SELECT count(*) AS completed, total(kg) AS kg,
+    total(trees) AS trees, total(hours) AS hours, total(sites) AS sites,
+    total(parks) AS parks FROM activities WHERE finished=1`).get();
+}
+
+function placesForDashboard(user: string) {
+  return db.prepare(`SELECT facilities.*, sum(observations.available = 1) AS working,
+    sum(observations.available = 0) AS unavailable, max(observations.observed) AS latest,
+    max(CASE WHEN observations.userId = ? THEN observations.available END) AS mine
+    FROM facilities LEFT JOIN observations ON observations.facility = facilities.id
+    GROUP BY facilities.id ORDER BY sample, facilities.id DESC`).all(user);
+}
+
 export function civicRoutes(sessions: Sessions) {
   const router = Router();
   router.use(sessions.loadUser);
   router.get('/', (req: ApiRequest, res) => {
     const user = req.user?.id ?? '';
-    const events = db.prepare(`SELECT activities.*, meetingPoints.lat, meetingPoints.lng,
-      count(volunteers.userId) AS participants,
-      count(CASE WHEN volunteers.userId = ? THEN 1 END) AS joined
-      FROM activities
-      LEFT JOIN meetingPoints ON meetingPoints.activity = activities.id
-      LEFT JOIN volunteers ON volunteers.activity = activities.id
-      GROUP BY activities.id ORDER BY finished, day, activities.id`).all(user);
-    const impact = db.prepare(`SELECT count(*) AS completed, total(kg) AS kg,
-      total(trees) AS trees, total(hours) AS hours, total(sites) AS sites,
-      total(parks) AS parks FROM activities WHERE finished=1`).get();
-    const places = db.prepare(`SELECT facilities.*, sum(observations.available = 1) AS working,
-      sum(observations.available = 0) AS unavailable, max(observations.observed) AS latest,
-      max(CASE WHEN observations.userId = ? THEN observations.available END) AS mine
-      FROM facilities LEFT JOIN observations ON observations.facility = facilities.id
-      GROUP BY facilities.id ORDER BY sample, facilities.id DESC`).all(user);
+    const events = eventsForDashboard(user);
+    const places = placesForDashboard(user);
+    const impact = impactForDashboard();
     res.json({ events, impact, places, today: today() });
   });
 
@@ -47,11 +59,16 @@ export function civicRoutes(sessions: Sessions) {
     if (typeof lat !== 'number' || typeof lng !== 'number' || reportLocationError('accessibility', lat, lng)) {
       return res.status(400).json({ error: 'Pick a location inside Sarajevo' });
     }
-    // better-sqlite3 is synchronous, so both rows are written before another request runs.
     const result = db.prepare('INSERT INTO activities(title,meeting,day) VALUES (?,?,?)')
       .run(title.trim(), meeting.trim(), day);
-    db.prepare('INSERT INTO meetingPoints VALUES (?,?,?)').run(result.lastInsertRowid, lat, lng);
-    res.status(201).json({ id: result.lastInsertRowid });
+    const id = result.lastInsertRowid;
+    try {
+      db.prepare('INSERT INTO meetingPoints VALUES (?,?,?)').run(id, lat, lng);
+    } catch (error) {
+      db.prepare('DELETE FROM activities WHERE id = ?').run(id);
+      throw error;
+    }
+    res.status(201).json({ id });
   });
 
   router.post('/events/:id/join', requireResident, (req: ApiRequest, res) => {

@@ -94,6 +94,8 @@ const bs: Record<string, string> = {
   'Publish this alert to everyone, including guests?': 'Objaviti ovu obavijest svima, uključujući goste?',
   'Alert sent to {count} accounts.': 'Obavijest poslana na {count} računa.',
   'Enter a message of up to 300 characters.': 'Unesi poruku do 300 znakova.',
+  'No repair photo provided': 'Fotografija popravke nije priložena',
+  'Mark all as read': 'Označi sve kao pročitano',
   // Navigation and sessions
   'Skip to content': 'Preskoči na sadržaj',
   'Notifications': 'Obavijesti',

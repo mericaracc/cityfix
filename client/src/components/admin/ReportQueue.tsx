@@ -1,6 +1,6 @@
 import type { Category, PublicReport, StatusChange } from '../../types'
 import { useT } from '../../i18n/useLanguage'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import useWeather from '../../useWeather'
 import { priority, reportCsv, downloadCsv } from './queueTools'
 import useFetch from '../../useFetch'
@@ -16,6 +16,10 @@ const tabs = { '': { label: 'All' }, ...statuses }
 
 type ReportQueueProps = { onUpdated: (report: PublicReport) => void }
 
+async function loadQueue(category: Category | '') {
+  return (await getAdminReports({ category })).reports
+}
+
 export default function ReportQueue({ onUpdated }: ReportQueueProps) {
   const t = useT()
   const showToast = useToast()
@@ -30,7 +34,7 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
   const [category, setCategory] = useState<Category | ''>('')
   const [status, setStatus] = useState('')
   const { data: reports, error, loading, setData: setReports } = useFetch(
-    useCallback(async () => (await getAdminReports({ category })).reports, [category]),
+    loadQueue, undefined, category,
   )
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [updatedCode, setUpdatedCode] = useState<string | null>(null)

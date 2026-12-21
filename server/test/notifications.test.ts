@@ -90,7 +90,7 @@ test('an admin update notifies only the author and real supporters, once each', 
   await get('/notifications', supporter).expect(200, inbox.body);
 });
 
-test('each inbox keeps 50, shows the newest 20 and counts and marks all unread', async () => {
+test('each inbox keeps 50, shows all 50 and counts and marks all unread', async () => {
   const staff = cookie(await login(admin));
   const session = cookie(await login(resident));
   const notifications = Array.from({ length: 50 }, (_, i) => ({
@@ -106,10 +106,10 @@ test('each inbox keeps 50, shows the newest 20 and counts and marks all unread',
   await resetDatabase({ ...data, notifications: data.notifications.toReversed() });
   const { body } = await get('/notifications', session).expect(200);
   assert.equal(body.unread, 50);
-  assert.equal(body.notifications.length, 20);
+  assert.equal(body.notifications.length, 50);
   assert.equal(body.notifications[0].note, 'Repaired');
   assert.deepEqual(body.notifications.slice(1).map((item: { id: string }) => item.id),
-    notifications.slice(-19).toReversed().map(item => item.id));
+    notifications.slice(-49).toReversed().map(item => item.id));
   await markRead(session).expect(200, { unread: 0 });
   const read = await get('/notifications', session).expect(200);
   assert.equal(read.body.unread, 0);

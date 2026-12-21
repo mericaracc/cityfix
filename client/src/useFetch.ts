@@ -1,24 +1,26 @@
 import { useEffect, useState } from 'react'
 import { errorMessage } from './errors'
 
-// Pass a stable API function or useCallback. A refresh key can retry the same request.
-export default function useFetch<T>(load: (() => Promise<T>) | null, refreshKey?: unknown) {
+// Pass the API function directly. A refresh key retries the same request.
+export default function useFetch<T, A = void>(
+  load: ((arg: A) => Promise<T>) | null, refreshKey?: unknown, arg?: A,
+) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
-  const [previous, setPrevious] = useState({ load, refreshKey })
+  const [previous, setPrevious] = useState({ load, refreshKey, arg })
 
   // Never display the previous report while its replacement is loading.
-  if (previous.load !== load || previous.refreshKey !== refreshKey) {
-    setPrevious({ load, refreshKey })
+  if (previous.load !== load || previous.arg !== arg || previous.refreshKey !== refreshKey) {
+    setPrevious({ load, refreshKey, arg })
     // Keep the existing summary visible during a background refresh.
-    if (previous.load !== load) setData(null)
+    if (previous.load !== load || previous.arg !== arg) setData(null)
     setError('')
   }
 
   useEffect(() => {
     if (!load) return
     let active = true
-    load().then(result => {
+    load(arg as A).then(result => {
       if (active) setData(result)
     }).catch((err: unknown) => {
       if (!active) return
@@ -26,7 +28,7 @@ export default function useFetch<T>(load: (() => Promise<T>) | null, refreshKey?
       setError(errorMessage(err))
     })
     return () => { active = false }
-  }, [load, refreshKey])
+  }, [load, refreshKey, arg])
 
   return { data, error, loading: data === null && !error, setData }
 }

@@ -1,3 +1,4 @@
+import { db } from '../src/database.ts';
 import { addDemoEvents } from '../scripts/demoEvents.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -62,4 +63,16 @@ test('demo events are repeatable and only completed work contributes to impact',
   assert.equal(events.length, 4);
   assert.equal(events.filter((e: {day: string}) => e.day > today).length, 2);
   assert.deepEqual(impact, { completed: 2, kg: 48, parks: 1, sites: 3, trees: 12, hours: 42 });
+});
+
+test('a failed meeting point removes the incomplete event', async () => {
+  const staff = cookie(await login(admin));
+  const { today, events } = (await get('/civic')).body;
+  db.exec("CREATE TEMP TRIGGER fail_point BEFORE INSERT ON meetingPoints BEGIN SELECT RAISE(ABORT, 'test meeting point failure'); END");
+  try {
+    await post('events', staff, { title: 'Park cleanup', meeting: 'West entrance', lat: 43.85, lng: 18.4, day: today }).expect(500);
+    assert.deepEqual((await get('/civic')).body.events, events);
+  } finally {
+    db.exec('DROP TRIGGER fail_point');
+  }
 });

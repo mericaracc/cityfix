@@ -1,7 +1,7 @@
-import { useCallback } from 'react'
-import type { Category, Point } from '../types'
+import { useEffect, useState } from 'react'
+import type { Category, Point, PublicReport } from '../types'
 import { useT } from '../i18n/useLanguage'
-import useFetch from '../useFetch'
+import { errorMessage } from '../errors'
 import { getNearbyReports } from '../api'
 import ReportCard from './ReportCard'
 import styles from './NearbyReports.module.css'
@@ -10,7 +10,18 @@ type NearbyReportsProps = { pin: Point; category: Category }
 
 export default function NearbyReports({ pin, category }: NearbyReportsProps) {
   const t = useT()
-  const { data, error } = useFetch(useCallback(() => getNearbyReports(pin, category), [pin, category]))
+  // ReportPage gives each pin/category pair a new key.
+  const [data, setData] = useState<{ reports: PublicReport[] } | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    getNearbyReports(pin, category).then(result => {
+      if (active) setData(result)
+    }).catch((err: unknown) => {
+      if (active) setError(errorMessage(err))
+    })
+    return () => { active = false }
+  }, [pin, category])
 
   if (error) return <p className="error-box" role="alert">{t('Could not check nearby reports.')} {t(error)}</p>
   if (!data) return <p className={styles.message} role="status">{t('Checking nearby reports…')}</p>

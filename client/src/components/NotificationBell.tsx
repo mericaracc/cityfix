@@ -30,8 +30,6 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
   const relativeTime = useRelativeTime()
   const { wrapper, trigger, open, setOpen, path } = usePanel()
   const [notifications, setNotifications] = useState<Notification[] | null>(null)
-  // Keep new items highlighted for this visit even after the server marks them read.
-  const [highlighted, setHighlighted] = useState<string[]>([])
   const [unread, setUnread] = useState(0)
   const [error, setError] = useState('')
   const [request, setRequest] = useState(0)
@@ -60,10 +58,6 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
     }
     fetchInbox().then(data => {
       if (!active) return
-      if (open) {
-        const added = data.notifications.filter(item => !item.read).map(item => item.id)
-        if (added.length) setHighlighted(ids => [...new Set([...ids, ...added])])
-      }
       setNotifications(data.notifications)
       setUnread(data.unread)
       setError('')
@@ -73,10 +67,7 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
     return () => { active = false }
   }, [request, guest, open, path])
 
-  async function toggle() {
-    if (!open) setHighlighted(unread ? notifications?.filter(item => !item.read).map(item => item.id) ?? [] : [])
-    setOpen(!open)
-    if (open || guest) return
+  async function markAllRead() {
     try {
       const result = await markNotificationsRead()
       setUnread(result.unread)
@@ -89,7 +80,7 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
 
   return (
     <div ref={wrapper}>
-      <button type="button" ref={trigger} onClick={toggle}
+      <button type="button" ref={trigger} onClick={() => setOpen(!open)}
         className={`icon-button ${styles.trigger}`}
         aria-label={t('Notifications, {count} unread', { count: unread })}
         aria-expanded={open} aria-controls={open ? 'notifications' : undefined}>
@@ -107,16 +98,19 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
         <section id="notifications" aria-labelledby="notification-title"
           className="glass">
           <h2 id="notification-title" className={styles.title}>{t('Notifications')}</h2>
+          {!guest && unread > 0 && (
+            <button type="button" className="btn" onClick={markAllRead}>{t('Mark all as read')}</button>
+          )}
           {error && <p role="alert" className="error-box">{t(error)}</p>}
           {!error && !notifications && <NotificationsSkeleton label={t('Loading…')} />}
           {!error && notifications?.length === 0 && <p className={styles.empty}>{t('No notifications yet')}</p>}
           <ul className={styles.notifications}>
-            {notifications?.map(({ id, code, title, status, note, at }) => (
-              <li key={id} data-new={highlighted.includes(id)}>
+            {notifications?.map(({ id, code, title, status, note, at, read }) => (
+              <li key={id} data-new={!read}>
                 <span className={styles.symbol} data-tone={status === 'alert' ? 'amber' : statuses[status].tone}>
                   <LineIcon name={status === 'in_progress' ? 'inProgress' : status} />
                 </span>
-                {highlighted.includes(id) && <span className="visually-hidden">{t('New notification')}</span>}
+                {!read && <span className="visually-hidden">{t('New notification')}</span>}
                 {status === 'alert' ? (
                   <div className={styles.notification}>
                     <div className={styles.meta}>

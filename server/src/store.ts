@@ -115,7 +115,7 @@ function applyStatusChange(report: Report, actor: Actor, change: Change) {
   const at = new Date().toISOString();
   // Reopening resets the repair time but keeps the photo.
   const fixedAt = status === 'fixed' ? at : null;
-  const afterPhoto = change.afterPhoto ?? report.afterPhoto;
+  const afterPhoto = status === 'fixed' ? change.afterPhoto ?? null : report.afterPhoto;
   db.prepare('UPDATE reports SET status = ?, fixedAt = ?, afterPhoto = ? WHERE id = ?')
     .run(status, fixedAt, afterPhoto, report.id);
   db.prepare('DELETE FROM stillBrokenVotes WHERE reportId = ?').run(report.id);
@@ -134,7 +134,7 @@ export function updateReportStatus(code: string, actor: Actor, change: Change) {
   const report = findReport(code);
   if (!report) return null;
   if (report.status === change.status) return { unchanged: true };
-  const replacedPhoto = change.afterPhoto ? report.afterPhoto : null;
+  const replacedPhoto = change.status === 'fixed' ? report.afterPhoto : null;
   return { report: applyStatusChange(report, actor, change), replacedPhoto };
 }
 
