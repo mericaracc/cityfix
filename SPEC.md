@@ -108,8 +108,8 @@ Reference image: `docs/design/codex-D-night-dashboard.png`.
 - Background `#0B1220` (page), panels `#111A2E` at 80% with backdrop blur and
   1px border `#ffffff14`, radius 16px. Text `#E6EDF7`, muted `#94A3B8` (≥4.5:1 on bg).
 - Accent / primary button: coral `#FF5A5F` (button text `#0B1220` for contrast).
-- Category colors (pins, chips, icons): roads asphalt `#BBC7D8`, garbage amber `#FBBF24`,
-  streetlights yellow `#FFF380`, accessibility lavender `#C19DFF`, icy roads ice blue `#7DDCFF`.
+- Category colors (pins, chips, icons): roads coral `#FF5A5F`, garbage cyan `#22D3EE`,
+  streetlights lime `#A3E635`, accessibility violet `#A78BFA`, icy roads ice blue `#7DDCFF`.
 - Status chips: open coral, in progress cyan, fixed lime — text label always present
   (color is never the only signal).
 - Font: Inter (Google Fonts) with system fallback. Headline two-tone:
