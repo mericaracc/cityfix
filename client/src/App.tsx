@@ -36,7 +36,7 @@ export default function App() {
             <Route path="/track" element={<TrackPage />} />
             <Route path="/track/:code" element={<TrackPage key={userId} />} />
             <Route path="/community" element={<CommunityPage key={userId} />} />
-            <Route path="/awareness" element={<Awareness />} />
+            <Route path="/awareness" element={<Awareness key={userId} />} />
             <Route path="/status" element={<StatusPage key={userId} />} />
             <Route path="/signin" element={<SignInPage />} />
             <Route path="/register" element={<RegisterPage />} />

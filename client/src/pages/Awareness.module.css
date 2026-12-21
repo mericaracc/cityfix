@@ -1,13 +1,84 @@
-.wrap { width: min(92%, 72rem); margin: clamp(2rem, 6vw, 5rem) auto; }
-.tag { color: rgb(var(--cyan-ink)); letter-spacing: .15em; font-size: .8rem; }
-.wrap h1 { font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.045em; font-weight: 800; line-height: 1.12; margin: .7rem 0; }
-.wrap p { color: rgb(var(--secondary)); line-height: 1.6; }
-.grid { margin-top: 2.25rem; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr)); gap: 1.25rem; }
-.card,.dialog { display: flex; flex-direction: column; border-radius: 1.3rem; background: rgb(var(--panel)); border: 1px solid rgb(var(--muted)/.3); overflow: hidden; color: rgb(var(--strong)); }
-.wrap svg { width: 100%; flex: none; }
-.card > div,.dialog > div { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: .9rem; padding: 1.45rem; }
+.wrap {
+  width: min(92%, 72rem);
+  margin: clamp(2rem, 4vw, 4rem) auto;
+  color: rgb(var(--strong));
+  overflow-wrap: anywhere;
+}
+.tips, .filters, .actions, .dialog header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.tag {
+  color: rgb(var(--cyan-ink));
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-size: .76rem;
+}
+.wrap h1 {
+  font-size: clamp(2rem, 4.8vw, 3.75rem);
+  letter-spacing: -.045em;
+  font-weight: 800;
+  line-height: 1.12;
+  margin: .65rem 0;
+}
 .wrap h2 { font-size: 1.32rem; font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
-.card button { margin-top: auto; padding: .6rem 0; font-weight: 700; }
-.dialog { margin: auto; padding: 0; width: min(92%,35rem); max-height: 90dvh; overflow-y: auto; }
-.dialog::backdrop { background: #041020bf; backdrop-filter: blur(5px); }
-.dialog footer { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .8rem; }
+.wrap p { color: rgb(var(--secondary)); line-height: 1.55; }
+.card, .dialog, .daily, .weather {
+  border-radius: 1.2rem;
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--muted) / max(.32, var(--min-border-alpha)));
+  color: rgb(var(--strong));
+}
+.daily, .weather { display: grid; align-content: center; gap: .35rem; padding: 1rem 1.3rem; }
+.tips { margin-block: 1.65rem; align-items: stretch; }
+.daily { flex: 2 1 20rem; background: linear-gradient(115deg,rgb(var(--lime) / .08),transparent),rgb(var(--panel)); }
+.daily .tag { color: rgb(var(--lime-ink)); }
+.weather { flex: 1 1 15rem; background: linear-gradient(110deg,rgb(var(--cyan) / .09),transparent),rgb(var(--panel)); }
+.tips button, .card button { justify-self: start; text-align: left; min-height: 2rem; font-weight: 700; }
+.filters { gap: .55rem; }
+.filters button {
+  border: 1px solid var(--control-border);
+  border-radius: 1.5rem;
+  background: rgb(var(--panel));
+  padding: .65rem 1rem;
+  font-size: .92rem;
+  font-weight: 600;
+}
+.filters button:hover { border-color: rgb(var(--cyan)); }
+.filters button[aria-pressed="true"] {
+  color: rgb(var(--on-accent));
+  background: rgb(var(--cyan));
+  border-color: rgb(var(--cyan));
+}
+.grid {
+  margin-top: 1.35rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,19rem),1fr));
+  gap: 1.25rem;
+}
+.card { display: flex; flex-direction: column; overflow: hidden; }
+.wrap svg { display: block; width: 100%; flex: none; }
+.card > div, .article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  gap: .72rem;
+  padding: 1.25rem;
+}
+.card button { margin-top: auto; padding: .45rem 0; }
+.actions { margin-top: 2rem; }
+.actions h2 { margin-right: auto; }
+.dialog { margin: auto; padding: 0; width: min(94%,35rem); max-height: 90dvh; overflow: hidden; }
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog header { flex: none; justify-content: space-between; padding: .85rem 1rem; gap: .5rem; }
+.dialog header h2 { flex: 1 1 9rem; }
+.dialog header button { flex: none; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; }
+.dialog::backdrop { background: #041020bf; }
+@media (max-height: 440px) {
+  .dialog header { padding-block: .35rem; }
+  .dialog header h2 { font-size: 1rem; }
+}

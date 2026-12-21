@@ -100,6 +100,7 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
       <details>
         <summary>{t('How priority works')}</summary>
         <p>{t('Ice risk on icy roads +30 · 10 or more supporters +20 · Reopened +20 · Seven days old +15 · Accessibility +15')}</p>
+        <p>{t('Resident estimates: medium +5, high +15, critical +25, blocked passage +10, fall risk +10. Staff should verify the situation.')}</p>
         <p>{t('Low 0–14 · Medium 15–29 · High 30–49 · Critical 50+')}</p>
         {!weather && <p>{t('Weather unavailable')}</p>}
       </details>

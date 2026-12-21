@@ -93,12 +93,13 @@ function NewPlace({ save }: { save: SaveCivic }) {
 export default function AccessMap({ places, save }: { places: Facility[]; save: SaveCivic }) {
   const { t, locale } = useLanguage()
   const { user } = useAuth()
+  const [now] = useState(Date.now)
   const [kind, setKind] = useState('')
   const [adding, setAdding] = useState(false)
   const [id, select] = useState(0)
   const visible = places.filter(p => !kind || p.kind === kind)
   const selected = visible.find(p => p.id === id)
-  return <section className={styles.panel} id="access">
+  return <section className={styles.panel} id="access" tabIndex={-1}>
     <h2 className="section-title">{t('Accessibility map')}</h2>
     <p>{t('Demo pins are fictional. Resident updates are not verified.')}</p>
     <div className={styles.actions}>
@@ -137,15 +138,21 @@ export default function AccessMap({ places, save }: { places: Facility[]; save: 
             </details>
           </div>
         </div>
+        <p>{t('Community reports · Not verified by the city')}</p>
         {p.latest ? <>
+          <p><strong>{t('Residents reporting')} · {(p.working ?? 0) + (p.unavailable ?? 0)}</strong>
+            {p.working && p.unavailable ? ' · ' + t('Mixed reports') : null}
+          </p>
           <div className={styles.observations}>
             <span data-tone="lime">{t('Working')} · {p.working}</span>
             <span data-tone="coral">{t('Out of service')} · {p.unavailable}</span>
           </div>
-          <p>{t('Last update')} · {new Date(p.latest).toLocaleString(locale)}</p>
+          <p>{t('Last update')} · <time dateTime={p.latest}>{new Date(p.latest).toLocaleString(locale)}</time>
+            {now - Date.parse(p.latest) > 7 * 86400000 && <strong className={styles.stale}>{t('Over a week old · Check again')}</strong>}</p>
         </> : <p className={styles.noUpdates}>{t('No updates yet')}</p>}
         {user?.role === 'resident' && <div className={styles.actions}>
           {[1, 0].map(value => <button key={value} className={p.mine === value ? 'primary' : 'secondary'}
+            aria-label={[t(value ? 'Working' : 'Out of service'), t(p.kind), p.name].join(' · ')}
             aria-pressed={p.mine === value} onClick={() => save('places/' + p.id, { available: Boolean(value) })}>
             {t(value ? 'Working' : 'Out of service')}</button>)}
         </div>}

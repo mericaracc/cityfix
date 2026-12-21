@@ -51,3 +51,15 @@ test('Me too on the card reports the new count to the page', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Me too \+3/ }))
   await vi.waitFor(() => expect(onSupportChange).toHaveBeenCalledWith('CF-ABC123', { supporters: 4, supportedByMe: true }))
 })
+
+test('Escape closes the preview and returns focus to the button that opened it', () => {
+  const opener = document.createElement('button')
+  document.body.append(opener)
+  opener.focus()
+  const close = vi.fn()
+  showPreview(makeReport(), close)
+  fireEvent.keyDown(screen.getByRole('heading'), { key: 'Escape' })
+  expect(close).toHaveBeenCalledOnce()
+  expect(document.activeElement).toBe(opener)
+  opener.remove()
+})

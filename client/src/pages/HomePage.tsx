@@ -41,6 +41,7 @@ export default function HomePage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [sort, setSort] = useState('newest')
+  const [heatmap, setHeatmap] = useState(false)
   const [selected, setSelected] = useState<PublicReport | null>(null)
   const [openCode, setOpenCode] = useState<string | null>(null)
   // Clearing a failed search removes the button that had focus.
@@ -86,6 +87,7 @@ export default function HomePage() {
 
   function showOnMap(report: PublicReport) {
     // Selecting the same card again should move the camera to it again.
+    setHeatmap(false)
     setSelected({ ...report })
     setOpenCode(report.code)
     document.getElementById('report-map')?.scrollIntoView({ block: 'nearest' })
@@ -113,7 +115,10 @@ export default function HomePage() {
         <a href="#report-search" className="visually-hidden">{t('Skip map to recent reports')}</a>
         <section className={styles.mapRegion} aria-label={t('Sarajevo report map')} id="report-map">
           <Suspense fallback={<p role="status">{t('Loading map…')}</p>}>
-            <CityMap reports={visible} category={category} selected={selected}
+            <CityMap heatmap={heatmap} setHeatmap={enabled => {
+                if (enabled) closeReport()
+                setHeatmap(enabled)
+              }} reports={visible} category={category} selected={selected}
               focused={Boolean(query || status)} place={place}
               openCode={openCode} onOpen={setOpenCode} onSupportChange={updateSupport} />
           </Suspense>
@@ -138,21 +143,16 @@ export default function HomePage() {
           </label>
           <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
-              // All resets the map and list, including search terms.
               const all = key === ''
-              const count = all ? (data?.reports.length ?? 0) : matches.filter((report) => report.status === key).length
+              const count = all ? matches.length : matches.filter((report) => report.status === key).length
               return (
                 <button
                   key={key}
                   type="button"
                   className={chipStyles.chip}
                   data-tone={item.tone}
-                  aria-pressed={all ? !category && !status && !query : status === key}
+                  aria-pressed={status === key}
                   onClick={() => {
-                    if (all) {
-                      setCategory(null)
-                      setSearch('')
-                    }
                     setStatus(key)
                     closeReport()
                   }}
@@ -163,6 +163,9 @@ export default function HomePage() {
               )
             })}
           </div>
+          {(category || query || status) && visible.length > 0 && (
+            <button type="button" className="text-link" onClick={clearFilters}>{t('Clear filters')}</button>
+          )}
           <label className={styles.sort}>
             <span className={styles.label}>{t('Sort by')}</span>
             <select className={`form-input ${styles.sortOrder}`} value={sort} onChange={(event) => setSort(event.target.value)}>

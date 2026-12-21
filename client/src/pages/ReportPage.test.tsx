@@ -246,3 +246,18 @@ test('residents can review and submit several groups, barriers and one severity'
     affectedGroups: 'older,children', accessEffects: 'detour', severity: 'high',
   }))
 })
+
+test('awareness suggests a category and never overwrites a saved selection', () => {
+  function openSuggestion() {
+    cleanup()
+    render(<MemoryRouter initialEntries={['/report?category=streetlights']}>
+      <LanguageProvider><ToastProvider><ReportPage /></ToastProvider></LanguageProvider>
+    </MemoryRouter>)
+  }
+  openSuggestion()
+  chooseLocation()
+  expect(screen.getByRole('button', { name: 'Streetlights' }).getAttribute('aria-pressed')).toBe('true')
+  click('Roads')
+  openSuggestion()
+  expect(screen.getByRole('button', { name: 'Roads' }).getAttribute('aria-pressed')).toBe('true')
+})

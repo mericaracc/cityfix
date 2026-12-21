@@ -237,3 +237,5 @@
   width: max-content;
   max-width: 94vw;
 }
+
+.stale { display: block; color: rgb(var(--amber)); margin-top: .35rem; }

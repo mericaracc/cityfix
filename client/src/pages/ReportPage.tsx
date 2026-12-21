@@ -26,10 +26,12 @@ type ReportFormProps = { userId: string; onSuccess: (report: PublicReport) => vo
 function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
   const { t, language } = useLanguage()
   const [params] = useSearchParams()
+  const suggested = categoryKeys.find(key => key === params.get('category'))
+  const [resumed] = useState(() => readDraft(userId))
   // Retries reuse this id. "Report another" mounts a fresh form.
-  const [draft, setDraft] = useState<Draft>(() => readDraft(userId) ?? {
+  const [draft, setDraft] = useState<Draft>(() => resumed ?? {
     requestId: crypto.randomUUID(), step: 1, pin: null, details: { title: '', description: '' },
-    category: params.get('category') === 'icy_roads' ? 'icy_roads' : '',
+    category: suggested ?? '',
   })
   const { requestId, step, pin, category, details } = draft
   const [storageError, setStorageError] = useState(false)
@@ -113,6 +115,9 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
   return (
     <form noValidate onSubmit={handleSubmit} className={styles.form}>
       <ReportSteps step={step} />
+      {resumed && suggested && category !== suggested && step <= 2 && (
+        <p className={styles.draft}>{t('Your draft takes priority. Change the category in step 2 if needed.')}</p>
+      )}
       {(pin || details.description || details.title || storageError) && (
         <div className={styles.draft}>
           <span>{storageError ? t('Draft storage unavailable') : t('Draft saved on this device · Photos excluded')}</span>
@@ -187,13 +192,16 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
 
 export default function ReportPage() {
   const { t, language } = useLanguage()
+  const [params] = useSearchParams()
+  const requested = categoryKeys.find(key => key === params.get('category'))
+  const signIn = requested ? '/signin?next=' + encodeURIComponent('/report?category=' + requested) : '/signin?next=/report'
   const { user, loading, error, sessionEnded } = useAuth()
   const [report, setReport] = useState<PublicReport | null>(null)
   const [version, setVersion] = useState(0)
 
   if (loading) return <p role="status" className={styles.loading}>{t('Checking your session…')}</p>
   if (error) return <p role="alert" className={`error-box ${styles.error}`}>{t(error)}</p>
-  if (sessionEnded) return <Navigate to="/signin?next=/report" replace />
+  if (sessionEnded) return <Navigate to={signIn} replace />
   if (user?.role !== 'resident') {
     return (
       <section className="page-panel">
@@ -203,7 +211,7 @@ export default function ReportPage() {
         ) : (
           <>
             <p>{t('Sign in as a resident to mark a problem on the Sarajevo map and track its progress.')}</p>
-            <Link className="primary" to="/signin?next=/report">{t('Sign in')}</Link>
+            <Link className="primary" to={signIn}>{t('Sign in')}</Link>
           </>
         )}
       </section>

@@ -215,3 +215,16 @@
     border-left: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.3));
   }
 }
+
+@media (max-width: 520px) {
+  .headerInfo { flex-direction: column; gap: .35rem; }
+  .clock { padding: 0; border: 0; }
+  .weatherLine { width: 100%; flex: auto; padding-block: .2rem; }
+}
+@media (max-width: 380px) {
+  .navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  :global(html.text-scale-3) .navigation,
+  :global(html.text-scale-2) .navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

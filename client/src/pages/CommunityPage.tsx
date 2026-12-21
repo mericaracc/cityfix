@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { getCivic, updateCivic, type Activity, type Impact } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { useLanguage, useT } from '../i18n/useLanguage'
@@ -29,7 +29,7 @@ function ImpactPanel({ impact, demo }: { impact: Impact, demo: boolean }) {
   const { t, locale } = useLanguage()
   const format = new Intl.NumberFormat(locale)
   const labels = { completed: 'Completed events', ...metrics }
-  return <section id="impact" className={`${styles.panel} ${styles.impactPanel}`}>
+  return <section id="impact" tabIndex={-1} className={`${styles.panel} ${styles.impactPanel}`}>
     <h2 className="section-title">{t('Environmental impact')}</h2>
     <p>{t(demo ? 'Totals include completed demo events.' : 'Staff-reported results from completed events only.')}</p>
     <dl className={styles.metrics}>
@@ -114,6 +114,12 @@ export default function CommunityPage() {
   const { data, error, setData } = useFetch(getCivic)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const { hash } = useLocation()
+  const ready = Boolean(data)
+  // The destination section only exists after the community data arrives.
+  useEffect(() => {
+    if (ready && hash) document.getElementById(hash.slice(1))?.focus()
+  }, [hash, ready])
   const [notice, setNotice] = useState('')
   const save: SaveCivic = async (path, fields) => {
     if (busy) return false
@@ -142,7 +148,7 @@ export default function CommunityPage() {
     </nav>
     {!user && <Link className="text-link" to="/signin?next=/community">{t('Sign in to volunteer or share an update')}</Link>}
     <fieldset disabled={busy} className={styles.content}>
-      <section id="events" className={`${styles.panel} ${styles.eventPanel}`}>
+      <section id="events" tabIndex={-1} className={`${styles.panel} ${styles.eventPanel}`}>
         <h2 className="section-title">{t('Volunteer events')}</h2>
         {user?.role === 'admin' && <NewEvent today={data.today} save={save} />}
         {!data.events.length && <p>{t('No events yet. Check back for local activities.')}</p>}

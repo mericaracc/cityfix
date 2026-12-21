@@ -859,8 +859,8 @@ Asked by the user after testing the live demo.
   The card is plain React (`ReportPreview.tsx`) rendered by `CityMap`; the open report is derived from the
   current list, so a filter that hides it also closes the card. The heatmap view closes it. The track page map
   keeps its popup. (A popup with React buttons would need `createPortal`, which the course does not teach.)
-- **"All" status filter:** also clears the category, so it shows every report (search text stays). Its count is
-  every report that matches the search; it is pressed only when neither a category nor a status is chosen.
+- **"All" status filter:** clears only the status and counts the current search and category matches.
+  Use **Clear filters** to clear search, category and status together.
 
 ## Phase 23 — Sarajevo weather ticker and icy-road reports (2026-12-20)
 

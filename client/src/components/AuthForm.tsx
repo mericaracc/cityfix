@@ -44,7 +44,7 @@ export default function AuthForm({ registering = false, portal = 'resident' }: A
   // Reject protocol-relative URLs and backslashes that browsers treat as slashes.
   const internal = next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !/\s/.test(next)
   const fallback = portal === 'admin' ? '/admin' : '/account'
-  const destination = internal && !registering ? next : fallback
+  const destination = internal && (!registering || next.startsWith('/report?category=')) ? next : fallback
   const [errors, setErrors] = useState<Errors>({})
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)

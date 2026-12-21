@@ -8,6 +8,13 @@ export function priority(report: PublicReport, icy: boolean, now: number) {
   if (now - Date.parse(report.createdAt) >= 7 * 86400000) score += 15
   if (report.history.some(item => item.status === 'fixed')) score += 20
   if (report.category === 'accessibility') score += 15
+  // Citizen input informs queue order. Staff still decide what action to take.
+  if (report.severity === 'medium') score += 5
+  if (report.severity === 'high') score += 15
+  if (report.severity === 'critical') score += 25
+  const effects = report.accessEffects?.split(',') ?? []
+  if (effects.includes('blocked')) score += 10
+  if (effects.includes('fall')) score += 10
   if (score >= 50) return { score, label: 'Critical', tone: 'coral' }
   if (score >= 30) return { score, label: 'High', tone: 'amber' }
   if (score >= 15) return { score, label: 'Medium', tone: 'cyan' }

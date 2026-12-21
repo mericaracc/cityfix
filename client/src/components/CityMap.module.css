@@ -54,3 +54,13 @@
 .recenter:hover { background: rgb(var(--surface)); }
 :global(html.light) .recenter:focus-visible { outline-offset: -3px; }
 .target { width: 1.5rem; height: 1.5rem; }
+
+/* A vertical control stack can cover central pins on narrow maps at large text sizes. */
+@media (max-width: 520px) {
+  .viewport :global(.maplibregl-ctrl-top-left .maplibregl-ctrl-group) { display: flex; }
+  .viewport :global(.maplibregl-ctrl-group button + button) {
+    border-top: none;
+    border-left: 1px solid var(--edge-color);
+  }
+  .recenter { left: auto; right: 10px; top: 10px; }
+}

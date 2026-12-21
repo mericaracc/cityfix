@@ -34,7 +34,7 @@ export function Follows() {
       <p>{t('Get notifications for new reports and status changes in these areas.')}</p>
       {data && <>
         <div className={styles.row}>
-          <select aria-label={t('Neighborhood')} className="form-input" value={name}
+          <select id="follow-neighborhoods" aria-label={t('Neighborhood')} className="form-input" value={name}
             disabled={busy} onChange={e => setName(e.target.value)}>
             <option value="">{t('Choose a neighborhood')}</option>
             {Object.keys(neighborhoods).filter(n => !data.names.includes(n)).map(n => <option key={n}>{n}</option>)}

@@ -1,5 +1,15 @@
 // Use the English text as the key. Keep placeholders identical in both languages.
 const bs: Record<string, string> = {
+  'Your draft takes priority. Change the category in step 2 if needed.': 'Tvoj nacrt ima prednost. Po potrebi promijeni kategoriju u drugom koraku.',
+  'Welcome to CityFix': 'Dobro došli u CityFix',
+  'Explore your neighborhood': 'Istraži svoje naselje',
+  'Report your first problem': 'Prijavi prvi problem',
+  'Follow local updates': 'Prati lokalne novosti',
+  'Community reports · Not verified by the city': 'Prijave građana · Grad nije potvrdio podatke',
+  'Residents reporting': 'Broj građana koji su prijavili stanje',
+  'Mixed reports': 'Različite prijave',
+  'Over a week old · Check again': 'Starije od sedam dana · Provjeri ponovo',
+  'Resident estimates: medium +5, high +15, critical +25, blocked passage +10, fall risk +10. Staff should verify the situation.': 'Procjena građana: srednja +5, visoka +15, kritična +25, blokiran prolaz +10, rizik od pada +10. Osoblje treba provjeriti stanje.',
   'Community': 'Zajednica',
   'Volunteer events': 'Volonterske akcije',
   'Environmental impact': 'Uticaj na okoliš',

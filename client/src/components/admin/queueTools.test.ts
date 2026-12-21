@@ -18,3 +18,11 @@ test('CSV includes only the supplied rows and protects quoted text and formulas'
   expect(csv).toContain(`"'=1+1,""ice"""`)
   expect(csv).toContain('Baščaršija')
 })
+
+test('resident impact informs queue order and CSV without bypassing fixed status', () => {
+  const ramp = makeReport({ category: 'accessibility', severity: 'high', accessEffects: 'blocked' })
+  expect(priority(ramp, false, now).score).toBe(40)
+  expect(reportCsv([ramp], false, now)).toContain('"High"')
+  expect(priority({ ...ramp, severity: 'critical', accessEffects: 'blocked,fall' }, false, now).score).toBe(60)
+  expect(priority({ ...ramp, status: 'fixed' }, false, now).score).toBe(-1)
+})

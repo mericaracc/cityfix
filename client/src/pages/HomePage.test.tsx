@@ -76,24 +76,24 @@ test('clearing an empty search restores all reports and focuses the search box',
   expect(screen.getByText('2 reports shown')).toBeTruthy()
 })
 
-test('All clears the category as well as the status', () => {
+test('All resets only status and counts the filtered category', () => {
   const roads = screen.getByRole('button', { name: 'Roads' })
   fireEvent.click(roads)
   expect(screen.getByText('1 report shown')).toBeTruthy()
   const all = screen.getByRole('button', { name: /^All/ })
-  // With Roads chosen, All still counts and offers every report.
-  expect(within(all).getByText('(2)')).toBeTruthy()
+  expect(within(all).getByText('(1)')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^Open/ }))
   expect(all.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(all)
-  expect(screen.getByText('2 reports shown')).toBeTruthy()
-  expect(roads.getAttribute('aria-pressed')).toBe('false')
+  expect(screen.getByText('1 report shown')).toBeTruthy()
+  expect(roads.getAttribute('aria-pressed')).toBe('true')
   expect(all.getAttribute('aria-pressed')).toBe('true')
 })
 
-test.each(['Roads', 'Garbage'])('All resets search and category after %s', name => {
+test.each(['Roads', 'Garbage'])('Clear filters resets search and category after %s', name => {
   fireEvent.click(screen.getByRole('button', { name }))
   search(name === 'Roads' ? 'Rupa' : 'bin')
-  fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
   expect(screen.getByText('2 reports shown')).toBeTruthy()
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('')
 })

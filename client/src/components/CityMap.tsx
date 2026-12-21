@@ -86,6 +86,7 @@ function HomeReports({
   // The id list (not the reports) is the dependency: new support counts must not move the camera.
   const ids = reports.map((report) => report.id).join()
   useEffect(() => {
+    if (selected) return
     // Wait until typing pauses, so the camera does not jump to a new spot after every letter.
     const timer = setTimeout(() => {
       const matches = currentReports.current
@@ -102,7 +103,7 @@ function HomeReports({
       }
     }, focused ? 500 : 0)
     return () => clearTimeout(timer)
-  }, [map, focused, ids, place])
+  }, [map, focused, ids, place, selected])
 
   useEffect(() => {
     // Only a new selection should move the camera, even when support counts change.
@@ -134,9 +135,8 @@ function HomeReports({
   )
 }
 
-export default function CityMap(props: CityMapProps) {
+export default function CityMap({ heatmap, setHeatmap, ...props }: CityMapProps & MapViewControlProps) {
   const t = useT()
-  const [heatmap, setHeatmap] = useState(false)
   return (
     <div className={styles.map}>
       <MapViewControl heatmap={heatmap} setHeatmap={setHeatmap} />

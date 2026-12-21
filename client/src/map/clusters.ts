@@ -91,8 +91,9 @@ function visibleReports(map: MapLibreMap, byId: Map<string, PublicReport>) {
     const report = byId.get(id)
     if (!report) continue
     const { x, y } = map.project(report)
-    // Offscreen buttons should not end up in the keyboard tab order.
-    if (x < 0 || y < 0 || x > clientWidth || y > clientHeight) continue
+    // A 38 × 46 pin is anchored at its bottom centre. Only expose it when
+    // at least 24 × 24 pixels remain clickable inside the map viewport.
+    if (x < 5 || x > clientWidth - 5 || y < 24 || y > clientHeight) continue
     visible.set(id, report)
   }
   return visible

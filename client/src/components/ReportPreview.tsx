@@ -19,22 +19,36 @@ type ReportPreviewProps = {
 export default function ReportPreview({ report, onClose, onSupportChange }: ReportPreviewProps) {
   const t = useT()
   const heading = useRef<HTMLHeadingElement>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  function dismiss() {
+    onClose()
+    opener.current?.focus()
+  }
   const category = categories[report.category]
   // A fixed report shows the repair. Pending photos only reach their author.
   const photo = report.status === 'fixed' && report.afterPhoto ? report.afterPhoto : report.photo
 
   // Keyboard users opened this with a pin button, so take them to it.
   useEffect(() => {
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== heading.current) {
+      opener.current = document.activeElement
+    }
     heading.current?.focus()
   }, [report.code])
 
   return (
-    <section className={`glass ${styles.card}`} aria-labelledby="preview-title">
+    <section className={`glass ${styles.card}`} aria-labelledby="preview-title"
+      onKeyDown={event => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          dismiss()
+        }
+      }}>
       {photo && <img src={photo} alt={t('Photo of: {title}', { title: report.title })} className={styles.photo} />}
       <div className={styles.body}>
         <div className={styles.header}>
           <h2 id="preview-title" ref={heading} tabIndex={-1} className={styles.title}>{report.title}</h2>
-          <button type="button" className={`icon-button ${styles.close}`} onClick={onClose}
+          <button type="button" className={`icon-button ${styles.close}`} onClick={dismiss}
             aria-label={t('Close details')} title={t('Close details')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />

@@ -111,3 +111,12 @@
   }
   :global(html.light) .list { scrollbar-color: rgb(var(--edge)) transparent; }
 }
+
+@media (max-width: 380px) {
+  :global(html.text-scale-3) .categories, :global(html.text-scale-2) .categories {
+    grid-template-columns: 1fr;
+  }
+  :global(html.text-scale-3) .categories button, :global(html.text-scale-2) .categories button {
+    flex-direction: row;
+  }
+}
