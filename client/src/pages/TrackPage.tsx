@@ -1,6 +1,7 @@
+import LineIcon from '../components/LineIcon'
 import type { Support } from '../types'
 import { useT } from '../i18n/useLanguage'
-import { useState, type SubmitEvent } from 'react'
+import { useCallback, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { getReport } from '../api'
 import useFetch from '../useFetch'
@@ -49,6 +50,11 @@ function TrackingForm({ message, onRetry }: TrackingFormProps) {
         <Field name="code" label={t('Tracking code')} hint={t('Format: CF-XXXXXX')} error={error} />
         <Button>{t('Track report')}</Button>
       </form>
+      <ol className={styles.steps}>
+        <li><LineIcon name="reports" />{t('Enter your code')}</li>
+        <li><LineIcon name="search" />{t('Check status')}</li>
+        <li><LineIcon name="history" />{t('Review updates')}</li>
+      </ol>
     </section>
   )
 }
@@ -60,7 +66,7 @@ function ReportDetail({ code }: ReportDetailProps) {
   const navigate = useNavigate()
   const [attempt, setAttempt] = useState(0)
   const { data: report, error, setData: setReport } = useFetch(
-    async () => (await getReport(code)).report, [code, attempt],
+    useCallback(async () => (await getReport(code)).report, [code]), attempt,
   )
 
   if (error) return <TrackingForm message={t(error)} onRetry={() => setAttempt(n => n + 1)} />

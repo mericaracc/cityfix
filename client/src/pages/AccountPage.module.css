@@ -9,3 +9,15 @@
 .empty { padding: 1.25rem; }
 .empty > a { margin-top: 1rem; }
 .reports > li + li { margin-top: 0.75rem; }
+
+.welcome { display: flex; gap: 1rem; align-items: center; }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  color: rgb(var(--on-accent));
+  background: linear-gradient(130deg, rgb(var(--ice)), rgb(var(--lavender)));
+}

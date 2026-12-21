@@ -54,6 +54,7 @@ function LocalizedMap({ view, fallback, children, t, theme }: BaseMapProps & { t
   const initialView = useRef(view)
   const [map, setMap] = useState<Map | null>(null)
   const [failed, setFailed] = useState(false)
+  const unavailable = useRef<HTMLParagraphElement>(null)
 
   // MapLibre owns the canvas and observes the container's size. Changing pins
   // or typing in the report form should never create a second map.
@@ -83,10 +84,11 @@ function LocalizedMap({ view, fallback, children, t, theme }: BaseMapProps & { t
       })
     } catch {
       // A browser without WebGL can still use the list or neighborhood select.
-      setFailed(true)
+      if (unavailable.current) unavailable.current.hidden = false
       return
     }
 
+    if (unavailable.current) unavailable.current.hidden = true
     instance.addControl(new NavigationControl({
       showCompass: (initialView.current.pitch ?? 0) > 0,
       visualizePitch: true,
@@ -111,11 +113,9 @@ function LocalizedMap({ view, fallback, children, t, theme }: BaseMapProps & { t
     <div className={styles.frame}>
       <div ref={container} className={styles.container} />
       {map && children(map)}
-      {failed && (
-        <p className={styles.fallback} role="alert">
-          {fallback}
-        </p>
-      )}
+      <p ref={unavailable} hidden={!failed} className={styles.fallback} role="alert">
+        {fallback}
+      </p>
     </div>
   )
 }

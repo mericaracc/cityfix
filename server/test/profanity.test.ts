@@ -3,6 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { hasOffensiveWords } from '../src/profanity.ts';
 
+test('Turkish report and rating language is filtered without blocking everyday words', () => {
+  for (const text of ['Bu onarım bok gibi', 'B0KTAN', 'AMK!', 'a.m.k.', 'sİktİr', 'yavşak', 'amına koyayım']) {
+    assert.equal(hasOffensiveWords(text), true, text);
+  }
+  for (const text of ['Sık sık trafik sıkışıyor', 'Amina', 'Bok, Sarajevo!', 'Piknik için park', 'Picnic area', 'Çöp kutusu dolu']) {
+    assert.equal(hasOffensiveWords(text), false, text);
+  }
+});
+
 test('offensive words are found in English and Bosnian, with accents, look-alikes and repeated letters', () => {
   for (const text of [
     'Fuck this road', 'FUUUCK', 'sh1t everywhere', 'a$$hole driver', 'motherfucker', 'YUNUS DUMBASS - MANKAFA',

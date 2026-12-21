@@ -108,8 +108,8 @@ Reference image: `docs/design/codex-D-night-dashboard.png`.
 - Background `#0B1220` (page), panels `#111A2E` at 80% with backdrop blur and
   1px border `#ffffff14`, radius 16px. Text `#E6EDF7`, muted `#94A3B8` (≥4.5:1 on bg).
 - Accent / primary button: coral `#FF5A5F` (button text `#0B1220` for contrast).
-- Category colors (pins, chips, icons): roads coral `#FF5A5F`, garbage cyan `#22D3EE`,
-  streetlights lime `#A3E635`, accessibility violet `#A78BFA`.
+- Category colors (pins, chips, icons): roads asphalt `#BBC7D8`, garbage amber `#FBBF24`,
+  streetlights yellow `#FFF380`, accessibility lavender `#C19DFF`, icy roads ice blue `#7DDCFF`.
 - Status chips: open coral, in progress cyan, fixed lime — text label always present
   (color is never the only signal).
 - Font: Inter (Google Fonts) with system fallback. Headline two-tone:
@@ -824,8 +824,8 @@ Asked by the user after testing the live site.
 ## Phase 21 — Block offensive words (decided 2026-12-18)
 Asked by the user after friends wrote insults into reports on the live demo.
 - One file `profanity.ts` with `hasOffensiveWords(text)`, kept identical in `server/src/` and `client/src/`
-  (a server test compares the two files). No library: two word lists and two regular expressions.
-- **Lists** (English and Bosnian, lowercase, without accents): `words` are blocked only as whole words
+  (a server test compares the two files). The filter uses word lists and regular expressions, including checks for Turkish phrases.
+- **Lists** (English, Bosnian and Turkish, lowercase, without accents): `words` are blocked only as whole words
   (`ass`, `dick`, `kurac`, `picka`…); `stems` are blocked at the start of a word so that endings are caught
   (`fuck` → fucking, `jeb` → jebem, jebote; `zajeb`, `odjeb` for prefixed forms). Mild insults that also
   appear in real complaints (`idiot`, `budala`, `smrad` = stench, `piss`) are not blocked.
@@ -865,8 +865,8 @@ Asked by the user after testing the live demo.
 ## Phase 23 — Sarajevo weather ticker and icy-road reports (2026-12-20)
 
 - The Navbar displays Sarajevo local time and a continuously moving, single-line weather ticker in English or Bosnian. It refreshes every 10 minutes and shows a translated message if weather data is unavailable. The Home page has no separate weather card.
-- Hovering over the ticker pauses scrolling. With reduced motion enabled, the ticker scrolls manually.
+- Hovering pauses the ticker. Tab into it or touch it to switch to manual scrolling. Moving focus away restores automatic scrolling unless reduced motion is enabled.
 - The server requests only current conditions from Open-Meteo for Sarajevo. It caches successful results for 10 minutes and aborts upstream requests after 8 seconds. Upstream failures return HTTP 502.
 - The ticker includes temperature, feels-like temperature, precipitation, snowfall, wind, humidity and an estimated icy-road risk. The risk is possible when the current temperature is at or below 1 °C and precipitation or snowfall is reported.
-- `Icy roads` is a report category with its own amber category colour, separate from the report status colours.
+- `Icy roads` is a report category with its own ice-blue category colour, separate from the report status colours.
 - Home-page search ignores diacritics and treats Bosnian `đ` as `dj`, so searches such as `cevabdzinice` can find `ćevabdžinice`.

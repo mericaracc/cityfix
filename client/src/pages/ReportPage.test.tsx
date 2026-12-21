@@ -81,6 +81,7 @@ test('switching language keeps the report step, location, category and text', as
       </LanguageProvider>
     </MemoryRouter>,
   )
+  await screen.findByRole('button', { name: 'Skenderija' })
   fillDetails()
   click('BS')
   expect(screen.getByRole('progressbar', { name: 'Korak 3 od 4' })).toBeTruthy()

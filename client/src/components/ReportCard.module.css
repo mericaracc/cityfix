@@ -1,10 +1,11 @@
 .card {
+  --badge-size: 2.5rem;
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.75rem;
+  padding: 1rem;
   text-align: left;
   overflow-wrap: anywhere;
   border: 1px solid rgb(var(--muted) / max(var(--min-border-alpha), 0.25));
@@ -26,13 +27,14 @@
   place-items: center;
   flex-shrink: 0;
   margin-top: 0.125rem;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--badge-size);
+  height: var(--badge-size);
   border-radius: 50%;
   background: color-mix(in srgb, currentColor 16%, transparent);
 }
 @media (max-width: 24rem) {
-  .badge { width: 2rem; height: 2rem; font-size: 0.875rem; line-height: 1.25rem; }
+  .card { --badge-size: 2rem; }
+  .badge { font-size: 0.875rem; line-height: 1.25rem; }
 }
 
 .details {
@@ -40,7 +42,7 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  gap: 0.5rem;
+  gap: .65rem;
 }
 
 .title {
@@ -63,6 +65,12 @@
 .meta { row-gap: 0.25rem; color: rgb(var(--secondary)); }
 .time { margin-left: auto; color: rgb(var(--muted)); }
 
-.showMap { position: relative; min-height: 24px; font-weight: 500; color: rgb(var(--cyan)); }
+.actions {
+  margin-left: calc(-.75rem - var(--badge-size));
+  padding-top: .75rem;
+  border-top: 1px solid var(--edge-color);
+  gap: .6rem .85rem;
+}
+.showMap { position: relative; min-height: 32px; font-weight: 500; color: rgb(var(--cyan)); }
 .support { position: relative; margin-left: auto; }
 .support:empty { display: none; }

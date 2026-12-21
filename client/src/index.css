@@ -11,6 +11,10 @@ html.text-scale-3 { font-size: 125%; }
   --lime: 163 230 53;
   --violet: 167 139 250;
   --amber: 251 191 36;
+  --asphalt: 187 199 216;
+  --lamp: 255 243 128;
+  --lavender: 193 157 255;
+  --ice: 125 220 255;
 }
 
 :root {
@@ -58,6 +62,10 @@ html.light {
   --lime: 77 124 15;
   --violet: 109 40 217;
   --amber: 146 83 0;
+  --asphalt: 65 78 97;
+  --lamp: 111 92 0;
+  --lavender: 100 54 177;
+  --ice: 0 97 143;
   --on-accent: 255 255 255;
   --coral-hover: 166 31 38;
   --cyan-hover: 12 96 120;
@@ -71,6 +79,10 @@ html.light {
 
 html.high-contrast {
   --amber: 255 222 104;
+  --asphalt: 224 231 242;
+  --lamp: 255 252 151;
+  --lavender: 218 192 255;
+  --ice: 172 237 255;
   --muted: var(--light);
   --panel: 11 18 32;
   --edge: 148 163 184;
@@ -80,6 +92,10 @@ html.high-contrast {
 
 html.light.high-contrast {
   --amber: 107 57 0;
+  --asphalt: 31 41 55;
+  --lamp: 80 68 0;
+  --lavender: 76 29 149;
+  --ice: 0 68 105;
   --panel: 255 255 255;
   --edge: var(--light);
   --min-border-alpha: 1;
@@ -123,6 +139,14 @@ body {
 #root, main { display: flex; flex-direction: column; }
 #root { min-height: 100dvh; }
 main { flex: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  main > :first-child { animation: page-enter 180ms ease-out; }
+  @keyframes page-enter {
+    from { opacity: .35; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+}
 
 /* Shared controls */
 .primary, .secondary {
@@ -257,6 +281,10 @@ html.high-contrast {
 [data-tone="lime"] { --tone: var(--lime); --ink: var(--lime-ink); }
 [data-tone="violet"] { --tone: var(--violet); }
 [data-tone="amber"] { --tone: var(--amber); --ink: var(--amber); }
+[data-tone="asphalt"] { --tone: var(--asphalt); }
+[data-tone="lamp"] { --tone: var(--lamp); }
+[data-tone="lavender"] { --tone: var(--lavender); }
+[data-tone="ice"] { --tone: var(--ice); }
 [data-tone="strong"] { --tone: var(--strong); }
 [data-tone="light"] { --tone: var(--light); }
 [data-tone] { color: rgb(var(--tone)); }
@@ -297,7 +325,7 @@ html.high-contrast {
   align-items: flex-start;
   width: 38px;
   height: 46px;
-  filter: drop-shadow(0 0 9px currentColor);
+  filter: drop-shadow(0 2px 3px #0008);
 }
 
 .city-pin span {
@@ -306,9 +334,8 @@ html.high-contrast {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 3px solid currentColor;
-  background: color-mix(in srgb, currentColor 35%, rgb(var(--night)));
-  box-shadow: inset 0 0 9px currentColor;
+  border: 2px solid currentColor;
+  background: color-mix(in srgb, currentColor 12%, rgb(var(--night)));
 }
 
 .city-pin::after {
@@ -323,7 +350,7 @@ html.high-contrast {
 .city-pin svg {
   width: 64%;
   fill: none;
-  stroke: white;
+  stroke: currentColor;
   stroke-width: 2.1;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -347,7 +374,7 @@ html.high-contrast {
 
 @keyframes pin-pulse {
   from { opacity: 0.45; }
-  to { opacity: 0; transform: scale(2); }
+  to { opacity: 0; transform: scale(1.5); }
 }
 
 .maplibregl-map .maplibregl-ctrl-group, .maplibregl-map .maplibregl-popup-content {

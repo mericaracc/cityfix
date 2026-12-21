@@ -1,16 +1,25 @@
-.box { padding: 1rem; }
+.box { padding: 1rem; container-type: inline-size; }
 .header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
 .title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; color: rgb(var(--strong)); }
 .list { margin-top: 0.5rem; }
 .item {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.25rem 6rem;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   padding-block: 0.5rem;
   border-top: 1px solid var(--edge-color);
 }
-.link { min-width: 0; padding-block: 0.25rem; color: rgb(var(--strong)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* Keep "In progress" on one line; the title wraps instead. */
-.item > span { flex-shrink: 0; white-space: nowrap; }
+.link { min-width: 0; overflow-wrap: anywhere; padding-block: 0.25rem; color: rgb(var(--strong)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.item > span { text-align: center; }
+.item > div { justify-self: end; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Keep both controls aligned below the title when the form gets narrow. */
+@container (max-width: 30rem) {
+  .item { grid-template-columns: minmax(0, 7.25rem) auto; row-gap: .4rem; }
+  .link { grid-column: 1 / -1; }
+}
+@container (max-width: 13rem) {
+  .item { grid-template-columns: minmax(0, 1fr); }
+  .item > div { justify-self: start; }
+}

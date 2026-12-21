@@ -20,7 +20,21 @@
   gap: 0.5rem;
 }
 .categories { margin: 1rem 0 0.75rem; }
+.categories button, .statuses button { border-width: 1px; }
 
+.categories button:not([aria-pressed="true"]),
+.statuses button:not([aria-pressed="true"]) {
+  border: 1px solid var(--control-border);
+  background: rgb(var(--panel) / .45);
+}
+.categories button:not([aria-pressed="true"]):hover,
+.statuses button:not([aria-pressed="true"]):hover {
+  border-color: currentColor;
+  background: rgb(var(--tone) / .09);
+}
+.categories button[aria-pressed="true"], .statuses button[aria-pressed="true"] {
+  box-shadow: none;
+}
 .mapRegion {
   position: relative;
   isolation: isolate;
@@ -63,6 +77,10 @@
 .list > * + * { margin-top: 0.75rem; }
 /* Leave the whole scrolling area to the placeholders while loading. */
 .list:empty { display: none; }
+
+@media (max-width: 639px) {
+  .categories > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
+}
 
 @media (min-width: 640px) {
   .categories { display: flex; flex-wrap: wrap; }

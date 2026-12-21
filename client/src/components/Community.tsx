@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import { getFollows, setFollow, getRating, saveRating, getRatings, type Rating } from '../api'
 import { neighborhoods } from '../neighborhoods'
@@ -10,7 +10,7 @@ import styles from './Community.module.css'
 
 export function Follows() {
   const t = useT()
-  const { data, error, setData } = useFetch(getFollows, [])
+  const { data, error, setData } = useFetch(getFollows)
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -95,14 +95,14 @@ function RatingForm({ code, initial }: { code: string; initial: Rating | null })
 
 export function RepairRating({ code }: { code: string }) {
   const t = useT()
-  const { data, error } = useFetch(() => getRating(code), [code])
+  const { data, error } = useFetch(useCallback(() => getRating(code), [code]))
   if (error) return <p role="alert">{t(error)}</p>
   return data && <RatingForm code={code} initial={data.rating} />
 }
 
 export function Feedback() {
   const t = useT()
-  const { data, error } = useFetch(getRatings, [])
+  const { data, error } = useFetch(getRatings)
   if (error) return <p role="alert">{t(error)}</p>
   if (!data) return null
   const { ratings } = data

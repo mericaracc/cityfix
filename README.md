@@ -55,6 +55,8 @@ On later runs, use `npm run dev` to keep your data. Delete `server/data/cityfix.
 
 ### Demo accounts
 
+The seed adds four volunteer events marked **[Demo]**. Two are upcoming and two have fictional results for the environmental impact panel. To add just these examples to an existing local database, run `node --import tsx scripts/demoEvents.ts` from the `server` directory. The script skips examples that already exist.
+
 The seed creates these **demo-only** accounts and 16 sample reports. It also creates 51 residents who count toward support totals and cannot sign in. The passwords below are public. Use them only for the local course demo.
 
 | Person | Portal | Email | Password |

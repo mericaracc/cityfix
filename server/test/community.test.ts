@@ -40,6 +40,7 @@ test('only the author can rate a completed repair and reopening clears its score
   await post(path, other, { stars: 5 }).expect(403);
   await post(path, author, { stars: 6 }).expect(400);
   await post(path, author, { stars: 4, comment: 'What a fuckup' }).expect(400);
+  await post(path, author, { stars: 4, comment: 'Bu onarım bok gibi' }).expect(400);
   await post(path, author, { stars: 4, comment: 'Good' }).expect(200);
   await post(path, author, { stars: 5 }).expect(200);
   await get('/community/' + path, author).expect(200, { rating: { stars: 5, comment: '' } });

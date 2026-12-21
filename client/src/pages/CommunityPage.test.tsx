@@ -52,3 +52,11 @@ test('staff submit measured results and cannot join as volunteers', async () => 
   await screen.findByText('Changes saved')
   expect(updateCivic).toHaveBeenCalledWith('events/12/finish', { trees: 13, kg: 0, sites: 0, parks: 0, hours: 0 })
 })
+
+test('completed sample results are identified as demo data', async () => {
+  vi.mocked(getCivic).mockResolvedValueOnce({
+    ...snapshot, events: [{ ...snapshot.events[0], title: '[Demo] Park cleanup', finished: 1 }],
+  })
+  show('guest')
+  expect(await screen.findByText('Totals include completed demo events.')).toBeTruthy()
+})

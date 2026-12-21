@@ -1,3 +1,4 @@
+import LineIcon from './LineIcon'
 import { useEffect, useState } from 'react'
 import { useLanguage } from '../i18n/useLanguage'
 import { Link, NavLink } from 'react-router'
@@ -59,13 +60,13 @@ function HeaderInfo() {
 
   const weatherContent = weather ? (
     <>
-      <span>{t('Sarajevo: {temperature}°C', { temperature: weather.current.temperature })}</span>
-      <span>{t('Feels like: {temperature}°C', { temperature: weather.current.feelsLike })}</span>
-      <span>{t('Precipitation: {amount} mm', { amount: weather.current.precipitation })}</span>
-      <span>{t('Snowfall: {amount} cm', { amount: weather.current.snowfall })}</span>
-      <span>{t('Wind: {speed} km/h', { speed: weather.current.windSpeed })}</span>
-      <span>{t('Humidity: {humidity}%', { humidity: weather.current.humidity })}</span>
-      <span>{t(weather.icyRisk ? 'Icy road risk: Possible' : 'Icy road risk: Low')}</span>
+      <span><LineIcon name="thermometer" />{t('Sarajevo: {temperature}°C', { temperature: weather.current.temperature })}</span>
+      <span><LineIcon name="sun" />{t('Feels like: {temperature}°C', { temperature: weather.current.feelsLike })}</span>
+      <span><LineIcon name="rain" />{t('Precipitation: {amount} mm', { amount: weather.current.precipitation })}</span>
+      <span><LineIcon name="snow" />{t('Snowfall: {amount} cm', { amount: weather.current.snowfall })}</span>
+      <span><LineIcon name="wind" />{t('Wind: {speed} km/h', { speed: weather.current.windSpeed })}</span>
+      <span><LineIcon name="drop" />{t('Humidity: {humidity}%', { humidity: weather.current.humidity })}</span>
+      <span><LineIcon name="open" />{t(weather.icyRisk ? 'Icy road risk: Possible' : 'Icy road risk: Low')}</span>
     </>
   ) : (
     <span>{t(weather === null ? 'Weather unavailable' : 'Loading Sarajevo weather…')}</span>
@@ -78,7 +79,11 @@ function HeaderInfo() {
           <span aria-hidden="true">◷</span> Sarajevo {time}
         </div>
 
-        <div className={styles.weatherLine}>
+        <div className={styles.weatherLine} role="region" tabIndex={0}
+          aria-label={t('Weather · Focus or touch to stop scrolling')}
+          onPointerDown={event => {
+            if (event.pointerType === 'touch') event.currentTarget.focus({ preventScroll: true })
+          }}>
           <div className={styles.weatherTrack}>
             <div className={styles.weatherGroup}>
               {weatherContent}

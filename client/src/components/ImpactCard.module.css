@@ -3,19 +3,29 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: .65rem;
 }
 
 .stats > div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  gap: 0.25rem;
+  gap: .4rem;
+  background: rgb(var(--strong) / .04);
+  border: 1px solid var(--edge-color);
+  border-radius: .9rem;
+  padding: .9rem;
+  overflow-wrap: anywhere;
 }
 
 .stats dt, .message { font-size: 0.875rem; line-height: 1.25rem; }
 .stats dt { font-weight: 600; }
+.stats dd svg { font-size: 1.2rem; }
 .stats dd {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
   font-size: 1.5rem;
   line-height: 2rem;
   font-weight: 700;

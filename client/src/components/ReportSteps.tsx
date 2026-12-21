@@ -1,13 +1,14 @@
+import LineIcon from './LineIcon'
 import { useEffect, useRef } from 'react'
 import { useT } from '../i18n/useLanguage'
 import styles from './ReportSteps.module.css'
 
 const steps = [
-  { name: 'Location', heading: '1. Choose a location' },
-  { name: 'Category', heading: '2. Choose a category' },
-  { name: 'Description', heading: '3. Describe the problem' },
-  { name: 'Photo and review', heading: '4. Photo and review' },
-]
+  { icon: 'location', name: 'Location', heading: '1. Choose a location' },
+  { icon: 'category', name: 'Category', heading: '2. Choose a category' },
+  { icon: 'reports', name: 'Description', heading: '3. Describe the problem' },
+  { icon: 'photo', name: 'Photo and review', heading: '4. Photo and review' },
+] as const
 
 type ReportStepsProps = { step: number }
 
@@ -26,17 +27,15 @@ export default function ReportSteps({ step }: ReportStepsProps) {
     <div className={styles.progress}>
       <p id="report-progress" className={styles.stepNumber}>{t('Step {n} of 4', { n: step })}</p>
       <div role="progressbar" aria-labelledby="report-progress" aria-valuenow={step} aria-valuemax={steps.length}
-        className={styles.bar}>
-        <div className={styles.completed} style={{ width: `${step / steps.length * 100}%` }} />
-      </div>
+        className="visually-hidden" />
       <ol className={styles.steps}>
-        {steps.map(({ name }, index) => {
+        {steps.map(({ icon, name }, index) => {
           const number = index + 1
           return (
             <li key={name} aria-current={number === step ? 'step' : undefined}
-              className={styles.step}>
-              <span aria-hidden="true" className={number <= step ? styles.reached : undefined}>
-                {number < step ? '✓' : number}
+              className={styles.step} data-reached={number <= step}>
+              <span aria-hidden="true">
+                <LineIcon name={number < step ? 'check' : icon} />
               </span>
               {t(name)}
             </li>

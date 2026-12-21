@@ -29,14 +29,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: space-evenly;
   width: 100%;
   color: rgb(var(--strong));
   font-weight: 600;
 }
 .link, .language { padding: 0.5rem 0.25rem; border-radius: 0.5rem; }
+@media (max-width: 639px) {
+  .navigation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+  .link { overflow-wrap: anywhere; }
+  .mobile { margin-left: .5rem; }
+}
 .link:hover { background: rgb(var(--strong) / 0.05); }
-.link[aria-current="page"] { background: rgb(var(--surface) / 0.6); }
+.link[aria-current="page"] { background: rgb(var(--cyan) / .1); color: rgb(var(--cyan-ink)); }
 
 .account {
   display: none;
@@ -127,12 +132,21 @@
 }
 
 .weatherGroup span {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
   flex: 0 0 auto;
 }
+.weatherGroup svg { font-size: 1.05rem; color: rgb(var(--cyan-ink)); }
 
 @media (hover: hover) {
   .weatherLine:hover .weatherTrack { animation-play-state: paused; }
 }
+
+/* Focus exposes every reading to arrow keys and touch scrolling. */
+.weatherLine:focus { overflow-x: auto; }
+.weatherLine:focus .weatherTrack { animation: none; }
+.weatherLine:focus .weatherGroup[aria-hidden="true"] { display: none; }
 
 @keyframes weatherScroll {
   from {
@@ -171,8 +185,8 @@
 @media (min-width: 640px) {
   .bar { gap: 0.5rem 1rem; }
   .logo { font-size: 1.25rem; gap: 0.5rem; }
-  .navigation { justify-content: flex-start; gap: 0.5rem; }
-  .link { padding-inline: 0.75rem; }
+  .navigation { gap: .4rem; }
+  .link { flex: 1 1 auto; text-align: center; padding-inline: .5rem; }
   .account { display: flex; }
   .tools { gap: 0.5rem; }
   .language { padding-inline: 0.5rem; }
@@ -188,12 +202,13 @@
   }
 }
 
-@media (min-width: 1280px) {
+/* Leave room for a signed-in name and the display tools before using a single row. */
+@media (min-width: 94rem) {
   .bar { column-gap: 1.25rem; }
   /* The links share the free space evenly, so the account buttons sit next to the tools. */
   .navigation {
     order: 0;
-    flex: 1;
+    flex: 1 1 32rem;
     width: auto;
     justify-content: space-evenly;
     padding-left: 1rem;

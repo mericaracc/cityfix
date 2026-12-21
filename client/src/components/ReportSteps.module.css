@@ -1,25 +1,52 @@
-.progress > * + * { margin-top: 0.75rem; }
-.stepNumber, .steps { font-size: 0.875rem; line-height: 1.25rem; }
-.stepNumber { font-weight: 600; }
-.bar {
-  height: 0.5rem;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: rgb(var(--muted) / 0.3);
-}
-:global(html.light) .bar { background: rgb(var(--muted) / 0.2); }
-.completed { height: 100%; background: rgb(var(--coral)); }
-
+.progress > * + * { margin-top: .85rem; }
+.stepNumber { font-size: .875rem; font-weight: 600; color: rgb(var(--secondary)); }
 .steps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
 }
-.step { display: flex; align-items: flex-start; gap: 0.5rem; color: rgb(var(--muted)); }
-.step[aria-current="step"] { color: rgb(var(--light)); font-weight: 700; }
-.reached { color: rgb(var(--coral)); font-weight: 700; }
-.heading { padding-top: 0.5rem; }
-
-@media (min-width: 640px) {
-  .steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.step {
+  position: relative;
+  color: rgb(var(--muted));
+  text-align: center;
+  font-size: .88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  padding: 0 .18rem;
+}
+.step > span {
+  display: grid;
+  place-items: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  margin: 0 auto .55rem;
+  border-radius: 50%;
+  border: 1px solid var(--control-border);
+  font-size: 1.26rem;
+}
+.step + .step::before {
+  content: '';
+  position: absolute;
+  top: 1.35rem;
+  left: calc(-50% + 1.7rem);
+  width: max(0px, 100% - 3.4rem);
+  height: 2px;
+  background: var(--control-border);
+}
+.step[data-reached="true"] { color: rgb(var(--lime-ink)); }
+.step[data-reached="true"]::before { background: rgb(var(--lime)); }
+.step[data-reached="true"] > span { background: rgb(var(--lime) / .12); border-color: currentColor; }
+.step[aria-current="step"] { color: rgb(var(--strong)); font-weight: 750; }
+.step[aria-current="step"] > span {
+  background: rgb(var(--cyan));
+  color: rgb(var(--on-accent));
+  border-color: transparent;
+  box-shadow: 0 0 0 .25rem rgb(var(--cyan) / .14);
+}
+.heading { padding-top: .6rem; }
+@media (max-width: 26rem) {
+  .step { font-size: .76rem; }
+  .step > span { font-size: 1.1rem; }
 }

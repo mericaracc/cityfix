@@ -1,15 +1,45 @@
-.actions, .share { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.share {
-  gap: 0.5rem 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--edge-color);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: rgb(var(--muted));
+.success { text-align: center; }
+.check {
+  display: grid;
+  place-items: center;
+  margin: .6rem auto;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  font-size: 2.3rem;
+  color: rgb(var(--on-accent));
+  background: rgb(var(--lime));
+  box-shadow: 0 0 0 .55rem rgb(var(--lime) / .13);
 }
+.check svg { stroke-width: 2.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .check { animation: confirm .38s ease-out; }
+  @keyframes confirm {
+    from { transform: scale(.7); opacity: 0; }
+    72% { transform: scale(1.08); }
+    to { transform: scale(1); opacity: 1; }
+  }
+}
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem .9rem;
+  padding: 1.15rem .65rem;
+  border: 1px dashed rgb(var(--cyan));
+  background: rgb(var(--cyan) / .06);
+  border-radius: 1rem;
+  color: rgb(var(--secondary));
+}
+.share > span { width: 100%; font-weight: 600; }
 .share strong {
   user-select: all;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 1rem;
-  color: rgb(var(--strong));
+  font-family: ui-monospace, monospace;
+  font-size: clamp(1.15rem, 5vw, 1.5rem);
+  letter-spacing: .06em;
+  color: rgb(var(--cyan-ink));
 }
+.actions { display: grid; justify-items: center; gap: 1rem; }
+.actions a:first-child { width: 100%; }
+.success .actions a:last-child { color: rgb(var(--cyan-ink)); text-decoration: underline; }

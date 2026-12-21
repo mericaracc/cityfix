@@ -1,10 +1,12 @@
-// Offensive English and Bosnian words. This file is the same in server/src and client/src
+// Offensive English, Bosnian and Turkish words. This file is the same in server/src and client/src
 // (a server test compares them), so the form and the API give the same answer.
 // Entries are lowercase and without Bosnian accents: č, ć → c, š → s, ž → z, đ → dj.
 
 // Blocked only as a whole word, so "class", "Dickens", "picket", "kurvatura" (curvature)
 // and the surname Balijagić stay allowed.
 const words = [
+  // Turkish short forms must match a whole word, so "sık", "sıkışık" and "picnic" stay valid.
+  'amk', 'aq', 'sikik', 'boku', 'boktan', 'boklu', 'boktur', 'pic', 'pici', 'picler', 'yavsak', 'ibne',
   // English
   'ass', 'arse', 'dick', 'dicks', 'prick', 'pricks', 'pussy', 'pussies', 'twat', 'twats',
   'wank', 'wanker', 'wankers', 'wanking', 'tosser', 'bollocks', 'whore', 'whores', 'slut', 'sluts',
@@ -18,6 +20,8 @@ const words = [
 
 // Blocked at the start of a word, which also catches the endings: "jeb" blocks jebem, jebote, jebeni.
 const stems = [
+  // Turkish
+  'orospu', 'yarrak', 'amcik', 'siktir', 'sikeyim', 'sikerim', 'siktig', 'gotveren',
   // English
   'fuck', 'motherfuck', 'shit', 'bullshit', 'horseshit', 'dipshit', 'cunt', 'bitch', 'bastard',
   'asshole', 'arsehole', 'dumbass', 'jackass', 'smartass', 'dickhead', 'cocksuck', 'faggot',
@@ -40,7 +44,7 @@ const wordStart = new RegExp('^(' + stems.map(pattern).join('|') + ')')
 const lookalikes: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' }
 
 function plainWords(text: string) {
-  const plain = text.toLowerCase().replaceAll('đ', 'dj').normalize('NFD').replace(/\p{M}/gu, '')
+  const plain = text.toLowerCase().replaceAll('đ', 'dj').replaceAll('ı', 'i').normalize('NFD').replace(/\p{M}/gu, '')
   const tokens = plain.match(/[\p{L}\p{N}@$]+/gu) ?? []
   // Only words with a letter: "sh1t" hides a word, but a bus number such as "455" does not.
   return tokens
@@ -49,6 +53,11 @@ function plainWords(text: string) {
 }
 
 export function hasOffensiveWords(text: string) {
-  return plainWords(text).some(word =>
+  const tokens = plainWords(text)
+  // "Bok" alone is also a Croatian greeting. Check the Turkish phrase instead.
+  if (/\bb+o+k+ gibi\b/.test(tokens.join(' '))) return true
+  // Match common dotted abbreviations without merging unrelated words.
+  if (/\ba[.-]+m[.-]+k\b/i.test(text) || /\bamina koy(arim|ayim|dugum)\b/.test(tokens.join(' '))) return true
+  return tokens.some(word =>
     !allowed.includes(word) && (wholeWord.test(word) || wordStart.test(word)))
 }

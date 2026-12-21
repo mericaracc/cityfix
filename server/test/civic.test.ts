@@ -1,3 +1,4 @@
+import { addDemoEvents } from '../scripts/demoEvents.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import request from 'supertest';
@@ -52,4 +53,13 @@ test('staff add facilities inside Sarajevo and each resident can update one obse
   const result = (await get('/civic', user)).body.places[0];
   assert.deepEqual([result.working, result.unavailable, result.mine], [1, 1, 0]);
   assert.equal((await get('/civic')).body.places[0].mine, null);
+});
+
+test('demo events are repeatable and only completed work contributes to impact', async () => {
+  addDemoEvents();
+  addDemoEvents();
+  const { events, impact, today } = (await get('/civic')).body;
+  assert.equal(events.length, 4);
+  assert.equal(events.filter((e: {day: string}) => e.day > today).length, 2);
+  assert.deepEqual(impact, { completed: 2, kg: 48, parks: 1, sites: 3, trees: 12, hours: 42 });
 });

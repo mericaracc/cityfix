@@ -1,3 +1,5 @@
+import LineIcon from './LineIcon'
+import { statuses } from '../statuses'
 import type { Notification } from '../types'
 import { errorMessage } from '../errors'
 import { useEffect, useRef, useState } from 'react'
@@ -28,35 +30,40 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
   const relativeTime = useRelativeTime()
   const { wrapper, trigger, open, setOpen, path } = usePanel()
   const [notifications, setNotifications] = useState<Notification[] | null>(null)
+  // Keep new items highlighted for this visit even after the server marks them read.
+  const [highlighted, setHighlighted] = useState<string[]>([])
   const [unread, setUnread] = useState(0)
   const [error, setError] = useState('')
-  const [request, setRequest] = useState<number | null>(null)
+  const [request, setRequest] = useState(0)
 
   function refresh() {
-    if (document.visibilityState === 'visible') setRequest(id => (id ?? 0) + 1)
+    if (document.visibilityState === 'visible') setRequest(id => id + 1)
   }
 
   useEffect(() => {
-    refresh()
     const timer = setInterval(refresh, 60000)
     return () => clearInterval(timer)
-  }, [path])
+  }, [])
 
   useEffect(() => {
-    if (request === null) return
     let active = true
     async function fetchInbox() {
       if (!guest) return getNotifications()
       const alerts = await getPublicAlerts()
+      const previous = new Set([...readIds(), ...seen.current])
+      const notifications = alerts.map(item => ({ ...item, read: previous.has(item.id) }))
       if (active && open) {
         seen.current = alerts.map(item => item.id)
         try { localStorage.setItem(readKey, JSON.stringify(seen.current)) } catch { /* Session only. */ }
       }
-      const ids = new Set([...readIds(), ...seen.current])
-      return { notifications: alerts, unread: alerts.filter(item => !ids.has(item.id)).length }
+      return { notifications, unread: open ? 0 : notifications.filter(item => !item.read).length }
     }
     fetchInbox().then(data => {
       if (!active) return
+      if (open) {
+        const added = data.notifications.filter(item => !item.read).map(item => item.id)
+        if (added.length) setHighlighted(ids => [...new Set([...ids, ...added])])
+      }
       setNotifications(data.notifications)
       setUnread(data.unread)
       setError('')
@@ -64,9 +71,10 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
       if (active) setError(errorMessage(err))
     })
     return () => { active = false }
-  }, [request, guest, open])
+  }, [request, guest, open, path])
 
   async function toggle() {
+    if (!open) setHighlighted(unread ? notifications?.filter(item => !item.read).map(item => item.id) ?? [] : [])
     setOpen(!open)
     if (open || guest) return
     try {
@@ -104,7 +112,11 @@ export default function NotificationBell({ guest = false }: { guest?: boolean })
           {!error && notifications?.length === 0 && <p className={styles.empty}>{t('No notifications yet')}</p>}
           <ul className={styles.notifications}>
             {notifications?.map(({ id, code, title, status, note, at }) => (
-              <li key={id}>
+              <li key={id} data-new={highlighted.includes(id)}>
+                <span className={styles.symbol} data-tone={status === 'alert' ? 'amber' : statuses[status].tone}>
+                  <LineIcon name={status === 'in_progress' ? 'inProgress' : status} />
+                </span>
+                {highlighted.includes(id) && <span className="visually-hidden">{t('New notification')}</span>}
                 {status === 'alert' ? (
                   <div className={styles.notification}>
                     <div className={styles.meta}>

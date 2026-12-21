@@ -42,7 +42,7 @@ Follow the email lookup and password check. After a successful login, the browse
 
 [server/src/validation.ts lines 4–23](../server/src/validation.ts#L4-L23) · [server/src/validation.ts lines 25–53](../server/src/validation.ts#L25-L53) · [server/src/profanity.ts lines 6–54](../server/src/profanity.ts#L6-L54) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
 
-The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check. Then `hasOffensiveWords` removes accents, reads `sh1t` as `shit` and compares each whole word with the English and Bosnian lists. The client has an identical copy of `profanity.ts`.
+The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check. Then `hasOffensiveWords` removes accents, reads `sh1t` as `shit` and compares each whole word with the English, Bosnian and Turkish lists. The client has an identical copy of `profanity.ts`.
 
 **Check yourself** — Why can a request with a TypeScript type still contain a bad pin?
 
@@ -98,9 +98,9 @@ Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace 
 
 ### Stop 12. Trace a request and a session change
 
-[client/src/api.ts lines 22–49](../client/src/api.ts#L22-L49) · [client/src/useFetch.ts lines 4–24](../client/src/useFetch.ts#L4-L24) · [client/src/auth/AuthProvider.tsx lines 9–41](../client/src/auth/AuthProvider.tsx#L9-L41) · [client/src/auth/AuthContext.ts lines 16–22](../client/src/auth/AuthContext.ts#L16-L22)
+[client/src/api.ts lines 22–49](../client/src/api.ts#L22-L49) · [client/src/useFetch.ts](../client/src/useFetch.ts) · [client/src/auth/AuthProvider.tsx lines 9–41](../client/src/auth/AuthProvider.tsx#L9-L41) · [client/src/auth/AuthContext.ts lines 16–22](../client/src/auth/AuthContext.ts#L16-L22)
 
-`request` adds the cookie credentials and language header. A 401 outside login and the session check tells this tab to clear its user. Other tabs have their own React state. `useFetch` ignores a late response after its effect has been cleaned up.
+`request` adds the cookie credentials and language header. A 401 outside login and the session check tells this tab to clear its user. Other tabs have their own React state. `useFetch` ignores a late response after its effect has been cleaned up. Callers pass a stable API function or wrap a request with `useCallback` so only a change to its inputs or refresh key triggers another request.
 
 **Check yourself** — Why should entering a wrong password leave the session-expired message off the form?
 

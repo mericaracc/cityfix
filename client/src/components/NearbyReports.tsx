@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import type { Category, Point } from '../types'
 import { useT } from '../i18n/useLanguage'
 import useFetch from '../useFetch'
@@ -9,7 +10,7 @@ type NearbyReportsProps = { pin: Point; category: Category }
 
 export default function NearbyReports({ pin, category }: NearbyReportsProps) {
   const t = useT()
-  const { data, error } = useFetch(() => getNearbyReports(pin, category), [pin, category])
+  const { data, error } = useFetch(useCallback(() => getNearbyReports(pin, category), [pin, category]))
 
   if (error) return <p className="error-box" role="alert">{t('Could not check nearby reports.')} {t(error)}</p>
   if (!data) return <p className={styles.message} role="status">{t('Checking nearby reports…')}</p>

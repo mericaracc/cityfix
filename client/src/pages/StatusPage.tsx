@@ -1,3 +1,4 @@
+import LineIcon from '../components/LineIcon'
 import type { CategoryCounts, CityStatus, NeighborhoodCounts } from '../types'
 import { useLanguage, useT } from '../i18n/useLanguage'
 import useFetch from '../useFetch'
@@ -23,7 +24,7 @@ function Overview({ data }: OverviewProps) {
       <dl className={styles.tiles}>
         {tiles.map(({ key, label, tone }) => (
           <div key={key} className={`glass ${styles.tile}`}>
-            <dt>{t(label)}</dt>
+            <dt><span data-tone={tone}><LineIcon name={key} /></span>{t(label)}</dt>
             <dd data-tone={tone}>{totals[key].toLocaleString(locale)}</dd>
           </div>
         ))}
@@ -142,7 +143,7 @@ function NeighborhoodTable({ rows }: NeighborhoodTableProps) {
 
 export default function StatusPage() {
   const t = useT()
-  const { data, error, loading } = useFetch(getStatus, [])
+  const { data, error, loading } = useFetch(getStatus)
 
   return (
     <div className={styles.page}>

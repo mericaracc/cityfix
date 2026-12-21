@@ -21,7 +21,7 @@ export default function PhotoReview({ count, onUpdated }: PhotoReviewProps) {
   const t = useT()
   const showToast = useToast()
   const { data: photos, setData: setPhotos, error, loading } = useFetch(
-    count > 0 ? getPendingPhotos : null, [count],
+    count > 0 ? getPendingPhotos : null, count,
   )
   const [confirming, setConfirming] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

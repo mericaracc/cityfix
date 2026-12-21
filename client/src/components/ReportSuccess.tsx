@@ -1,3 +1,4 @@
+import LineIcon from './LineIcon'
 import { useT } from '../i18n/useLanguage'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -28,14 +29,11 @@ export default function ReportSuccess({ code, hasPhoto, onReset }: ReportSuccess
   }
 
   return (
-    <section className="page-panel">
+    <section className={`page-panel ${styles.success}`}>
+      <div className={styles.check}><LineIcon name="check" /></div>
       <h1 ref={heading} tabIndex={-1}>{t('Report received')}</h1>
       {hasPhoto && <p>{t('Your photo will be public after a staff member checks it.')}</p>}
       <p>{t('You can follow it under Your reports on the Report page.')}</p>
-      <div className={styles.actions}>
-        <Link className="primary" to={'/track/' + code}>{t('View your report')}</Link>
-        <Link to="/report" onClick={onReset}>{t('Report another')}</Link>
-      </div>
       {/* People without an account can follow the report with this code. */}
       <div className={styles.share}>
         <span>{t('Tracking code to share:')}</span>
@@ -45,6 +43,10 @@ export default function ReportSuccess({ code, hasPhoto, onReset }: ReportSuccess
         </button>
       </div>
       {error && <p className="error-box" role="alert">{t(error)}</p>}
+      <div className={styles.actions}>
+        <Link className="primary" to={'/track/' + code}>{t('View your report')}</Link>
+        <Link to="/report" onClick={onReset}>{t('Report another')}</Link>
+      </div>
     </section>
   )
 }

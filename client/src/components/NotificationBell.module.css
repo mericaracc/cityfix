@@ -20,8 +20,41 @@
 .empty { padding: 0.5rem; color: rgb(var(--muted)); }
 
 .notifications { overflow-wrap: anywhere; }
-.notifications > li + li { border-top: 1px solid var(--edge-color); }
-.notification { display: block; padding: 0.75rem 0.5rem; border-radius: 0.5rem; }
+.notifications > li {
+  position: relative;
+  border-radius: .85rem;
+  margin-top: .4rem;
+  border: 1px solid var(--edge-color);
+}
+.notifications > li[data-new="true"] {
+  background: rgb(var(--cyan) / .07);
+  border-color: rgb(var(--cyan) / .46);
+}
+.symbol {
+  pointer-events: none;
+  position: absolute;
+  left: .6rem;
+  top: .9rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.15rem;
+  border-radius: .7rem;
+  background: rgb(var(--tone) / .12);
+}
+li[data-new="true"] .symbol::after {
+  content: '';
+  position: absolute;
+  top: -.18rem;
+  right: -.18rem;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(var(--panel));
+  background: rgb(var(--cyan));
+}
+.notification { display: block; padding: .9rem .8rem .9rem 3.25rem; font-size: .9rem; border-radius: 0.5rem; }
 .notification:hover { background: rgb(var(--strong) / 0.05); }
 .notification > * + * { margin-top: 0.5rem; }
 

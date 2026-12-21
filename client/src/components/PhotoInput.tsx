@@ -1,5 +1,5 @@
 import { useT } from '../i18n/useLanguage'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { photoError, photoTypes } from './photoError'
 import styles from './PhotoInput.module.css'
 
@@ -16,17 +16,14 @@ export default function PhotoInput({ name, label, hint, file, onChange, disabled
   const t = useT()
   // Return focus to the file picker after removing its preview.
   const input = useRef<HTMLInputElement>(null)
-  const [preview, setPreview] = useState('')
+  const preview = useRef<HTMLImageElement>(null)
   const error = photoError(file)
 
   useEffect(() => {
-    if (!file || error) {
-      setPreview('')
-      return
-    }
+    if (!file || error || !preview.current) return
     // Release the local URL when the file changes or the form closes.
     const url = URL.createObjectURL(file)
-    setPreview(url)
+    preview.current.src = url
     return () => URL.revokeObjectURL(url)
   }, [file, error])
 
@@ -59,8 +56,8 @@ export default function PhotoInput({ name, label, hint, file, onChange, disabled
       </p>
       {file && (
         <div className={styles.preview}>
-          {!error && preview && (
-            <img src={preview} alt={t('Selected photo preview')} width="128" height="96" />
+          {!error && (
+            <img ref={preview} alt={t('Selected photo preview')} width="128" height="96" />
           )}
           <button type="button" className="secondary" disabled={disabled} onClick={remove}>{t('Remove')}</button>
         </div>

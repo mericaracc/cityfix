@@ -1,3 +1,5 @@
+import LineIcon from './LineIcon'
+import { paths } from './linePaths'
 import { useEffect, useState } from 'react'
 import { Marker, type Map } from 'maplibre-gl'
 import type { Facility } from '../api'
@@ -10,7 +12,28 @@ import LocationPicker from './LocationPicker'
 import type { SaveCivic } from '../pages/CommunityPage'
 import styles from '../pages/CommunityPage.module.css'
 
-const kinds = ['Ramp', 'Lift', 'Accessible toilet', 'Accessible parking']
+const facilities = {
+  Ramp: { icon: 'ramp', tone: 'cyan' },
+  Lift: { icon: 'lift', tone: 'violet' },
+  'Accessible toilet': { icon: 'toilet', tone: 'lime' },
+  'Accessible parking': { icon: 'parking', tone: 'amber' },
+} as const
+const kinds = Object.keys(facilities)
+
+function facilityStyle(kind: string) {
+  return facilities[kind as keyof typeof facilities] ?? facilities.Ramp
+}
+
+// MapLibre owns marker elements, so draw the same path used by the React list.
+function markerIcon(kind: string) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(svg.namespaceURI, 'path')
+  path.setAttribute('d', paths[facilityStyle(kind).icon])
+  svg.append(path)
+  return svg
+}
 
 function Pins({ map, places, selected, select }: {
   map: Map; places: Facility[]; selected?: Facility; select: (id: number) => void
@@ -21,9 +44,10 @@ function Pins({ map, places, selected, select }: {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = styles.pin
-      button.textContent = String(place.id)
+      button.dataset.tone = facilityStyle(place.kind).tone
+      button.append(markerIcon(place.kind))
       button.title = [t(place.kind), place.name, place.sample ? t('Demo') : ''].join(' ')
-      button.setAttribute('aria-label', button.title)
+      button.setAttribute('aria-label', button.title + ' #' + place.id)
       button.onclick = () => select(place.id)
       return new Marker({ element: button }).setLngLat(place).addTo(map)
     })
@@ -97,20 +121,35 @@ export default function AccessMap({ places, save }: { places: Facility[]; save: 
         {map => <Pins map={map} places={visible} selected={selected} select={select} />}
       </BaseMap>
     </div>
-    {(selected ? [selected] : visible).map(p => <article className={styles.row} key={p.id}>
-      <div>
-        <button className="text-link" onClick={() => select(p.id)}>
-          #{p.id} · {t(p.kind)} · {p.name} {p.sample ? '(' + t('Demo') + ')' : ''}
-        </button>
-        <p>{p.lat.toFixed(5)}, {p.lng.toFixed(5)}</p>
-        {p.latest ? <p>{t('Working')} · {p.working} / {t('Out of service')} · {p.unavailable}
-          {' · '}{t('Last update')} {new Date(p.latest).toLocaleString(locale)}</p> : <p>{t('No updates yet')}</p>}
-      </div>
-      {user?.role === 'resident' && <div className={styles.actions}>
-        {[1, 0].map(value => <button key={value} className={p.mine === value ? 'primary' : 'secondary'}
-          aria-pressed={p.mine === value} onClick={() => save('places/' + p.id, { available: Boolean(value) })}>
-          {t(value ? 'Working' : 'Out of service')}</button>)}
-      </div>}
-    </article>)}
+    <div className={styles.facilities}>
+      {(selected ? [selected] : visible).map(p => <article className={styles.facility} key={p.id}>
+        <div className={styles.place}>
+          <span className={styles.kind} data-tone={facilityStyle(p.kind).tone}>
+            <LineIcon name={facilityStyle(p.kind).icon} />
+          </span>
+          <div>
+            <button className={styles.placeLink} onClick={() => select(p.id)}>
+              {t(p.kind)} · {p.name} {p.sample ? <span className={styles.demo}>{t('Demo')}</span> : null}
+            </button>
+            <details className={styles.coordinates}>
+              <summary>{t('Coordinates')}</summary>
+              {p.lat.toFixed(5)}, {p.lng.toFixed(5)}
+            </details>
+          </div>
+        </div>
+        {p.latest ? <>
+          <div className={styles.observations}>
+            <span data-tone="lime">{t('Working')} · {p.working}</span>
+            <span data-tone="coral">{t('Out of service')} · {p.unavailable}</span>
+          </div>
+          <p>{t('Last update')} · {new Date(p.latest).toLocaleString(locale)}</p>
+        </> : <p className={styles.noUpdates}>{t('No updates yet')}</p>}
+        {user?.role === 'resident' && <div className={styles.actions}>
+          {[1, 0].map(value => <button key={value} className={p.mine === value ? 'primary' : 'secondary'}
+            aria-pressed={p.mine === value} onClick={() => save('places/' + p.id, { available: Boolean(value) })}>
+            {t(value ? 'Working' : 'Out of service')}</button>)}
+        </div>}
+      </article>)}
+    </div>
   </section>
 }

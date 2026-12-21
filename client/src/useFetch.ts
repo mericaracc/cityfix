@@ -1,24 +1,32 @@
-import { useEffect, useState, type DependencyList } from 'react'
+import { useEffect, useState } from 'react'
 import { errorMessage } from './errors'
 
-export default function useFetch<T>(load: (() => Promise<T>) | null, deps: DependencyList) {
+// Pass a stable API function or useCallback. A refresh key can retry the same request.
+export default function useFetch<T>(load: (() => Promise<T>) | null, refreshKey?: unknown) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
+  const [previous, setPrevious] = useState({ load, refreshKey })
+
+  // Never display the previous report while its replacement is loading.
+  if (previous.load !== load || previous.refreshKey !== refreshKey) {
+    setPrevious({ load, refreshKey })
+    // Keep the existing summary visible during a background refresh.
+    if (previous.load !== load) setData(null)
+    setError('')
+  }
 
   useEffect(() => {
-    if (!load) return // Wait for the session check on the home page.
+    if (!load) return
     let active = true
-    setError('')
-    load()
-      .then((result) => { if (active) setData(result) })
-      .catch((err: unknown) => {
-        if (!active) return
-        setData(null)
-        setError(errorMessage(err))
-      })
+    load().then(result => {
+      if (active) setData(result)
+    }).catch((err: unknown) => {
+      if (!active) return
+      setData(null)
+      setError(errorMessage(err))
+    })
     return () => { active = false }
-    // Callers list the inputs to load. Inline functions change on every render.
-  }, deps)
+  }, [load, refreshKey])
 
   return { data, error, loading: data === null && !error, setData }
 }

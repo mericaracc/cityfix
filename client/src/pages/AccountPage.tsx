@@ -13,13 +13,18 @@ import styles from './AccountPage.module.css'
 export default function AccountPage() {
   const t = useT()
   const { user } = useAuth()
-  const { data, error, loading } = useFetch(getMyReports, [])
+  const { data, error, loading } = useFetch(getMyReports)
   const reports = data?.reports
   if (!user) return null
+  const names = user.name.trim().split(/\s+/)
+  const initials = (names[0][0] + (names.length > 1 ? names[names.length - 1][0] : '')).toUpperCase()
 
   return (
     <section className={styles.account}>
-      <h1 className="page-title">{t('Hi, {name}', { name: user.name })}</h1>
+      <h1 className={`page-title ${styles.welcome}`}>
+        <span className={styles.avatar} aria-hidden="true">{initials}</span>
+        {t('Hi, {name}', { name: user.name })}
+      </h1>
       <SignOutButton mobile />
       {loading && <ImpactSkeleton />}
       {reports && reports.length > 0 && <ImpactCard reports={reports} />}

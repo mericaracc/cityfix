@@ -16,14 +16,34 @@ const metrics = {
 }
 export type SaveCivic = (path: string, fields: Record<string, string | number | boolean>) => Promise<boolean>
 
-function ImpactPanel({ impact }: { impact: Impact }) {
-  const t = useT()
-  return <section id="impact" className={styles.panel}>
+const impactIcons = {
+  completed: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M9 15l2 2 4-4',
+  sites: 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM9 10l2 2 4-4',
+  kg: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  trees: 'M12 2 5 11h3l-5 6h18l-5-6h3ZM12 17v5',
+  parks: 'M3 21h18M4 21v-7h10v7M3 17h12M5 14v-4h8v4M18 21v-9m0 0c-6 0-2-10 0-10s6 10 0 10Z',
+  hours: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+}
+
+function ImpactPanel({ impact, demo }: { impact: Impact, demo: boolean }) {
+  const { t, locale } = useLanguage()
+  const format = new Intl.NumberFormat(locale)
+  const labels = { completed: 'Completed events', ...metrics }
+  return <section id="impact" className={`${styles.panel} ${styles.impactPanel}`}>
     <h2 className="section-title">{t('Environmental impact')}</h2>
-    <p>{t('Staff-reported results from completed events only.')}</p>
+    <p>{t(demo ? 'Totals include completed demo events.' : 'Staff-reported results from completed events only.')}</p>
     <dl className={styles.metrics}>
-      {Object.entries({ completed: 'Completed events', ...metrics }).map(([key, label]) =>
-        <div key={key}><dt>{t(label)}</dt><dd>{impact[key as keyof Impact]}</dd></div>)}
+      {(Object.keys(labels) as (keyof typeof labels)[]).map(key =>
+        <div key={key}>
+          <dt>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d={impactIcons[key]} />
+            </svg>
+            {t(labels[key])}
+          </dt>
+          <dd>{format.format(impact[key])}</dd>
+        </div>)}
     </dl>
   </section>
 }
@@ -78,10 +98,20 @@ function Results({ event, save }: { event: Activity; save: SaveCivic }) {
   </details>
 }
 
+function EventDate({ day }: { day: string }) {
+  const { locale } = useLanguage()
+  const date = new Date(day + 'T12:00:00')
+  return <time className={styles.eventDate} dateTime={day}>
+    <span>{date.toLocaleDateString(locale, { month: 'short' })}</span>
+    <strong>{date.getDate()}</strong>
+    <span>{date.getFullYear()}</span>
+  </time>
+}
+
 export default function CommunityPage() {
-  const { t, locale } = useLanguage()
+  const t = useT()
   const { user } = useAuth()
-  const { data, error, setData } = useFetch(getCivic, [])
+  const { data, error, setData } = useFetch(getCivic)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const [notice, setNotice] = useState('')
@@ -112,24 +142,39 @@ export default function CommunityPage() {
     </nav>
     {!user && <Link className="text-link" to="/signin?next=/community">{t('Sign in to volunteer or share an update')}</Link>}
     <fieldset disabled={busy} className={styles.content}>
-      <section id="events" className={styles.panel}>
+      <section id="events" className={`${styles.panel} ${styles.eventPanel}`}>
         <h2 className="section-title">{t('Volunteer events')}</h2>
         {user?.role === 'admin' && <NewEvent today={data.today} save={save} />}
         {!data.events.length && <p>{t('No events yet. Check back for local activities.')}</p>}
-        {data.events.map(event => <article key={event.id} className={styles.row}>
-          <div>
-            <time dateTime={event.day}>{new Date(event.day + 'T12:00:00').toLocaleDateString(locale, { dateStyle: locale === 'en-GB' ? 'long' : 'short' })}</time>
-            <h3>{event.title}</h3>
+        {data.events.map(event => <article key={event.id} className={styles.eventCard}
+          data-completed={Boolean(event.finished)}>
+          <EventDate day={event.day} />
+          <div className={styles.eventInfo}>
+            <h3>{event.title.startsWith('[Demo] ') ? (
+              <>{event.title.slice(7)} <span className={styles.demo}>{t('Demo')}</span></>
+            ) : event.title}</h3>
             <p>{event.meeting}</p>
+          </div>
+          <div className={styles.eventMeta}>
+            <span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1" />
+              </svg>
+              {t('Registered volunteers')} · {event.participants}
+            </span>
             {event.lat && event.lng && <a className="text-link" target="_blank" rel="noopener noreferrer"
               href={`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=17/${event.lat}/${event.lng}`}>
-              {t('Show on map')} ↗</a>}
-            <p>{t('Registered volunteers')} · {event.participants}</p>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                <circle cx="12" cy="10" r="2.5" />
+              </svg>
+              {t('Show on map')} ↗︎</a>}
           </div>
-          {event.finished ? <details>
+          {event.finished ? <details className={styles.eventResults}>
             <summary>{t('Completed · view results')}</summary>
             {Object.entries(metrics).map(([key, label]) =>
-              <p key={key}>{t(label)} · {event[key as keyof typeof metrics]}</p>)}
+              <p key={key}>{t(label)} <strong>{event[key as keyof typeof metrics]}</strong></p>)}
           </details> : user?.role === 'admin' && event.day <= data.today
             ? <Results event={event} save={save} />
             : event.day < data.today ? <span>{t('Registration closed')}</span>
@@ -138,7 +183,7 @@ export default function CommunityPage() {
                 {t(event.joined ? 'Leave event' : 'Join event')}</button>}
         </article>)}
       </section>
-      <ImpactPanel impact={data.impact} />
+      <ImpactPanel demo={data.events.some(event => event.finished && event.title.startsWith('[Demo] '))} impact={data.impact} />
       <AccessMap places={data.places} save={save} />
     </fieldset>
     {(notice || failure) && <div className={styles.notice} role={failure ? 'alert' : 'status'}>

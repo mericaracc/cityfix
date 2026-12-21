@@ -1,5 +1,5 @@
 import type { PublicReport } from '../types'
-import { useT } from '../i18n/useLanguage'
+import { useLanguage, useT } from '../i18n/useLanguage'
 import { useState } from 'react'
 import useFetch from '../useFetch'
 import { getSummary, sendAlert } from '../api'
@@ -50,24 +50,35 @@ function AlertForm() {
 type SummaryCardProps = {
   title: string
   counts: Record<string, number>
-  labels: Record<string, { label: string }>
-  chart?: boolean
+  labels: Record<string, { label: string; tone: string }>
 }
 
-function SummaryCard({ title, counts, labels, chart }: SummaryCardProps) {
-  const t = useT()
+function SummaryCard({ title, counts, labels }: SummaryCardProps) {
+  const { t, locale } = useLanguage()
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 })
+  const rows = Object.entries(labels).map(([key, { label, tone }]) => {
+    const count = counts[key] ?? 0
+    return { key, label, tone, count, share: total ? count / total : 0 }
+  })
+  // Use exact shares for the ring. Round only the displayed percentages.
+  let offset = 0
+  const segments = rows.map(({ tone, share }) => {
+    const start = offset
+    offset += share * 100
+    return `rgb(var(--${tone})) ${start}% ${offset}%`
+  })
   return (
     <section className={`glass ${styles.card}`}>
       <h2>{title}</h2>
+      <div className={styles.ring} style={{ backgroundImage: total ? `conic-gradient(${segments.join(',')})` : undefined }}>
+        <strong><span className="visually-hidden">{t('Total')} </span>{total.toLocaleString(locale)}</strong>
+      </div>
       <dl className={styles.counts}>
-        {Object.entries(labels).map(([key, item]) => (
+        {rows.map(({ key, label, tone, count, share }) => (
           <div key={key}>
-            <dt>{t(item.label)}</dt>
-            <dd>{counts[key] ?? 0}</dd>
-            {chart && <dd aria-hidden="true" className={styles.bar}>
-              <span style={{ width: ((counts[key] ?? 0) / (total || 1)) * 100 + '%' }} />
-            </dd>}
+            <dt><span data-tone={tone} />{t(label)}</dt>
+            <dd>{count.toLocaleString(locale)} <span>{percent.format(share)}</span></dd>
           </div>
         ))}
       </dl>
@@ -78,9 +89,9 @@ function SummaryCard({ title, counts, labels, chart }: SummaryCardProps) {
 export default function AdminDashboardPage() {
   const t = useT()
   const [lastUpdate, setLastUpdate] = useState<PublicReport | null>(null)
-  const { data: summary, error, loading } = useFetch(getSummary, [lastUpdate])
+  const { data: summary, error, loading } = useFetch(getSummary, lastUpdate)
 
-  const users = { residents: { label: 'Residents' }, admins: { label: 'Admins' } }
+  const users = { residents: { label: 'Residents', tone: 'cyan' }, admins: { label: 'Admins', tone: 'violet' } }
 
   return (
     <div className={styles.dashboard}>
@@ -93,8 +104,8 @@ export default function AdminDashboardPage() {
       {loading && <SummarySkeleton label={t('Loading summary…')} />}
       {summary && (
         <div className={styles.summary}>
-          <SummaryCard chart title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
-          <SummaryCard chart title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
+          <SummaryCard title={t('Reports by status')} counts={summary.counts.byStatus} labels={statuses} />
+          <SummaryCard title={t('Reports by category')} counts={summary.counts.byCategory} labels={categories} />
           <SummaryCard title={t('Users')} counts={summary.users} labels={users} />
         </div>
       )}

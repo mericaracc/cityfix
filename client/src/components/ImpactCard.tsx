@@ -1,3 +1,4 @@
+import LineIcon from './LineIcon'
 import type { PublicReport } from '../types'
 import { useLanguage } from '../i18n/useLanguage'
 import { statuses } from '../statuses'
@@ -25,20 +26,21 @@ export default function ImpactCard({ reports }: ImpactCardProps) {
   const fixed = reports.filter((report) => report.status === 'fixed')
   const supporters = reports.reduce((sum, report) => sum + report.supporters, 0)
   const stats = [
-    { label: 'Reports sent', value: reports.length, tone: 'strong' },
-    { label: statuses.fixed.label, value: fixed.length, tone: statuses.fixed.tone },
-    { label: 'Neighbours who agreed', value: supporters, tone: 'cyan' },
-    { label: 'Average days to fix', value: averageDaysToFix(fixed), tone: 'strong' },
-  ]
+    { icon: 'reports', label: 'Reports sent', value: reports.length, tone: 'strong' },
+    { icon: 'fixed', label: statuses.fixed.label, value: fixed.length, tone: statuses.fixed.tone },
+    { icon: 'people', label: 'Neighbours who agreed', value: supporters, tone: 'cyan' },
+    { icon: 'inProgress', label: 'Average days to fix', value: averageDaysToFix(fixed), tone: 'amber' },
+  ] as const
 
   return (
     <section className={`glass ${styles.impact}`} aria-labelledby="impact-title">
       <h2 id="impact-title" className="section-title">{t('Your impact')}</h2>
       <dl className={styles.stats}>
-        {stats.map(({ label, value, tone }) => (
+        {stats.map(({ icon, label, value, tone }) => (
           <div key={label}>
             <dt>{t(label)}</dt>
             <dd data-tone={tone}>
+              <LineIcon name={icon} />
               {value === null ? (
                 <><span aria-hidden="true">—</span><span className="visually-hidden">{t('No fixes yet')}</span></>
               ) : value.toLocaleString(locale)}

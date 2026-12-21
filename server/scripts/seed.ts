@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { addDemoEvents } from './demoEvents.ts';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +71,7 @@ export async function seedDatabase(uploadsDir = defaultUploadsDir, sourceDir = s
   }
   for (const notification of notifications) notification.at = shift(notification.at);
   replaceDatabase({ users, reports, notifications });
+  addDemoEvents();
   return reports;
 }
 

@@ -1,6 +1,6 @@
 import type { Category, PublicReport, Support } from '../types'
 import { useLanguage } from '../i18n/useLanguage'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { getReports } from '../api'
 import useFetch from '../useFetch'
@@ -11,9 +11,10 @@ import chipStyles from '../components/CategoryChip.module.css'
 import ReportCard from '../components/ReportCard'
 import { ReportsSkeleton } from '../components/Skeleton'
 import StatsStrip from '../components/StatsStrip'
-import CityMap from '../components/CityMap'
 import { neighborhoods } from '../neighborhoods'
 import styles from './HomePage.module.css'
+
+const CityMap = lazy(() => import('../components/CityMap'))
 
 const statusFilters = { '': { label: 'All', tone: 'light' }, ...statuses }
 
@@ -35,7 +36,7 @@ function findPlace(query: string) {
 export default function HomePage() {
   const { t, locale } = useLanguage()
   const { loading: checkingSession } = useAuth()
-  const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports, [checkingSession])
+  const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports)
   const [category, setCategory] = useState<Category | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
@@ -111,9 +112,11 @@ export default function HomePage() {
         </div>
         <a href="#report-search" className="visually-hidden">{t('Skip map to recent reports')}</a>
         <section className={styles.mapRegion} aria-label={t('Sarajevo report map')} id="report-map">
-          <CityMap reports={visible} category={category} selected={selected}
-            focused={Boolean(query || status)} place={place}
-            openCode={openCode} onOpen={setOpenCode} onSupportChange={updateSupport} />
+          <Suspense fallback={<p role="status">{t('Loading map…')}</p>}>
+            <CityMap reports={visible} category={category} selected={selected}
+              focused={Boolean(query || status)} place={place}
+              openCode={openCode} onOpen={setOpenCode} onSupportChange={updateSupport} />
+          </Suspense>
         </section>
       </div>
       <section className={`glass ${styles.reports}`} aria-labelledby="recent">

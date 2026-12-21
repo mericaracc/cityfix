@@ -9,7 +9,7 @@ import styles from './YourReports.module.css'
 // The newest reports of the signed-in resident, shown above the report form.
 export default function YourReports() {
   const t = useT()
-  const { data, error, setData } = useFetch(getMyReports, [])
+  const { data, error, setData } = useFetch(getMyReports)
   const reports = data?.reports
   if (error) return <p role="alert" className="error-box">{t(error)}</p>
   if (!reports || reports.length === 0) return null
