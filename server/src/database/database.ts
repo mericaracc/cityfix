@@ -3,7 +3,7 @@ import Database from 'better-sqlite3';
 
 // The test runner works on its own file, so tests never touch the demo data.
 export const testing = process.env.NODE_ENV === 'test' || Boolean(process.env.NODE_TEST_CONTEXT);
-const file = new URL(testing ? '../data/cityfix-test.db' : '../data/cityfix.db', import.meta.url);
+const file = new URL(testing ? '../../data/cityfix-test.db' : '../../data/cityfix.db', import.meta.url);
 export const db = new Database(fileURLToPath(file));
 
 // Dates are stored as ISO text, for example "2026-12-17T09:30:00.000Z".

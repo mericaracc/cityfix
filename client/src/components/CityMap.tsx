@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LngLatBounds, type Map } from 'maplibre-gl'
 import type { Category, Point, PublicReport, Support } from '../types'
 import BaseMap from '../map/BaseMap'
+import SatelliteControl from '../map/SatelliteControl'
 import { homeView, moveMap } from '../map/view'
 import { addReportLayers, showHeatmap, syncMarkers, syncReports } from '../map/clusters'
 import { addReportPin } from '../map/pins'
@@ -124,6 +125,7 @@ function HomeReports({
           <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
         </svg>
       </button>
+      <SatelliteControl map={map} />
       {open && <ReportPreview report={open} onClose={() => onOpen(null)} onSupportChange={onSupportChange} />}
     </>
   )

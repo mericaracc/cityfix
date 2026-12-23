@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createLimiter } from '../src/limiter.ts';
+import { createLimiter } from '../src/auth/limiter.ts';
 import {
   admin, cookie, snapshot, get, login, postAuth, registration, resident, restartApp, seeded,
 } from './helpers.ts';

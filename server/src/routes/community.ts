@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { requireAdmin, requireResident, requireUser } from '../auth.ts';
-import { db } from '../database.ts';
-import { neighborhoods } from '../neighborhoods.ts';
-import { hasOffensiveWords } from '../profanity.ts';
-import { findReport } from '../store.ts';
+import { requireAdmin, requireResident, requireUser } from '../auth/auth.ts';
+import { db } from '../database/database.ts';
+import { neighborhoods } from '../reports/neighborhoods.ts';
+import { hasOffensiveWords } from '../validation/profanity.ts';
+import { findReport } from '../database/store.ts';
 import type { ApiRequest, Sessions } from '../types.ts';
 
 export function communityRoutes(sessions: Sessions) {

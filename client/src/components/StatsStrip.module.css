@@ -21,5 +21,15 @@
 .stats > span:nth-child(3) svg { color: rgb(var(--amber)); }
 @media (max-width: 32rem) {
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
-  .stats > span { flex-direction: column; padding: .55rem .22rem; text-align: center; font-size: .8rem; }
+  .stats > span {
+    justify-content: center;
+    gap: .3rem;
+    padding: .55rem .15rem;
+    text-align: center;
+    font-size: .8rem;
+    line-height: 1.3;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .stats svg { font-size: 1rem; }
 }

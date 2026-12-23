@@ -1,4 +1,4 @@
-import type { Category, Status } from './types.ts';
+import type { Category, Status } from '../types.ts';
 import { hasOffensiveWords } from './profanity.ts';
 
 export const categories: Category[] = ['roads', 'garbage', 'streetlights', 'accessibility', 'icy_roads'];

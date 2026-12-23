@@ -16,7 +16,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 2. Open the SQLite file and create the tables
 
-[server/src/database.ts lines 1–10](../server/src/database.ts#L1-L10) · [server/src/database.ts lines 11–40](../server/src/database.ts#L11-L40) · [server/src/database.ts lines 42–64](../server/src/database.ts#L42-L64) · [server/src/database.ts lines 66–78](../server/src/database.ts#L66-L78) · [server/src/types.ts lines 19–38](../server/src/types.ts#L19-L38)
+[server/src/database/database.ts lines 1–10](../server/src/database/database.ts#L1-L10) · [server/src/database/database.ts lines 11–40](../server/src/database/database.ts#L11-L40) · [server/src/database/database.ts lines 42–64](../server/src/database/database.ts#L42-L64) · [server/src/database/database.ts lines 66–78](../server/src/database/database.ts#L66-L78) · [server/src/types.ts lines 19–38](../server/src/types.ts#L19-L38)
 
 `new Database(...)` opens `server/data/cityfix.db` or creates it on first use. One `db.exec` runs `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes` and `notifications`. Column names match the TypeScript fields. A `PRIMARY KEY` identifies a row. Reports use `TEXT` for IDs and `REAL` for coordinates. With `INTEGER PRIMARY KEY AUTOINCREMENT`, SQLite assigns each history entry a new number. `NOT NULL` means a value is required.
 
@@ -24,7 +24,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 3. Check the hourly limit and save a report
 
-[server/src/store.ts lines 9–15](../server/src/store.ts#L9-L15) · [server/src/store.ts lines 73–104](../server/src/store.ts#L73-L104) · [server/src/store.ts lines 43–57](../server/src/store.ts#L43-L57)
+[server/src/database/store.ts lines 9–15](../server/src/database/store.ts#L9-L15) · [server/src/database/store.ts lines 73–104](../server/src/database/store.ts#L73-L104) · [server/src/database/store.ts lines 43–57](../server/src/database/store.ts#L43-L57)
 
 `addReport` checks for a retry first. For a new report, `countRows` counts this resident’s reports from the last hour. Ten is the limit. With fewer than ten, the store uses `db.prepare(sql).run(...)` to insert the report, then its first history entry. `better-sqlite3` runs each statement synchronously. There is no `await` between the count and the insert, so another request in this Express process cannot run between them.
 
@@ -32,7 +32,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 4. Sign in and check the role
 
-[server/src/routes/auth.ts lines 60–90](../server/src/routes/auth.ts#L60-L90) · [server/src/auth.ts lines 7–29](../server/src/auth.ts#L7-L29) · [server/src/auth.ts lines 36–74](../server/src/auth.ts#L36-L74) · [server/src/auth.ts lines 76–93](../server/src/auth.ts#L76-L93)
+[server/src/routes/auth.ts lines 60–90](../server/src/routes/auth.ts#L60-L90) · [server/src/auth/auth.ts lines 7–29](../server/src/auth/auth.ts#L7-L29) · [server/src/auth/auth.ts lines 36–74](../server/src/auth/auth.ts#L36-L74) · [server/src/auth/auth.ts lines 76–93](../server/src/auth/auth.ts#L76-L93)
 
 Follow the email lookup and password check. After a successful login, the browser gets a random ID in the `cf_session` cookie. The server maps it to a user ID and expiry. On later requests `loadUser` looks up the current profile. A restart clears that in-memory map.
 
@@ -40,7 +40,7 @@ Follow the email lookup and password check. After a successful login, the browse
 
 ### Stop 5. Check what the browser sends
 
-[server/src/validation.ts lines 4–23](../server/src/validation.ts#L4-L23) · [server/src/validation.ts lines 25–53](../server/src/validation.ts#L25-L53) · [server/src/profanity.ts lines 6–54](../server/src/profanity.ts#L6-L54) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
+[server/src/validation/validation.ts lines 4–23](../server/src/validation/validation.ts#L4-L23) · [server/src/validation/validation.ts lines 25–53](../server/src/validation/validation.ts#L25-L53) · [server/src/validation/profanity.ts lines 6–54](../server/src/validation/profanity.ts#L6-L54) · [server/src/routes/reports.ts lines 12–16](../server/src/routes/reports.ts#L12-L16)
 
 The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check. Then `hasOffensiveWords` removes accents, reads `sh1t` as `shit` and compares each whole word with the English, Bosnian and Turkish lists. The client has an identical copy of `profanity.ts`.
 
@@ -48,7 +48,7 @@ The server checks types and values at runtime. Multipart coordinates arrive as t
 
 ### Stop 6. Read a report and choose public fields
 
-[server/src/routes/reports.ts lines 82–88](../server/src/routes/reports.ts#L82-L88) · [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94) · [server/src/store.ts lines 12–35](../server/src/store.ts#L12-L35) · [server/src/publicReport.ts lines 5–32](../server/src/publicReport.ts#L5-L32)
+[server/src/routes/reports.ts lines 82–88](../server/src/routes/reports.ts#L82-L88) · [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94) · [server/src/database/store.ts lines 12–35](../server/src/database/store.ts#L12-L35) · [server/src/reports/publicReport.ts lines 5–32](../server/src/reports/publicReport.ts#L5-L32)
 
 The `/mine` route uses `.all(authorId)` to read every matching row. `findReport` uses `.get(code)` to read one. The `?` in `WHERE code = ?` is a placeholder. Passing the code separately prevents SQL injection. `reportDetails` adds history, counts and the viewer’s votes. `publicReport` chooses which fields to send and who can see a pending photo.
 
@@ -56,7 +56,7 @@ The `/mine` route uses `.all(authorId)` to read every matching row. `findReport`
 
 ### Stop 7. Follow a photo
 
-[server/src/uploads.ts lines 18–46](../server/src/uploads.ts#L18-L46) · [server/src/stripMetadata.ts lines 3–8](../server/src/stripMetadata.ts#L3-L8) · [server/src/uploads.ts lines 50–70](../server/src/uploads.ts#L50-L70)
+[server/src/uploads/uploads.ts lines 18–46](../server/src/uploads/uploads.ts#L18-L46) · [server/src/uploads/stripMetadata.ts lines 3–8](../server/src/uploads/stripMetadata.ts#L3-L8) · [server/src/uploads/uploads.ts lines 50–70](../server/src/uploads/uploads.ts#L50-L70)
 
 Multer holds one upload in memory. The first bytes identify the format. The server strips metadata, writes the cleaned bytes to a hidden file and renames it. The database stores the URL. The `finally` block removes a new file if the write failed or the form was a retry.
 
@@ -64,7 +64,7 @@ Multer holds one upload in memory. The first bytes identify the format. The serv
 
 ### Stop 8. Move a report through the queue
 
-[server/src/routes/admin.ts lines 36–54](../server/src/routes/admin.ts#L36-L54) · [server/src/routes/admin.ts lines 56–100](../server/src/routes/admin.ts#L56-L100) · [server/src/store.ts lines 106–130](../server/src/store.ts#L106-L130) · [server/src/notifications.ts lines 21–32](../server/src/notifications.ts#L21-L32) · [server/src/notifications.ts lines 34–52](../server/src/notifications.ts#L34-L52)
+[server/src/routes/admin.ts lines 36–54](../server/src/routes/admin.ts#L36-L54) · [server/src/routes/admin.ts lines 56–100](../server/src/routes/admin.ts#L56-L100) · [server/src/database/store.ts lines 106–130](../server/src/database/store.ts#L106-L130) · [server/src/notifications/notifications.ts lines 21–32](../server/src/notifications/notifications.ts#L21-L32) · [server/src/notifications/notifications.ts lines 34–52](../server/src/notifications/notifications.ts#L34-L52)
 
 The admin route uses JavaScript’s `Array.sort` to put Open first, then In progress, then Fixed. Within a status, more support comes first. The oldest report wins a tie. A status change needs a public note. `applyStatusChange` updates the report, clears votes, adds history and calls `notifyStatusChange`. These are separate SQL statements. If the server stops halfway, some changes can stay saved. Each inbox keeps its newest 50 entries. Photo review has its own PATCH route.
 
@@ -82,7 +82,7 @@ The seed creates three accounts that can sign in and 51 supporters who cannot. `
 
 ### Stop 10. Compare the two type files
 
-[server/src/types.ts lines 74–93](../server/src/types.ts#L74-L93) · [server/src/store.ts lines 21–35](../server/src/store.ts#L21-L35) · [server/src/publicReport.ts lines 12–31](../server/src/publicReport.ts#L12-L31) · [client/src/types.ts lines 7–47](../client/src/types.ts#L7-L47)
+[server/src/types.ts lines 74–93](../server/src/types.ts#L74-L93) · [server/src/database/store.ts lines 21–35](../server/src/database/store.ts#L21-L35) · [server/src/reports/publicReport.ts lines 12–31](../server/src/reports/publicReport.ts#L12-L31) · [client/src/types.ts lines 7–47](../client/src/types.ts#L7-L47)
 
 Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace the count of rows in `supports` to `supporters` in the JSON. Dates are ISO strings on both sides. A signed-out response omits `isMine`, so the client marks it optional.
 
@@ -122,7 +122,7 @@ Above the form, `YourReports` loads the resident's own reports with `getMyReport
 
 ### Stop 15. Track a repair and vote
 
-[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 19–39](../client/src/components/ReportPhotos.tsx#L19-L39) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/store.ts lines 147–164](../server/src/store.ts#L147-L164)
+[client/src/pages/TrackPage.tsx lines 55–82](../client/src/pages/TrackPage.tsx#L55-L82) · [client/src/components/ReportProgress.tsx lines 8–27](../client/src/components/ReportProgress.tsx#L8-L27) · [client/src/components/ReportPhotos.tsx lines 19–39](../client/src/components/ReportPhotos.tsx#L19-L39) · [client/src/components/MeTooButton.tsx lines 38–56](../client/src/components/MeTooButton.tsx#L38-L56) · [server/src/database/store.ts lines 147–164](../server/src/database/store.ts#L147-L164)
 
 The latest history entry sets the current step. The resident's photo shows as Before. When staff mark the report fixed with a photo, it shows beside it as After. Me too changes the count immediately and restores the old value on error. A Still broken vote can reopen a fixed report.
 
@@ -154,7 +154,7 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 ## Trace one code together
 
-1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/store.ts lines 66–71](../server/src/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–46](../client/src/components/ReportSuccess.tsx#L32-L46) shows it.
+1. Open the [seed report](../server/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [server/src/database/store.ts lines 66–71](../server/src/database/store.ts#L66-L71) makes a code and [client/src/components/ReportSuccess.tsx lines 32–46](../client/src/components/ReportSuccess.tsx#L32-L46) shows it.
 2. Follow `/track/CF-3CYQ9B` through [client/src/App.tsx lines 29–30](../client/src/App.tsx#L29-L30) and [client/src/pages/TrackPage.tsx lines 86–91](../client/src/pages/TrackPage.tsx#L86-L91).
 3. Find the GET request in [client/src/api.ts lines 97–98](../client/src/api.ts#L97-L98). Read the lookup in [server/src/routes/reports.ts lines 90–94](../server/src/routes/reports.ts#L90-L94).
 4. Explain which fields reach [client/src/components/ReportHistory.tsx lines 14–35](../client/src/components/ReportHistory.tsx#L14-L35) when Amra opens the page and when Lejla opens it.

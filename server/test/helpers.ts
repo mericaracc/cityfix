@@ -83,7 +83,7 @@ type Session = string | null;
 type Method = 'get' | 'post' | 'patch' | 'delete';
 type Credentials = { email: string; password: string; role?: string };
 
-function apiRequest(method: Method, path: string, session?: Session) {
+export function apiRequest(method: Method, path: string, session?: Session) {
   const req = request(app)[method]('/api' + path);
   if (session) req.set('Cookie', session);
   return req.expect(checkResponse);

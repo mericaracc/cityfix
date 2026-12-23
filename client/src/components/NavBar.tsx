@@ -109,6 +109,19 @@ function HeaderInfo() {
 export default function NavBar() {
   const { language, t } = useLanguage()
   const { user, loading } = useAuth()
+  // Move the same action between the menu and the account area at the CSS breakpoint.
+  const [phone] = useState(() => window.matchMedia('(width < 640px)'))
+  const [mobile, setMobile] = useState(phone.matches)
+  useEffect(() => {
+    const update = () => setMobile(phone.matches)
+    phone.addEventListener('change', update)
+    return () => phone.removeEventListener('change', update)
+  }, [phone])
+  const reportAction = (
+    <NavLink to="/report" className={mobile ? `${styles.link} ${styles.reportLink}` : `primary ${styles.report}`}>
+      <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
+    </NavLink>
+  )
   const accountPath = user?.role === 'admin' ? '/admin' : '/account'
   const guest = loading
     ? <span role="status" className={styles.loading}>{t('Loading…')}</span>
@@ -120,14 +133,14 @@ export default function NavBar() {
         <Logo />
         <nav aria-label={t('Main')} className={styles.navigation}>
           <NavLink to="/" className={styles.link}>{t('Map')}</NavLink>
-          <NavLink to="/report" className={styles.link}>{t('Report')}</NavLink>
+          {mobile && reportAction}
           <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
           <NavLink to="/community" className={styles.link}>{t('Community')}</NavLink>
           <NavLink to="/awareness" className={styles.link}>{t('Awareness')}</NavLink>
           <NavLink to="/status" className={styles.link}>{t('City status')}</NavLink>
         </nav>
         <HeaderInfo />
-        <div className={styles.account}>
+        {!mobile && <div className={styles.account}>
           {user ? (
             <>
               <Link className={styles.name} to={accountPath}>{user.name}</Link>
@@ -135,17 +148,15 @@ export default function NavBar() {
               <SignOutButton />
             </>
           ) : guest}
-          <Link className={`primary ${styles.report}`} to="/report">
-            <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
-          </Link>
-        </div>
+          {reportAction}
+        </div>}
         {/* Anchor both panels to the end of the row, even when the bell has a button after it.
             The tools stay right-aligned even when the account buttons no longer fit on the same row. */}
         <div className={styles.tools}>
           <LanguageSwitch />
           <DisplaySettings />
           {!loading && <NotificationBell guest={!user} key={(user?.id ?? "guest") + language} />}
-          <div className={styles.mobile}>
+          {mobile && <div className={styles.mobile}>
             {user ? (
               <Link className="icon-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -155,7 +166,7 @@ export default function NavBar() {
                 </svg>
               </Link>
             ) : guest}
-          </div>
+          </div>}
         </div>
       </div>
     </header>

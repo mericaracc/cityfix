@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { db } from '../database.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Sessions, User } from '../types.ts';
 import { Router } from 'express';
-import { addUser } from '../store.ts';
-import { hashPassword, publicUser, verifyPassword } from '../auth.ts';
-import { createLimiter } from '../limiter.ts';
-import { loginError, normalizeEmail, registrationError, trimmed } from '../validation.ts';
+import { addUser } from '../database/store.ts';
+import { hashPassword, publicUser, verifyPassword } from '../auth/auth.ts';
+import { createLimiter } from '../auth/limiter.ts';
+import { loginError, normalizeEmail, registrationError, trimmed } from '../validation/validation.ts';
 
 const minute = 60 * 1000;
 const lockout = { error: 'Too many failed attempts. Please try again later' };

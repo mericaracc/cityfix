@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { db } from './database.ts';
-import type { Actor, Language, Notification, Report } from './types.ts';
+import { db } from '../database/database.ts';
+import type { Actor, Language, Notification, Report } from '../types.ts';
 
 export function publicNotification(notification: Notification, language: Language = 'en') {
   const { id, code, title, status, note, at, titleBs, noteBs } = notification;

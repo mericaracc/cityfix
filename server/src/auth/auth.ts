@@ -1,8 +1,8 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { CookieOptions, NextFunction, Response } from 'express';
-import { db } from './database.ts';
-import type { ApiRequest, PublicUser, User } from './types.ts';
+import { db } from '../database/database.ts';
+import type { ApiRequest, PublicUser, User } from '../types.ts';
 
 const deriveKey = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
 const cookieName = 'cf_session';

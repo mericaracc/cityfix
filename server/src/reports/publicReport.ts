@@ -1,4 +1,4 @@
-import type { Actor, Language, ReportDetails } from './types.ts';
+import type { Actor, Language, ReportDetails } from '../types.ts';
 
 export const reportNotFound = { error: 'No report with this tracking code' };
 

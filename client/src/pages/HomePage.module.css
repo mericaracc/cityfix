@@ -77,7 +77,15 @@
 .list:empty { display: none; }
 
 @media (max-width: 639px) {
+  .intro { padding: .875rem 3vw .65rem; }
+  .title { font-size: clamp(1.25rem, 6.25vw, 1.625rem); }
+  .categories { gap: .375rem; margin: .75rem 0 .5rem; }
+  .categories button { flex-direction: row; gap: .25rem; font-size: .85rem; }
   .categories > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
+  .mapRegion { height: clamp(21rem, 48svh, 30rem); }
+  .reports { margin-block: .75rem; padding-top: .875rem; }
+  .filters, .recent, .empty { padding-inline: .5rem; }
+  .statuses button { flex-direction: row; }
 }
 
 @media (min-width: 640px) {
@@ -86,25 +94,22 @@
 }
 
 @media (min-width: 1024px) and (min-height: 40rem) {
-  /* Keep the map within the window. Only the reports list scrolls. */
+  /* Fill the screen, but let the page grow when larger text needs extra rows. */
   :global(#root):has(.dashboard) { height: 100dvh; }
-  main:has(.dashboard) { min-height: 0; }
   .dashboard {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(22rem, 1fr);
-    grid-template-rows: minmax(0, 1fr);
     flex: 1;
-    min-height: 0;
     gap: 0.75rem;
     padding-right: 0.75rem;
   }
-  .dashboard > * { min-height: 0; }
   .intro { padding: 1.8vw 0.5rem 1rem 3vw; }
   .mapRegion { height: auto; flex: 1; }
   .reports { margin-inline: 0; gap: 0.75rem; }
   .list {
-    flex: 1;
-    height: 0;
+    flex: 1 1 0;
+    contain: size;
+    min-height: 10rem;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #94a3b866 transparent;

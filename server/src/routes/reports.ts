@@ -1,15 +1,15 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { db } from '../database.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Category, Report, Sessions } from '../types.ts';
 import { Router, type Response } from 'express';
-import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../auth.ts';
-import { distanceMeters, nearestNeighborhood } from '../neighborhoods.ts';
-import { publicReport, reportNotFound } from '../publicReport.ts';
-import { avgDaysToFix, statusCounts } from '../reportStats.ts';
-import { addReport, deleteReport, findReport, markStillBroken, reportDetails, setSupport } from '../store.ts';
-import { withPhoto } from '../uploads.ts';
-import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation.ts';
+import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../auth/auth.ts';
+import { distanceMeters, nearestNeighborhood } from '../reports/neighborhoods.ts';
+import { publicReport, reportNotFound } from '../reports/publicReport.ts';
+import { avgDaysToFix, statusCounts } from '../reports/reportStats.ts';
+import { addReport, deleteReport, findReport, markStillBroken, reportDetails, setSupport } from '../database/store.ts';
+import { withPhoto } from '../uploads/uploads.ts';
+import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation/validation.ts';
 
 function coordinate(value: unknown, form: boolean) {
   // FormData sends numbers as text. JSON must supply actual numbers.

@@ -8,10 +8,13 @@ Follow one broken ramp from the first photo to the repair. Presenter A plays Amr
 - [ ] Rehearse once and save a backup screen recording locally. Check that it plays without Wi-Fi.
 - [ ] Put two matching photos in one easy-to-find folder. Name them `before.jpg` (broken ramp) and `after.jpg` (repaired ramp). Use real JPEG, PNG or WebP images under 3 MB each. Avoid faces, license plates and private details.
 - [ ] Close other apps and extra tabs. Clear browser storage, including cookies, for the local demo site. Start at 100% zoom and check that Tab reaches links and buttons.
-- [ ] After rehearsal, stop the server (Ctrl+C), run `npm run demo:reset` in the project root, then start it again with `npm run dev`. It restores the 16 seed reports, the demo accounts and Amra's two unread notifications, and deletes uploaded photos. Then sign out in every open browser tab.
+- [ ] Keep two terminals open in the project root. Run `npm run dev:backend` first and `npm run dev:frontend` second. Check [API health](http://localhost:4000/api/health) and [Vite forwarding](http://localhost:5180/api/health).
+- [ ] Only on a disposable demo database, stop the backend after rehearsal and run `npm run demo:reset`. This replaces the data and removes uploaded photos. Restart with `npm run dev:backend`, then reload the frontend and sign in again.
 - [ ] Open [City status](http://localhost:5180/status). Check for 16 total reports and 5 fixed. Leave this page visible. Keep the [demo accounts](../README.md#demo-accounts) and a pen handy. Use **Sign out** before each change of account.
 
 All numbers below come from the course demo. They describe the sample data only. If you add context about Sarajevo itself, use a figure from [the source notes](SOURCES.md).
+
+**If asked about the two terminals**, show both health checks and explain how they relate. “React runs through Vite on port 5180. Vite forwards API requests to Express on port 4000. Express checks the session and reads SQLite. We can restart either process separately.” See the [architecture guide](ARCHITECTURE.md).
 
 ## 0:00–0:35 · A opens City status
 

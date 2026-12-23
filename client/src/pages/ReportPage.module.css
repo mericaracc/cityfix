@@ -10,6 +10,13 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
+.categories > :last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; }
+
+/* Let translated names set the minimum column width as the text grows. */
+@media (max-width: 480px) {
+  .categories { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .actions > button { flex: 1 1 auto; }
+}
 
 .problem {
   margin-top: 0.5rem;

@@ -8,7 +8,9 @@
   },
   "scripts": {
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
-    "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:backend": "npm --prefix server run dev",
+    "dev:frontend": "npm --prefix client run dev",
+    "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
     "seed": "npm --prefix server run seed",
     "demo:reset": "npm --prefix server run demo:reset",
     "typecheck": "npm --prefix server run typecheck",

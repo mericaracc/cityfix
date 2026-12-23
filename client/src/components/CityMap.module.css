@@ -62,5 +62,12 @@
     border-top: none;
     border-left: 1px solid var(--edge-color);
   }
-  .recenter { left: auto; right: 10px; top: 10px; }
+  .recenter { left: calc(20px + 7.5rem); top: 10px; }
+  .toolbar { justify-content: space-between; gap: .25rem; }
+  .views { margin-left: auto; }
+  .legend { font-size: .7rem; gap: .3rem; }
+  .gradient { width: 2rem; }
+  .view { padding-inline: .6rem; }
+  /* Allow a second line for imagery credits below an open report. */
+  .viewport { --credit-space: 44px; }
 }

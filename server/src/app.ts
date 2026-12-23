@@ -1,12 +1,12 @@
-import { db } from './database.ts';
+import { db } from './database/database.ts';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express from 'express';
-import { createSessions } from './auth.ts';
+import { createSessions } from './auth/auth.ts';
 import type { NextFunction, Request, Response } from 'express';
 import type { ApiRequest } from './types.ts';
-import { defaultUploadsDir } from './uploads.ts';
+import { defaultUploadsDir } from './uploads/uploads.ts';
 import { civicRoutes } from './routes/civic.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';

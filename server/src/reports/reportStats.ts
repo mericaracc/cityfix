@@ -1,4 +1,4 @@
-import type { Report } from './types.ts';
+import type { Report } from '../types.ts';
 
 type TimedReport = Pick<Report, 'status' | 'createdAt' | 'fixedAt'>;
 export const dayMs = 24 * 60 * 60 * 1000;

@@ -40,18 +40,26 @@ The database is SQLite, a single file that better-sqlite3 opens inside the serve
 npm run install:all
 ```
 
-### 2. Seed and start
+### 2. Load optional demo data
 
 **Seeding replaces all CityFix rows in `cityfix.db`.** It restores the sample photos and leaves other uploaded files on disk. Stop Express before reseeding.
 
 ```sh
 npm run seed
-npm run dev
 ```
 
-Open [http://localhost:5180](http://localhost:5180). Keep ports 5180 and 4000 free before starting. Vite forwards `/api` and `/uploads` to Express on port 4000. The [health endpoint](http://localhost:4000/api/health) should return `{"ok":true}`.
+Skip this step on later runs to keep your reports and accounts.
 
-On later runs, use `npm run dev` to keep your data. Delete `server/data/cityfix.db` and run `npm run seed` to start over.
+### 3. Start two terminals in the project root
+
+| Terminal | Command | Check |
+| --- | --- | --- |
+| 1 · Backend | `npm run dev:backend` | [Express health](http://localhost:4000/api/health) returns `{"ok":true}`. |
+| 2 · Frontend | `npm run dev:frontend` | Open [CityFix](http://localhost:5180) and [check the proxy](http://localhost:5180/api/health). |
+
+Stop either terminal independently with Ctrl+C. Restarting Express clears in-memory sessions. Saved reports stay in SQLite. If you prefer a single terminal, run `npm run dev` once with both ports free.
+
+See [How CityFix works](docs/ARCHITECTURE.md) for the request flow, folder guide and troubleshooting.
 
 ### Demo accounts
 
@@ -86,7 +94,9 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | `npm run install:all` | Install all three packages. |
 | `npm run seed` | Replace app data with the demo rows. Hash the passwords and shift the newest report to one hour ago. |
 | `npm run demo:reset` | Reseed and remove uploads except the sample photos. Stop Express first. The command refuses to run if the API port is busy. |
-| `npm run dev` | Run `tsx watch` for Express and start Vite alongside it. |
+| `npm run dev:backend` | Run Express with `tsx watch` on port 4000. |
+| `npm run dev:frontend` | Run Vite on port 5180. |
+| `npm run dev` | Start both development commands with concurrently. |
 | `npm test` | Run server test files one at a time against `cityfix-test.db`, then run the React tests with Vitest. |
 | `npm run typecheck` | Run `tsc --noEmit` on the server, scripts and tests. |
 | `npm run lint` | Run `tsc --noEmit` on the server, then `oxlint` on the client. |
@@ -147,7 +157,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 - **Passwords.** The server derives a hash using Node’s scrypt and a fresh random salt per account. It uses `timingSafeEqual` to compare keys. The runtime database stores the salt and hash. User responses contain only `id`, `name`, `email`, `role` and the sign-up date.
 - **Sessions.** The browser gets a random 32-byte ID in an eight-hour `HttpOnly`, `SameSite=Lax` cookie. Page scripts cannot read that cookie. The server holds the session in memory and checks the current user and role on protected requests.
 - **Portals.** Registration creates residents only. Login checks the requested portal against the stored role. A mismatch returns 403, “This account cannot sign in here”. A wrong password and an unknown email both return 401, “Email or password is incorrect”, to avoid identifying registered emails through login.
-- **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [server/src/limiter.ts](server/src/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in the SQLite database.
+- **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [server/src/auth/limiter.ts](server/src/auth/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in the SQLite database.
 
 - **Fake accounts.** An account younger than 24 hours cannot add “Me too” or mark someone else’s repair as still broken (403). Authors can always reopen their own report.
 - **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. The API shares a pending photo link only with the author and staff. Direct links enforce the same permissions. Images use `nosniff` and `private, no-store`. A repeat repair without a new photo clears the previous repair image. The status history stays available.
@@ -190,15 +200,14 @@ cityfix/
 │   └── src/
 │       ├── index.ts              Start listening
 │       ├── app.ts                Set up Express and routes
-│       ├── database.ts           Open the SQLite file and create the tables
-│       ├── store.ts              SQL queries for reports, votes and users
 │       ├── types.ts              Table rows, request and seed types
-│       ├── auth.ts               Passwords, sessions and roles
-│       ├── validation.ts         Check incoming values
-│       ├── publicReport.ts       Choose fields for each viewer
-│       ├── notifications.ts      Build and trim inboxes
-│       ├── uploads.ts            Check and save photos
-│       └── routes/               Auth, reports, admin, notifications and status
+│       ├── auth/                 Passwords, sessions, roles and rate limits
+│       ├── database/             SQLite schema and shared queries
+│       ├── reports/              Public fields, statistics and neighborhoods
+│       ├── validation/           Input checks and language filters
+│       ├── notifications/        Build and trim inboxes
+│       ├── uploads/              Check photos and strip metadata
+│       └── routes/               HTTP endpoints grouped by feature
 └── client/
     ├── package.json              Client commands and dependencies
     ├── index.html                Restore display settings before React starts

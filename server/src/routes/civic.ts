@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { requireAdmin, requireResident, requireUser } from '../auth.ts';
-import { db } from '../database.ts';
+import { requireAdmin, requireResident, requireUser } from '../auth/auth.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Sessions } from '../types.ts';
-import { reportLocationError, trimmed } from '../validation.ts';
+import { reportLocationError, trimmed } from '../validation/validation.ts';
 
 function today() {
   return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Sarajevo' });

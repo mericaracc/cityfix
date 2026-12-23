@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { db } from '../src/database.ts';
+import { db } from '../src/database/database.ts';
 
 // Use Sarajevo calendar days even when the server runs in a different time zone.
 const examples = [

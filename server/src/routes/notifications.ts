@@ -1,9 +1,9 @@
-import { db } from '../database.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Notification, Sessions } from '../types.ts';
 import { Router } from 'express';
-import { requireUser } from '../auth.ts';
-import { publicNotification } from '../notifications.ts';
-import { markNotificationsRead } from '../store.ts';
+import { requireUser } from '../auth/auth.ts';
+import { publicNotification } from '../notifications/notifications.ts';
+import { markNotificationsRead } from '../database/store.ts';
 
 export function notificationRoutes(sessions: Sessions) {
   const router = Router();

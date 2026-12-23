@@ -1,20 +1,21 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { broadcastAlert } from '../notifications.ts';
-import { db } from '../database.ts';
+import { broadcastAlert } from '../notifications/notifications.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Report, Sessions } from '../types.ts';
-import { Router, type RequestHandler } from 'express';
-import { requireAdmin, requireUser } from '../auth.ts';
-import { publicReport, reportNotFound } from '../publicReport.ts';
-import { countRows, deleteReport, reportDetails, reviewReportPhoto, updateReportStatus } from '../store.ts';
-import { withPhoto } from '../uploads.ts';
-import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation.ts';
+import { Router } from 'express';
+import { requireAdmin, requireUser } from '../auth/auth.ts';
+import { publicReport, reportNotFound } from '../reports/publicReport.ts';
+import { countRows, deleteReport, reportDetails, reviewReportPhoto, updateReportStatus } from '../database/store.ts';
+import { withPhoto } from '../uploads/uploads.ts';
+import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation/validation.ts';
 
 export function adminRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
-  const adminOnly: RequestHandler[] = [sessions.loadUser, requireUser, requireAdmin];
+  // Check the session and role before any admin handler can read data or accept a photo.
+  router.use(sessions.loadUser, requireUser, requireAdmin);
 
-  router.post('/alert', ...adminOnly, (req, res) => {
+  router.post('/alert', (req, res) => {
     const message = trimmed(req.body?.message);
     if (!message || message.length > 300) {
       return res.status(400).json({ error: 'Enter a message of up to 300 characters.' });
@@ -22,7 +23,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     res.json({ sent: broadcastAlert(message) });
   });
 
-  router.get('/summary', ...adminOnly, (_req, res) => {
+  router.get('/summary', (_req, res) => {
     const reports = db.prepare('SELECT status, category, photoStatus FROM reports').all() as
       Pick<Report, 'status' | 'category' | 'photoStatus'>[];
     const residents = countRows('SELECT COUNT(*) AS count FROM users WHERE role = ?', 'resident');
@@ -42,7 +43,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     });
   });
 
-  router.get('/reports', ...adminOnly, (req: ApiRequest, res) => {
+  router.get('/reports', (req: ApiRequest, res) => {
     const { status, category } = req.query;
     if (status !== undefined && !isStatus(status)) {
       return res.status(400).json({ error: 'Invalid status' });
@@ -88,9 +89,9 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     return { status: 200, report: publicReport(report, req.user, req.language) };
   }
 
-  router.patch('/reports/:code', ...adminOnly, withPhoto(uploadsDir, 'afterPhoto', changeStatus));
+  router.patch('/reports/:code', withPhoto(uploadsDir, 'afterPhoto', changeStatus));
 
-  router.patch('/reports/:code/photo', ...adminOnly, async (req: ApiRequest, res, next) => {
+  router.patch('/reports/:code/photo', async (req: ApiRequest, res, next) => {
     const { action } = req.body;
     if (action !== 'approve' && action !== 'remove') {
       return res.status(400).json({ error: 'Invalid photo action' });
@@ -111,7 +112,7 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     }
   });
 
-  router.delete('/reports/:code', ...adminOnly, async (req: ApiRequest, res, next) => {
+  router.delete('/reports/:code', async (req: ApiRequest, res, next) => {
     try {
       const result = deleteReport(normalizeCode(req.params.code));
       if (!result) return res.status(404).json(reportNotFound);

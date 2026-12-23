@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { stripMetadata } from '../src/stripMetadata.ts';
+import { stripMetadata } from '../src/uploads/stripMetadata.ts';
 
 const hex = (text: string) => Buffer.from(text, 'hex');
 const owner = Buffer.from('Exif\0\0GPS Sara');

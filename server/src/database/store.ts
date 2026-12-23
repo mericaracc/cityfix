@@ -1,10 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { isNewAccount } from './auth.ts';
+import { isNewAccount } from '../auth/auth.ts';
 import { db } from './database.ts';
-import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from './notifications.ts';
+import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from '../notifications/notifications.ts';
 import type {
   Actor, Change, NewReport, ReportImpact, PublicUser, Report, ReportDetails, StatusChange, User,
-} from './types.ts';
+} from '../types.ts';
 
 // better-sqlite3 is synchronous: each query finishes before the next line of JavaScript runs.
 // So no other request can slip in between a check (SELECT) and the write after it.

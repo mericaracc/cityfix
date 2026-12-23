@@ -239,6 +239,9 @@ const bs: Record<string, string> = {
   'Invalid photo action': 'Nepoznata radnja za fotografiju',
   'No reports in {place} yet.': 'U naselju {place} još nema prijava.',
   'Toggle attribution': 'Prikaži ili sakrij izvore podataka',
+  'Satellite': 'Satelit',
+  'Streets': 'Ulice',
+  'Satellite unavailable. Showing streets.': 'Satelitski prikaz nije dostupan. Prikazane su ulice.',
 
   // Report form
   'Staff accounts cannot report or support. Sign out to use a resident account.': 'Osoblje ne može prijavljivati probleme ni podržavati prijave. Odjavi se da koristiš račun za građane.',

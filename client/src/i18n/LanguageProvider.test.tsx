@@ -37,6 +37,21 @@ test('BS translates the navigation and saves the document language', () => {
   expect(localStorage.getItem('cityfix.language')).toBe('bs')
 })
 
+test('resizing moves the single report link into the mobile menu and back', () => {
+  const viewport = Object.assign(new EventTarget(), { matches: false })
+  vi.spyOn(window, 'matchMedia').mockReturnValueOnce(viewport as MediaQueryList)
+  showPage()
+  const menu = screen.getByRole('navigation')
+  const report = () => screen.getByRole('link', { name: 'Report a problem' })
+  expect(menu.contains(report())).toBe(false)
+  for (const mobile of [true, false]) {
+    viewport.matches = mobile
+    act(() => { viewport.dispatchEvent(new Event('change')) })
+    expect(menu.contains(report())).toBe(mobile)
+    expect(report().getAttribute('href')).toBe('/report')
+  }
+})
+
 test('the weather ticker has no separate pause button in either language', () => {
   showPage()
   expect(screen.queryByRole('button', { name: /weather ticker/i })).toBeNull()

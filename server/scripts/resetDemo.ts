@@ -5,7 +5,7 @@ import 'dotenv/config';
 import { readdir, rm } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { basename, join } from 'node:path';
-import { defaultUploadsDir } from '../src/uploads.ts';
+import { defaultUploadsDir } from '../src/uploads/uploads.ts';
 import { seedDatabase } from './seed.ts';
 
 // True when something already listens on the API port (the CityFix server).

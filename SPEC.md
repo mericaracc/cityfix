@@ -5,9 +5,7 @@ roads, garbage, broken streetlights, accessibility issues — on a city map, so 
 city becomes cleaner, safer and more accessible. Course project (social
 responsibility web app). All UI text, code comments and docs in **English**.
 
-This is v8: a clean rewrite (branch `v8-rebuild`). Phase 1 = foundation:
-server, design system, home map page, and sign-in for residents and admins.
-Reporting, tracking and support flows come in later phases.
+The [architecture guide](docs/ARCHITECTURE.md) describes the running system. The later phase notes record decisions over time, including earlier implementations that have since been replaced.
 
 ## Grading constraints that shape every decision
 - 30% live demo → seeded data, one-command start, nothing may break.
@@ -17,46 +15,19 @@ Reporting, tracking and support flows come in later phases.
 - 20% oral questions → every team member must understand all of it. Simplest
   readable solution wins. No clever abstractions. Short "why" comments.
 
-## Tech stack (course material only, plus the helpers named here)
-- Client: React 18 + Vite 5 + Tailwind CSS v3 + react-router-dom v6, plain JS.
-  Map: `maplibre-gl` v6 (vector map, see "Map v2" below). Nothing else.
-- Server: Node.js 22+ + Express 4 (ES modules) + `dotenv` + `cookie-parser`.
-  Passwords hashed with Node's built-in `crypto.scrypt` (no bcrypt dependency).
-- Storage: JSON files in `server/data/`, read/written only through
-  `server/src/store.js`, writes serialized by a promise queue.
-- Tests: `node:test` + `node:assert` + `supertest` (server); `vitest` + `@testing-library/react` +
-  `jsdom` (client, dev-only, phase 15 — the user approved them on 2026-12-12; nothing ships to the browser).
-- Lint: ESLint 9 flat config in both packages.
+## Current stack and layout
 
-## Repository layout
-```
-package.json          root scripts (concurrently)
-SPEC.md  CLAUDE.md  README.md
-server/
-  package.json  eslint.config.js  .env.example
-  data/seed.json            committed demo data (users + reports)
-  data/db.json              runtime copy, git-ignored, created by `npm run seed`
-  scripts/seed.js           copies seed.json → db.json (hashes demo passwords)
-  src/app.js                builds the Express app (no listen) — used by tests
-  src/index.js              loads .env, calls app.listen
-  src/store.js              read/write db.json, serialized writes
-  src/auth.js               hashPassword, verifyPassword, sessions, middlewares
-  src/validation.js         small pure validators
-  src/routes/auth.js        /api/auth/*
-  src/routes/reports.js     /api/reports
-  src/routes/admin.js       /api/admin/*
-  test/*.test.js
-client/
-  package.json  vite.config.js  tailwind.config.js  postcss.config.js  eslint.config.js
-  index.html
-  src/main.jsx  src/App.jsx  src/index.css  src/api.js  src/categories.js
-  src/auth/AuthContext.jsx  src/auth/RequireAuth.jsx
-  src/components/  (NavBar, CityMap, ReportCard, CategoryChip, StatusChip, StatsStrip, Field, Button)
-  src/pages/       (HomePage, SignInPage, RegisterPage, AdminSignInPage, AdminDashboardPage, AccountPage, NotFoundPage)
-```
-Root scripts: `npm run install:all`, `npm run dev` (server :4000 + client :5180,
-Vite proxies `/api` to :4000), `npm run seed`, `npm test`, `npm run lint`,
-`npm run build`, `npm start` (server also serves `client/dist`).
+| Area | Code | Responsibilities |
+| --- | --- | --- |
+| Browser | `client/src/` | React, TypeScript, React Router, CSS Modules, MapLibre |
+| Development | `client/vite.config.ts` | Vite on 5180 forwards `/api` and `/uploads` to 4000 |
+| API | `server/src/index.ts`, `server/src/app.ts`, `server/src/routes/` | Node, Express, route registration and handlers |
+| Access | `server/src/auth/` | Password hashing with scrypt, sessions, roles and rate limits |
+| Storage | `server/src/database/`, `server/src/uploads/` | SQLite with better-sqlite3 and local image files |
+| Rules | `server/src/validation/`, `server/src/reports/`, `server/src/notifications/` | Input checks, safe public fields, counts, locations and inboxes |
+| Verification | `server/test/`, client tests alongside components | Node test runner, Supertest, Vitest, Testing Library, TypeScript and Oxlint |
+
+Run `npm run dev:backend` and `npm run dev:frontend` in two terminals from the project root. The combined shortcut is `npm run dev`. The [README](README.md#run-locally) covers setup, optional seed data and the single-server build.
 
 ## Domain
 **User** `{ id, name, email, role: "resident" | "admin", passwordHash, salt, createdAt }`
@@ -780,7 +751,7 @@ The user asked to use only what the lecture shows, so Prisma and PostgreSQL are 
 - **Packages:** `better-sqlite3` (+ `@types/better-sqlite3`). Removed: `prisma`, `@prisma/client`,
   `@prisma/adapter-pg`, the `prisma/` folder, `prisma.config.ts`, `src/db.ts`, `src/databaseUrl.ts`,
   generated client, `db:test` and `postinstall` scripts, the PostgreSQL service in CI.
-- **`server/src/database.ts`:** opens `server/data/cityfix.db` (tests: `server/data/cityfix-test.db`, chosen
+- **`server/src/database/database.ts`:** opens `server/data/cityfix.db` (tests: `server/data/cityfix-test.db`, chosen
   when `NODE_ENV=test` or under the Node test runner) and runs one `db.exec` with
   `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes`,
   `notifications`. Column names equal the TypeScript field names, so a `SELECT *` row is the object.

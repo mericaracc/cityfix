@@ -1,11 +1,11 @@
-import { db } from '../database.ts';
+import { db } from '../database/database.ts';
 import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router } from 'express';
-import { neighborhoods } from '../neighborhoods.ts';
-import { publicReport } from '../publicReport.ts';
-import { avgDaysToFix, dayMs, statusCounts } from '../reportStats.ts';
-import { reportDetails } from '../store.ts';
-import { categories } from '../validation.ts';
+import { neighborhoods } from '../reports/neighborhoods.ts';
+import { publicReport } from '../reports/publicReport.ts';
+import { avgDaysToFix, dayMs, statusCounts } from '../reports/reportStats.ts';
+import { reportDetails } from '../database/store.ts';
+import { categories } from '../validation/validation.ts';
 
 export function statusRoutes(sessions: Sessions) {
   const router = Router();

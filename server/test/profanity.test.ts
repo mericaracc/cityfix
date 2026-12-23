@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { hasOffensiveWords } from '../src/profanity.ts';
+import { hasOffensiveWords } from '../src/validation/profanity.ts';
 
 test('Turkish report and rating language is filtered without blocking everyday words', () => {
   for (const text of ['Bu onarım bok gibi', 'B0KTAN', 'AMK!', 'a.m.k.', 'sİktİr', 'yavşak', 'amına koyayım']) {
@@ -44,7 +44,7 @@ test('no text in the sample data is treated as offensive', async () => {
 });
 
 test('the client checks the same words as the server', async () => {
-  const server = await readFile(new URL('../src/profanity.ts', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../src/validation/profanity.ts', import.meta.url), 'utf8');
   const client = await readFile(new URL('../../client/src/profanity.ts', import.meta.url), 'utf8');
   assert.equal(client, server);
 });

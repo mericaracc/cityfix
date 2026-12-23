@@ -1,8 +1,8 @@
 import request from 'supertest';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { db } from '../src/database.ts';
-import { notifyPhotoRemoval, publicNotification } from '../src/notifications.ts';
+import { db } from '../src/database/database.ts';
+import { notifyPhotoRemoval, publicNotification } from '../src/notifications/notifications.ts';
 import type { Notification, Report } from '../src/types.ts';
 import {
   admin, app, cookie, resetDatabase, snapshot, englishHistory, get, login, markRead, otherResident, patchReport, postAuth,

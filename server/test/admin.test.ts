@@ -3,16 +3,29 @@ import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import {
   admin, cookie, resetDatabase, snapshot, get, jpeg, login, otherResident, patchReport, removeReport, repairForm,
-  reportForm, resident, seeded, stillBroken, supportReport, uploadsDir,
+  apiRequest, postAuth, reportForm, resident, seeded, stillBroken, supportReport, uploadsDir,
 } from './helpers.ts';
 
-test('admin summary requires a session', async () => {
-  await get('/admin/summary').expect(401);
-});
-
-test('admin summary rejects resident sessions', async () => {
-  const session = cookie(await login(resident));
-  await get('/admin/summary', session).expect(403);
+test('all admin endpoints reject guests, residents and signed-out admins before handling data', async () => {
+  const report = '/admin/reports/' + seeded.reports[0].code;
+  const endpoints = [
+    ['get', '/admin/summary'],
+    ['get', '/admin/reports'],
+    ['post', '/admin/alert'],
+    ['patch', report],
+    ['patch', report + '/photo'],
+    ['delete', report],
+  ] as const;
+  const residentSession = cookie(await login(resident));
+  const expiredSession = cookie(await login(admin));
+  await postAuth('logout', undefined, expiredSession).expect(204);
+  const before = snapshot();
+  for (const [method, path] of endpoints) {
+    await apiRequest(method, path).expect(401);
+    await apiRequest(method, path, residentSession).expect(403);
+    await apiRequest(method, path, expiredSession).expect(401);
+  }
+  assert.deepEqual(snapshot(), before);
 });
 
 test('admin summary returns counts for every category, status and role', async () => {

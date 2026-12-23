@@ -3,12 +3,12 @@ import { addDemoEvents } from './demoEvents.ts';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hashPassword } from '../src/auth.ts';
-import { db } from '../src/database.ts';
-import { insertNotification } from '../src/notifications.ts';
-import { insertReport, insertStatusChange, insertUser } from '../src/store.ts';
+import { hashPassword } from '../src/auth/auth.ts';
+import { db } from '../src/database/database.ts';
+import { insertNotification } from '../src/notifications/notifications.ts';
+import { insertReport, insertStatusChange, insertUser } from '../src/database/store.ts';
 import type { PublicUser, Snapshot, StoredUser } from '../src/types.ts';
-import { defaultUploadsDir } from '../src/uploads.ts';
+import { defaultUploadsDir } from '../src/uploads/uploads.ts';
 
 const seedPhotosDir = fileURLToPath(new URL('../data/seed-photos/', import.meta.url));
 type Seed = Omit<Snapshot, 'users'> & { users: (PublicUser & { password: string })[] };

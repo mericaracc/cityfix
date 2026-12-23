@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import type { createSessions, publicUser } from './auth.ts';
+import type { createSessions, publicUser } from './auth/auth.ts';
 
 export type Role = 'resident' | 'admin';
 export type Category = 'roads' | 'garbage' | 'streetlights' | 'accessibility' | 'icy_roads';

@@ -3,9 +3,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import request from 'supertest';
-import { db } from '../src/database.ts';
-import { findReport, reportDetails } from '../src/store.ts';
-import { publicReport } from '../src/publicReport.ts';
+import { db } from '../src/database/database.ts';
+import { findReport, reportDetails } from '../src/database/store.ts';
+import { publicReport } from '../src/reports/publicReport.ts';
 import {
   admin, app, cookie, snapshot, get, jpeg, login, otherResident, patchReport, png, problem,
   repairForm, reportForm, stillBroken, resident, seeded, supportReport, uploadsDir, webp,

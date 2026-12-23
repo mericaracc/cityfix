@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import type { StoredReport } from '../src/types.ts';
 import { readdir } from 'node:fs/promises';
 import { test } from 'node:test';
-import { neighborhoods, nearestNeighborhood } from '../src/neighborhoods.ts';
-import { meaningfulTextError, reportError } from '../src/validation.ts';
+import { neighborhoods, nearestNeighborhood } from '../src/reports/neighborhoods.ts';
+import { meaningfulTextError, reportError } from '../src/validation/validation.ts';
 import {
   admin, cookie, createReport, resetDatabase, snapshot, englishHistory, get, jpeg, login, otherResident, problem,
   reportForm, resident, restartApp, seeded, supportReport, uploadsDir,

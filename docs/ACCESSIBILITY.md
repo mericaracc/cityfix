@@ -1,5 +1,31 @@
 # Accessibility audit — CityFix
 
+## Responsive regression check · 23 December 2026
+
+Chrome ran the local development build at 320×568, 360×800, 390×844,
+430×932, 640×860, 768×1024, 844×390, 1024×768, 1366×768, 1440×900
+and 1920×1080. Each viewport used two profiles, English with normal text
+and Bosnian with extra-large text, light theme and high contrast.
+
+| Session | Views checked |
+| --- | --- |
+| Guest | Home, tracking form, tracking result, community, awareness, status, resident sign-in, registration, staff sign-in, report prompt and missing page |
+| Resident | Report form and account |
+| Admin | Dashboard |
+
+The 308 combinations had no page-wide horizontal overflow. The checks used
+browser viewport emulation. They cover layout only and do not establish
+WCAG conformance or native Safari behavior.
+
+To repeat the interaction checks after a layout change, use the [demo accounts](../README.md#demo-accounts).
+
+1. Resize across 639 and 640 px. Check that only one report link exists in the header and that it opens the report page.
+2. With extra-large text at 1024×768, scroll to the bottom of the map. Check that the map credits and satellite button remain reachable and the report list scrolls independently.
+3. At 320, 390, 768, 844 and 1366 px, select a neighborhood, pick a category, type a title and description, then review the report. Go back and check the text is intact. Stop before submission.
+4. Visit `/admin` directly as guest, resident and administrator. Compare the result with the [access table](ARCHITECTURE.md#who-may-access-the-admin-panel).
+
+## Earlier accessibility measurements
+
 Measured on 12 December 2026 on the development build (`npm run dev`), Chrome, desktop 1400 px.
 Re-measured the same day after phase 13 (photo review, progress steps, before/after slider,
 heatmap, search and filters, place search), with the same tool versions. Results below are the re-measurement.
