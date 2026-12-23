@@ -7,17 +7,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
-    "dev:backend": "npm --prefix server run dev",
-    "dev:frontend": "npm --prefix client run dev",
-    "dev": "concurrently --names server,client --prefix-colors green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
-    "seed": "npm --prefix server run seed",
-    "demo:reset": "npm --prefix server run demo:reset",
-    "typecheck": "npm --prefix server run typecheck",
-    "test": "npm --prefix server test && npm --prefix client test",
-    "lint": "npm --prefix server run lint && npm --prefix client run lint",
-    "build": "npm --prefix client run build",
-    "start": "npm --prefix server start"
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev": "concurrently --names backend,frontend --prefix-colors green,cyan \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "seed": "npm --prefix backend run seed",
+    "demo:reset": "npm --prefix backend run demo:reset",
+    "typecheck": "npm --prefix backend run typecheck",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "build": "npm --prefix frontend run build",
+    "start": "npm --prefix backend start"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

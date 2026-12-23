@@ -1,6 +1,4 @@
 import { db } from './database/database.ts';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { createSessions } from './auth/auth.ts';
@@ -72,15 +70,7 @@ export function createApp({ uploadsDir = defaultUploadsDir } = {}) {
   });
   app.use('/uploads', notFound);
 
-  // After `npm run build`, `npm start` serves the whole site from this one server.
-  // Skipped when NODE_ENV is "test", so the API tests never depend on a local build.
-  const dist = fileURLToPath(new URL('../../client/dist/', import.meta.url));
-  const index = dist + 'index.html';
-  if (process.env.NODE_ENV !== 'test' && existsSync(index)) {
-    app.use(express.static(dist));
-    app.get('*', (_req, res) => res.sendFile(index));
-  }
-
+  // The backend only answers /api and /uploads. Vite serves the React frontend on its own port.
   app.use(notFound);
   app.use(handleError);
   return app;
