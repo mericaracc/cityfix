@@ -19,13 +19,13 @@ The [architecture guide](docs/ARCHITECTURE.md) describes the running system. The
 
 | Area | Code | Responsibilities |
 | --- | --- | --- |
-| Browser | `client/src/` | React, TypeScript, React Router, CSS Modules, MapLibre |
-| Development | `client/vite.config.ts` | Vite on 5180 forwards `/api` and `/uploads` to 4000 |
-| API | `server/src/index.ts`, `server/src/app.ts`, `server/src/routes/` | Node, Express, route registration and handlers |
-| Access | `server/src/auth/` | Password hashing with scrypt, sessions, roles and rate limits |
-| Storage | `server/src/database/`, `server/src/uploads/` | SQLite with better-sqlite3 and local image files |
-| Rules | `server/src/validation/`, `server/src/reports/`, `server/src/notifications/` | Input checks, safe public fields, counts, locations and inboxes |
-| Verification | `server/test/`, client tests alongside components | Node test runner, Supertest, Vitest, Testing Library, TypeScript and Oxlint |
+| Browser | `frontend/src/` | React, TypeScript, React Router, CSS Modules, MapLibre |
+| Development | `frontend/vite.config.ts` | Vite on 5180 forwards `/api` and `/uploads` to 4000 |
+| API | `backend/src/index.ts`, `backend/src/app.ts`, `backend/src/routes/` | Node, Express, route registration and handlers |
+| Access | `backend/src/auth/` | Password hashing with scrypt, sessions, roles and rate limits |
+| Storage | `backend/src/database/`, `backend/src/uploads/` | SQLite with better-sqlite3 and local image files |
+| Rules | `backend/src/validation/`, `backend/src/reports/`, `backend/src/notifications/` | Input checks, safe public fields, counts, locations and inboxes |
+| Verification | `backend/test/`, client tests alongside components | Node test runner, Supertest, Vitest, Testing Library, TypeScript and Oxlint |
 
 Run `npm run dev:backend` and `npm run dev:frontend` in two terminals from the project root. The combined shortcut is `npm run dev`. The [README](README.md#run-locally) covers setup, optional seed data and the single-server build.
 
@@ -115,7 +115,7 @@ name + "Sign out"; admins also see "Admin".
   fills it with placeholder ids `seed-1 … seed-N` so the demo counts stay. Public
   shape exposes `supporters` (= length) and, when signed in, `supportedByMe`
   (boolean) and `isMine` (boolean) — never the id list or `authorId`.
-- Neighborhoods get fixed center points in `server/src/neighborhoods.js`; the server
+- Neighborhoods get fixed center points in `backend/src/neighborhoods.js`; the server
   sets a new report's `neighborhood` to the nearest center (plain distance math).
 
 ### API additions
@@ -202,7 +202,7 @@ Bad `status`/`category` filter values → 400.
 ## Phase 4 — Photos and the City status page
 ### Photos (before / after)
 - New dependency: `multer` (server) for multipart uploads. Files go to
-  `server/uploads/<random uuid>.<ext>` (git-ignored, `.gitkeep` committed) and are
+  `backend/uploads/<random uuid>.<ext>` (git-ignored, `.gitkeep` committed) and are
   served at `/uploads/...` with `X-Content-Type-Options: nosniff` and a long cache.
 - Accepted: one JPEG, PNG or WebP, max 3 MB. The server checks the file's first
   bytes (magic numbers), not only the browser-sent type; anything else → 400
@@ -241,7 +241,7 @@ Reference prototype: `~/cityfix-design/map-proto/index.html` (outside the repo).
 - Library: `maplibre-gl` v6 (ES module import + its CSS). `leaflet` and
   `react-leaflet` are removed. Tiles + style: OpenFreeMap `https://tiles.openfreemap.org/styles/dark`
   (free, no API key); attribution control stays visible (OpenFreeMap, OpenMapTiles, OpenStreetMap).
-- One shared module `client/src/map/` holds: style recoloring to the night palette
+- One shared module `frontend/src/map/` holds: style recoloring to the night palette
   (background `#0B1220`, water `#0C3446`, waterway `#22D3EE` at 45% opacity, major
   roads `#3A5078`, minor `#233452`, labels `#8FA3BF` with `#0B1220` halo, parks/
   residential `#0F1A2C`), a 3D building layer (`fill-extrusion`, height from
@@ -320,7 +320,7 @@ Public notification shape: `{ id, code, title, status, note, at, read }` (no `us
   ("EN | BS" toggle buttons with aria-pressed, labels "English" / "Bosanski").
   Choice saved in localStorage; first visit uses `bs` when navigator.language starts
   with bs, hr or sr, else `en`. `<html lang>` follows the choice.
-- Simplest possible mechanism, no library: `client/src/i18n/` with `bs.js` (an object
+- Simplest possible mechanism, no library: `frontend/src/i18n/` with `bs.js` (an object
   whose keys are the **English sentences** and values the Bosnian ones), a
   `LanguageProvider` + `useT()` hook returning `t(text, values)`. `t` returns the
   Bosnian text when the language is `bs` and the key exists, otherwise the English
@@ -337,7 +337,7 @@ Public notification shape: `{ id, code, title, status, note, at, read }` (no `us
 ## Phase 6 — Privacy of photos (strip metadata)
 Phone photos often carry EXIF: GPS position, time, phone model, sometimes the owner's
 name. Reports are public, so CityFix removes this metadata before a photo is stored.
-- New module `server/src/stripMetadata.js`, plain Node (Buffer), **no new dependency**:
+- New module `backend/src/stripMetadata.js`, plain Node (Buffer), **no new dependency**:
   - JPEG: walk the marker segments up to Start-of-Scan; drop APP1 (EXIF/XMP), APP2–APP15
     except APP2 ICC colour profile is also dropped (keep it simple: keep only APP0/JFIF
     plus all non-APP segments), drop COM (comment). Copy the scan data unchanged.
@@ -424,7 +424,7 @@ way down the screen.
 ## Phase 11 — Stop meaningless text and unreviewed photos
 
 ### Meaningful text (server is the rule, client mirrors it for instant messages)
-- One function `meaningfulTextError(text, { minWords })` in `server/src/validation.js`,
+- One function `meaningfulTextError(text, { minWords })` in `backend/src/validation.js`,
   copied (same logic, short comment "keep in sync with the server") into the client next
   to `invalidLength` in `ReportDetails.jsx`. Runs after the length checks.
   A text is rejected when **any** of these is true:
@@ -472,12 +472,12 @@ way down the screen.
 
 Goal: in Bosnian mode the demo shows no English. Only the **sample data** (seed) is bilingual;
 text that people type later (new reports, admin notes) stays in the language it was written in.
-- `server/data/seed.json`: every seed report gets `"translations": { "bs": { "title": "…", "description": "…" } }`;
-  every seed history entry with a human note (not the system notes that client/src/i18n/history.js
+- `backend/data/seed.json`: every seed report gets `"translations": { "bs": { "title": "…", "description": "…" } }`;
+  every seed history entry with a human note (not the system notes that frontend/src/i18n/history.js
   already translates, e.g. "Report received") gets `"translations": { "bs": { "note": "…" } }`;
   every seed notification gets `"translations": { "bs": { "title": "…", "note": "…" } }`.
-  Natural Bosnian (ijekavian), same meaning, same place names; match the tone of client/src/i18n/bs.js.
-- Language of a request: `client/src/api.js` `request()` sends the header `Accept-Language: bs` or `en`
+  Natural Bosnian (ijekavian), same meaning, same place names; match the tone of frontend/src/i18n/bs.js.
+- Language of a request: `frontend/src/api.js` `request()` sends the header `Accept-Language: bs` or `en`
   (the current UI language from localStorage key used by LanguageProvider). A small middleware in
   `app.js` sets `req.language = req.acceptsLanguages('bs', 'en') === 'bs' ? 'bs' : 'en'`.
 - `publicReport(report, user, language)`: when `language` has a translation, use it for `title`,
@@ -548,7 +548,7 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
 - Filters live in component state (reset on reload). Category chips keep working as today.
 
 ### Demo photos
-- Two seed photos for the fixed report CF-3CYQ9B (loose handrail): `server/data/seed-photos/handrail-before.jpg`
+- Two seed photos for the fixed report CF-3CYQ9B (loose handrail): `backend/data/seed-photos/handrail-before.jpg`
   and `handrail-after.jpg` (same camera angle; ≤ 300 KB each, no EXIF). `seedDatabase` copies them into the
   uploads folder and the seed report points `photo` (approved) / `afterPhoto` at them. `demo:reset` restores them.
 - STUDY_GUIDE: Q&A for the progress steps (how the current step is computed), the slider (why a range input),
@@ -568,9 +568,9 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
 - **Who changed it.** Each new history entry stores `by: { id, name, role }`. `publicReport`
   sends `by: { name, role }` only to admins; notifications never include it.
   The tracking page shows "by {name} (staff)" / "(resident)" next to the time for admins.
-- **Staff password.** `CITYFIX_ADMIN_PASSWORD` in `server/.env` replaces the public demo staff
+- **Staff password.** `CITYFIX_ADMIN_PASSWORD` in `backend/.env` replaces the public demo staff
   password when seeding. README says the listed passwords are demo-only.
-- Counters live in `server/src/limiter.js` (`createLimiter({ max, windowMs })`), in memory.
+- Counters live in `backend/src/limiter.js` (`createLimiter({ max, windowMs })`), in memory.
 
 ## Phase 15 — Report wizard, skeletons and toasts, light theme, React tests (2026-12-12)
 
@@ -622,8 +622,8 @@ docs/ACCESSIBILITY.md), respects `prefers-reduced-motion`, works at 390 px and i
   contrast) on home, track, status, report, account, admin.
 
 ### 15d React tests
-- `vitest` (environment `jsdom`) + `@testing-library/react`; `client/src/**/*.test.jsx` next to the code,
-  setup file `client/src/test/setup.js`. `npm test` in client runs `vitest run`; the root `npm test`
+- `vitest` (environment `jsdom`) + `@testing-library/react`; `frontend/src/**/*.test.jsx` next to the code,
+  setup file `frontend/src/test/setup.js`. `npm test` in client runs `vitest run`; the root `npm test`
   runs server and client tests; CI runs both.
 - Test behaviour the user sees, through roles and labels (no class names, no snapshots):
   the wizard (Next blocked with an error and focus on the problem, Back keeps values, Enter in title
@@ -646,18 +646,18 @@ client and its tests keep working between phases.
 > The database part of this phase (Prisma, PostgreSQL, migrations, `prisma.$transaction`, the write queue) was
 > replaced in phase 19 by SQLite with better-sqlite3. The TypeScript part still applies.
 - **Versions:** prisma / @prisma/client / @prisma/adapter-pg 7.10.1, typescript 7.0.2, tsx (runs .ts),
-  @types/* for node 22, express 4, multer, cookie-parser, supertest. Already installed in server/.
-- **TypeScript:** every file in server/src, server/scripts and server/test becomes `.ts`. `strict: true`,
+  @types/* for node 22, express 4, multer, cookie-parser, supertest. Already installed in backend/.
+- **TypeScript:** every file in backend/src, backend/scripts and backend/test becomes `.ts`. `strict: true`,
   `noUnusedLocals`, `noUnusedParameters`, module `nodenext`, `noEmit`. Use `type` aliases, not
-  `interface` (course style); no `any`. Shared shapes in `server/src/types.ts`.
+  `interface` (course style); no `any`. Shared shapes in `backend/src/types.ts`.
   Scripts: `dev` = `tsx watch src/index.ts`, `start` = `tsx src/index.ts`,
   `typecheck` = `tsc --noEmit`, `test` = `node --import tsx --test --test-concurrency=1 "test/*.test.ts"`,
   `seed` / `demo:reset` via tsx, `postinstall` = `prisma generate`.
   `lint` in server becomes `tsc --noEmit` (ESLint is removed from server: the compiler checks unused code).
-- **Prisma:** `server/prisma/schema.prisma`, `server/prisma.config.ts` (datasource url from `DATABASE_URL`),
+- **Prisma:** `backend/prisma/schema.prisma`, `backend/prisma.config.ts` (datasource url from `DATABASE_URL`),
   generator `prisma-client` with output `../src/generated/prisma` (git-ignored, made by `prisma generate`).
-  One client in `server/src/db.ts`: `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })`.
-  Migrations in `server/prisma/migrations/` (committed), created with `prisma migrate dev --name init`.
+  One client in `backend/src/db.ts`: `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })`.
+  Migrations in `backend/prisma/migrations/` (committed), created with `prisma migrate dev --name init`.
 - **Schema** (names as below):
   - `User` id String @id, name, email @unique, role `Role` enum (resident, admin), passwordHash String,
     salt String, createdAt DateTime. Relations: reports, supports, stillBrokenVotes, notifications.
@@ -687,7 +687,7 @@ client and its tests keep working between phases.
 - **Conversion to the API shape** stays in `publicReport.ts` / `publicNotification`: Date → ISO string,
   `titleBs` etc. picked for `req.language === 'bs'`, `history` from StatusChange ordered by `at`, `id`.
 - **Sessions and limiters** stay in memory (unchanged behaviour).
-- **Config:** `DATABASE_URL` in `server/.env` (git-ignored); `.env.example` gets
+- **Config:** `DATABASE_URL` in `backend/.env` (git-ignored); `.env.example` gets
   `DATABASE_URL=postgresql://USER@localhost:5432/cityfix`. Tests use `TEST_DATABASE_URL`
   (default `postgresql://localhost:5432/cityfix_test`); the test helper migrates nothing — CI and the
   developer run `prisma migrate deploy` first (`npm run db:test` script does it for the test URL).
@@ -707,9 +707,9 @@ client and its tests keep working between phases.
   (+ `"types": ["vite/client", "vitest/globals"]` only if tests need it), `vite.config.ts`,
   lint = **oxlint** with the template's `.oxlintrc.json`, build = `tsc -b && vite build`.
   ESLint is removed from the client. Router package is `react-router` (as in the slides), not `react-router-dom`.
-- Every `.js/.jsx` in client/src becomes `.ts/.tsx` (tests `.test.tsx`). Shared API shapes in
-  `client/src/types.ts` (`type` aliases: PublicReport, HistoryEntry, PublicUser, Notification, CityStatus…),
-  mirroring server/src/types.ts. No `any`. Component props get a `type …Props`.
+- Every `.js/.jsx` in frontend/src becomes `.ts/.tsx` (tests `.test.tsx`). Shared API shapes in
+  `frontend/src/types.ts` (`type` aliases: PublicReport, HistoryEntry, PublicUser, Notification, CityStatus…),
+  mirroring backend/src/types.ts. No `any`. Component props get a `type …Props`.
 - **Use only what the course showed, unless it is needed:**
   - Remove `useCallback` and `useMemo` (plain functions / plain computation in render).
   - Remove `lazy` + `Suspense` and the class error boundary (`MapSlot`): import maps normally; BaseMap
@@ -740,7 +740,7 @@ The course (lecture 6, "Basic styling") shows two tools, and CityFix uses exactl
   visible focus, 24 px minimum targets, contrast.
 - Status/category colours that came from Tailwind class strings in `statuses.ts` / `categories.ts`
   become plain data (a colour variable name or a key the module maps to a class).
-- Acceptance: `tsc -b`, `oxlint`, `vitest run`, `vite build` pass; no `tailwind` anywhere in client/.
+- Acceptance: `tsc -b`, `oxlint`, `vitest run`, `vite build` pass; no `tailwind` anywhere in frontend/.
   Claude compares screenshots against the phase 17 build side by side.
 
 ## Phase 19 — Database as taught in "Backend Development Fundamentals" (decided 2026-12-17)
@@ -751,13 +751,13 @@ The user asked to use only what the lecture shows, so Prisma and PostgreSQL are 
 - **Packages:** `better-sqlite3` (+ `@types/better-sqlite3`). Removed: `prisma`, `@prisma/client`,
   `@prisma/adapter-pg`, the `prisma/` folder, `prisma.config.ts`, `src/db.ts`, `src/databaseUrl.ts`,
   generated client, `db:test` and `postinstall` scripts, the PostgreSQL service in CI.
-- **`server/src/database/database.ts`:** opens `server/data/cityfix.db` (tests: `server/data/cityfix-test.db`, chosen
+- **`backend/src/database/database.ts`:** opens `backend/data/cityfix.db` (tests: `backend/data/cityfix-test.db`, chosen
   when `NODE_ENV=test` or under the Node test runner) and runs one `db.exec` with
   `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes`,
   `notifications`. Column names equal the TypeScript field names, so a `SELECT *` row is the object.
   Only lecture column rules: `TEXT` / `REAL` / `INTEGER`, `PRIMARY KEY`, `AUTOINCREMENT`, `NOT NULL`.
   Dates are ISO text (they sort correctly as text). `read` is `INTEGER` 0/1. `.db` files are git-ignored.
-- **Types:** one `type` per table in `server/src/types.ts` (`User`, `Report`, `StatusChange`,
+- **Types:** one `type` per table in `backend/src/types.ts` (`User`, `Report`, `StatusChange`,
   `Notification`) plus `Role`, `Category`, `Status`. `ReportDetails` = a report row + `history`,
   `supporters`, `stillBroken`, `supportedByMe`, `stillBrokenByMe`.
 - **Queries:** every database access is a prepared SQL statement with `?` values (no string-built SQL).
@@ -779,7 +779,7 @@ The user asked to use only what the lecture shows, so Prisma and PostgreSQL are 
 ## Phase 20 — Your reports on the Report page, plain before/after photos (decided 2026-12-18)
 Asked by the user after testing the live site.
 - **Your reports:** on `/report`, a signed-in resident sees a "Your reports" box under the page title and above
-  the form (`client/src/components/YourReports.tsx`): the newest three of `GET /api/reports/mine`, each a link
+  the form (`frontend/src/components/YourReports.tsx`): the newest three of `GET /api/reports/mine`, each a link
   to `/track/:code` with its status chip, and "See all (n)" to `/account`. Hidden when the resident has none.
   The page title moves out of the form so the headings stay in order (h1, then h2 Your reports).
 - **After submitting:** "Report received" says the report is under Your reports. The main button is
@@ -794,7 +794,7 @@ Asked by the user after testing the live site.
 
 ## Phase 21 — Block offensive words (decided 2026-12-18)
 Asked by the user after friends wrote insults into reports on the live demo.
-- One file `profanity.ts` with `hasOffensiveWords(text)`, kept identical in `server/src/` and `client/src/`
+- One file `profanity.ts` with `hasOffensiveWords(text)`, kept identical in `backend/src/` and `frontend/src/`
   (a server test compares the two files). The filter uses word lists and regular expressions, including checks for Turkish phrases.
 - **Lists** (English, Bosnian and Turkish, lowercase, without accents): `words` are blocked only as whole words
   (`ass`, `dick`, `kurac`, `picka`…); `stems` are blocked at the start of a word so that endings are caught

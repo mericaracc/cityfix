@@ -20,24 +20,24 @@ Browser
        └─ /api/* and /uploads/* · reverse proxy
             └─ localhost:4000 · Express
                  ├─ routes → session and role checks → validation
-                 ├─ SQLite · server/data/cityfix.db
-                 └─ reviewed photos · server/uploads/
+                 ├─ SQLite · backend/data/cityfix.db
+                 └─ reviewed photos · backend/uploads/
 ```
 
-The browser uses relative URLs such as `/api/reports`. [Vite](../client/vite.config.ts) forwards those requests and cookies. The browser sees one origin even though two processes handle the work. MapLibre also loads map tiles from external providers. A tile service can fail while the local API still works.
+The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.config.ts) forwards those requests and cookies. The browser sees one origin even though two processes handle the work. MapLibre also loads map tiles from external providers. A tile service can fail while the local API still works.
 
 ## Follow a report through the code
 
-1. [ReportPage](../client/src/pages/ReportPage.tsx) collects a location, category, details and optional photo. [api.ts](../client/src/api.ts) sends the request to `POST /api/reports`.
-2. [index.ts](../server/src/index.ts) starts the listener. [app.ts](../server/src/app.ts) mounts the [report router](../server/src/routes/reports.ts) at `/api/reports`. The router loads the session and requires a resident before accepting an upload.
-3. [uploads](../server/src/uploads/uploads.ts) checks the file and removes metadata. [validation](../server/src/validation/validation.ts) checks the fields. The server uses the signed-in resident's ID.
-4. [store.ts](../server/src/database/store.ts) writes the report. [database.ts](../server/src/database/database.ts) opens SQLite and defines tables. [notifications](../server/src/notifications/notifications.ts) handles inbox updates.
-5. [publicReport](../server/src/reports/publicReport.ts) selects fields the viewer can see. A new report returns HTTP 201. Repeating the same request ID can return the original report with HTTP 200.
-6. [TrackPage](../client/src/pages/TrackPage.tsx) reads a report by code. [CityMap](../client/src/components/CityMap.tsx) displays reports on the street or satellite layer.
+1. [ReportPage](../frontend/src/pages/ReportPage.tsx) collects a location, category, details and optional photo. [api.ts](../frontend/src/api.ts) sends the request to `POST /api/reports`.
+2. [index.ts](../backend/src/index.ts) starts the listener. [app.ts](../backend/src/app.ts) mounts the [report router](../backend/src/routes/reports.ts) at `/api/reports`. The router loads the session and requires a resident before accepting an upload.
+3. [uploads](../backend/src/uploads/uploads.ts) checks the file and removes metadata. [validation](../backend/src/validation/validation.ts) checks the fields. The server uses the signed-in resident's ID.
+4. [store.ts](../backend/src/database/store.ts) writes the report. [database.ts](../backend/src/database/database.ts) opens SQLite and defines tables. [notifications](../backend/src/notifications/notifications.ts) handles inbox updates.
+5. [publicReport](../backend/src/reports/publicReport.ts) selects fields the viewer can see. A new report returns HTTP 201. Repeating the same request ID can return the original report with HTTP 200.
+6. [TrackPage](../frontend/src/pages/TrackPage.tsx) reads a report by code. [CityMap](../frontend/src/components/CityMap.tsx) displays reports on the street or satellite layer.
 
 ## Who may access the admin panel?
 
-[RequireAuth](../client/src/auth/RequireAuth.tsx) handles page navigation. The [admin router](../server/src/routes/admin.ts) independently runs `loadUser`, `requireUser` and `requireAdmin` before every handler. [Session code](../server/src/auth/auth.ts) reads the cookie and looks up the user. [Login limits](../server/src/auth/limiter.ts) restrict repeated attempts.
+[RequireAuth](../frontend/src/auth/RequireAuth.tsx) handles page navigation. The [admin router](../backend/src/routes/admin.ts) independently runs `loadUser`, `requireUser` and `requireAdmin` before every handler. [Session code](../backend/src/auth/auth.ts) reads the cookie and looks up the user. [Login limits](../backend/src/auth/limiter.ts) restrict repeated attempts.
 
 | Visitor | Direct visit to `/admin` | `GET /api/admin/summary` |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../client/vite.con
 | Resident | Admin sign-in | 403 |
 | Administrator | Dashboard | 200 |
 
-[Admin tests](../server/test/admin.test.ts) check all six routes with guest, resident and revoked admin sessions. The API tests create an Express app directly and use `server/data/cityfix-test.db`. They run serially because the files share that test database.
+[Admin tests](../backend/test/admin.test.ts) check all six routes with guest, resident and revoked admin sessions. The API tests create an Express app directly and use `backend/data/cityfix-test.db`. They run serially because the files share that test database.
 
 ## Debug one layer at a time
 
@@ -55,6 +55,6 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../client/vite.con
 | Only the Vite check fails | Check port 5180 and the two proxy targets in Vite. If you override `PORT`, update both targets. |
 | The page opens but an action fails | Inspect the request path, status and JSON response in the browser Network panel. Then find the matching Express router. |
 | Sign-in is requested after a restart | Express keeps sessions in memory. Sign in again. SQLite retains reports. |
-| The interface looks outdated on port 4000 | Use port 5180 for live edits. Express serves the last build when it exists. |
+| Port 4000 shows no page | Expected. The backend only answers `/api` and `/uploads`. Open the frontend on port 5180. |
 
-For a single-server demonstration, stop both development processes, run `npm run build`, then `npm start`. Express serves the built interface, API and uploads from port 4000. This mode does not run Vite.
+The backend never serves the React pages. `npm run build` only checks and bundles the frontend into `frontend/dist/`; CI uses it to prove the frontend compiles.

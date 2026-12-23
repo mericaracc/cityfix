@@ -2,7 +2,7 @@
 
 CityFix helps Sarajevo residents work toward a cleaner, safer and more accessible city. A resident can mark a broken ramp, overflowing bin, pothole or faulty streetlight on a map, add a photo and follow the repair with a tracking code. Neighbors can support the same report, staff can post updates, and everyone can see what has been fixed.
 
-[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [Oral exam study guide](docs/STUDY_GUIDE.md) · [Project specification](SPEC.md)
+[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [Project specification](SPEC.md)
 
 ## What you can do
 
@@ -30,11 +30,11 @@ Screenshots of the running app with the demo data (`npm run seed`).
 
 Use Node.js 22 (22.12 or later in the 22 series) and npm. Run the shell commands from the project root.
 
-The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `server/data/cityfix.db` and its tables on first start. Tests use a separate file, `server/data/cityfix-test.db`.
+The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `backend/data/cityfix.db` and its tables on first start. Tests use a separate file, `backend/data/cityfix-test.db`.
 
 ### 1. Install
 
-`npm run install:all` runs `npm install` in the root, server and client packages.
+`npm run install:all` runs `npm install` in the root, `backend/` and `frontend/` packages.
 
 ```sh
 npm run install:all
@@ -50,12 +50,16 @@ npm run seed
 
 Skip this step on later runs to keep your reports and accounts.
 
-### 3. Start two terminals in the project root
+### 3. Start the backend and the frontend in two terminals
 
-| Terminal | Command | Check |
-| --- | --- | --- |
-| 1 · Backend | `npm run dev:backend` | [Express health](http://localhost:4000/api/health) returns `{"ok":true}`. |
-| 2 · Frontend | `npm run dev:frontend` | Open [CityFix](http://localhost:5180) and [check the proxy](http://localhost:5180/api/health). |
+The backend (`backend/`, Express + SQLite) and the frontend (`frontend/`, React + Vite) are separate projects on separate ports. Start each one from its own folder:
+
+| Terminal | Command | Port | Check |
+| --- | --- | --- | --- |
+| 1 · Backend | `cd backend && npm run dev` | 4000 | [Express health](http://localhost:4000/api/health) returns `{"ok":true}`. |
+| 2 · Frontend | `cd frontend && npm run dev` | 5180 | Open [CityFix](http://localhost:5180) and [check the proxy](http://localhost:5180/api/health). |
+
+From the project root, `npm run dev:backend` and `npm run dev:frontend` do the same. The backend only answers `/api` and `/uploads`; it serves no pages. Vite forwards `/api` and `/uploads` from port 5180 to port 4000.
 
 Stop either terminal independently with Ctrl+C. Restarting Express clears in-memory sessions. Saved reports stay in SQLite. If you prefer a single terminal, run `npm run dev` once with both ports free.
 
@@ -63,7 +67,7 @@ See [How CityFix works](docs/ARCHITECTURE.md) for the request flow, folder guide
 
 ### Demo accounts
 
-The seed adds four volunteer events marked **[Demo]**. Two are upcoming and two have fictional results for the environmental impact panel. To add just these examples to an existing local database, run `node --import tsx scripts/demoEvents.ts` from the `server` directory. The script skips examples that already exist.
+The seed adds four volunteer events marked **[Demo]**. Two are upcoming and two have fictional results for the environmental impact panel. To add just these examples to an existing local database, run `node --import tsx scripts/demoEvents.ts` from the `backend` directory. The script skips examples that already exist.
 
 The seed creates these **demo-only** accounts and 16 sample reports. It also creates 51 residents who count toward support totals and cannot sign in. The passwords below are public. Use them only for the local course demo.
 
@@ -73,19 +77,9 @@ The seed creates these **demo-only** accounts and 16 sample reports. It also cre
 | Amra Kovačević | Resident · `/signin` | `amra@example.com` | `Resident2026!` |
 | Emir Delić | Resident · `/signin` | `emir@example.com` | `Resident2026!` |
 
-For any installation other than the class demo, copy `server/.env.example` to `server/.env` and set your own staff password as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`. The seed then uses your password. `server/.env` is git-ignored.
+For any installation other than the class demo, copy `backend/.env.example` to `backend/.env` and set your own staff password as `CITYFIX_ADMIN_PASSWORD=…` before `npm run seed` or `npm run demo:reset`. The seed then uses your password. `backend/.env` is git-ignored.
 
 Try **Track** with `CF-K3SZ62` to see a seeded report without signing in.
-
-### Production-like run
-
-After setup, stop the development servers and run this from the root.
-
-```sh
-npm run build && npm start
-```
-
-Open [http://localhost:4000](http://localhost:4000). Express now serves the built client, API and photos together. Rebuild after changing client code. This command keeps your environment settings. Use the example development setting for the local HTTP demo. Setting `NODE_ENV=production` enables secure cookies for HTTPS.
 
 ### All root scripts
 
@@ -100,8 +94,8 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | `npm test` | Run server test files one at a time against `cityfix-test.db`, then run the React tests with Vitest. |
 | `npm run typecheck` | Run `tsc --noEmit` on the server, scripts and tests. |
 | `npm run lint` | Run `tsc --noEmit` on the server, then `oxlint` on the client. |
-| `npm run build` | Run `tsc -b` to check the client, then `vite build` to write `client/dist/`. |
-| `npm start` | Run Express with `tsx`. It serves the built client if present. |
+| `npm run build` | Run `tsc -b` to check the frontend, then `vite build` to write `frontend/dist/`. |
+| `npm start` | Run the Express API with `tsx` on port 4000, without watching files. |
 
 ## Technology choices
 
@@ -112,7 +106,7 @@ Open [http://localhost:4000](http://localhost:4000). Express now serves the buil
 | SQLite and better-sqlite3 | Store users, reports, history, votes and notifications in one file. Queries are SQL with `?` placeholders, run with `db.prepare(sql).run/get/all`. |
 | React 19 and React Router 7 (`react-router`) | Render components and open pages by URL, including direct links to reports. |
 | Vite 8 and concurrently | Vite serves and builds the client. Concurrently starts both development processes. |
-| Global CSS and CSS Modules | [client/src/index.css](client/src/index.css) sets themes and shared rules. Components use local classes such as [ReportCard.module.css](client/src/components/ReportCard.module.css). |
+| Global CSS and CSS Modules | [frontend/src/index.css](frontend/src/index.css) sets themes and shared rules. Components use local classes such as [ReportCard.module.css](frontend/src/components/ReportCard.module.css). |
 | MapLibre GL JS 6 and OpenFreeMap | Draw the night map, 3D buildings, clusters and heatmap. The map credits OpenFreeMap, OpenMapTiles and OpenStreetMap. |
 | dotenv, cookie-parser and Multer | Load server settings, read cookies and accept photo uploads. |
 | Node test runner, strict assertions and Supertest | Send requests to the Express app and check responses against a separate test database file. |
@@ -157,7 +151,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 - **Passwords.** The server derives a hash using Node’s scrypt and a fresh random salt per account. It uses `timingSafeEqual` to compare keys. The runtime database stores the salt and hash. User responses contain only `id`, `name`, `email`, `role` and the sign-up date.
 - **Sessions.** The browser gets a random 32-byte ID in an eight-hour `HttpOnly`, `SameSite=Lax` cookie. Page scripts cannot read that cookie. The server holds the session in memory and checks the current user and role on protected requests.
 - **Portals.** Registration creates residents only. Login checks the requested portal against the stored role. A mismatch returns 403, “This account cannot sign in here”. A wrong password and an unknown email both return 401, “Email or password is incorrect”, to avoid identifying registered emails through login.
-- **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [server/src/auth/limiter.ts](server/src/auth/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in the SQLite database.
+- **Limits.** Five failed logins for the same email and network address block that pair for the rest of a 15-minute window. Twenty failures block the address across all emails. One address can create three accounts per hour. These counters live in memory in [backend/src/auth/limiter.ts](backend/src/auth/limiter.ts). The ten-report limit per resident uses the last hour of saved reports in the SQLite database.
 
 - **Fake accounts.** An account younger than 24 hours cannot add “Me too” or mark someone else’s repair as still broken (403). Authors can always reopen their own report.
 - **Photos.** Each upload accepts one JPEG, PNG or WebP up to 3 MB. The server checks the magic bytes and file structure without decoding the pixels. Before saving a new report or repair photo, it removes EXIF (which can include GPS coordinates and the owner's name), XMP, JPEG comments and PNG text and time chunks. It saves only the cleaned bytes under a random filename with the detected extension. The API shares a pending photo link only with the author and staff. Direct links enforce the same permissions. Images use `nosniff` and `private, no-store`. A repeat repair without a new photo clears the previous repair image. The status history stays available.
@@ -188,8 +182,8 @@ cityfix/
 ├── SPEC.md                       Requirements by phase
 ├── CLAUDE.md                     Project notes
 ├── README.md                     Setup and API reference
-├── docs/                         Code tour, study guide, demo and audits
-├── server/
+├── docs/                         Code tour, architecture, demo and audits
+├── backend/
 │   ├── package.json              Server commands and dependencies
 │   ├── .env.example              Optional local settings
 │   ├── tsconfig.json             Server compiler options
@@ -208,7 +202,7 @@ cityfix/
 │       ├── notifications/        Build and trim inboxes
 │       ├── uploads/              Check photos and strip metadata
 │       └── routes/               HTTP endpoints grouped by feature
-└── client/
+└── frontend/
     ├── package.json              Client commands and dependencies
     ├── index.html                Restore display settings before React starts
     ├── .oxlintrc.json            Lint rules

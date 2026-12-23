@@ -1,6 +1,6 @@
 import type { Point } from './types'
 
-// Same centers as server/src/reports/neighborhoods.ts (keep them in sync), so a pin placed
+// Same centers as backend/src/reports/neighborhoods.ts (keep them in sync), so a pin placed
 // from the list finds the same nearby reports. They let keyboard users place a pin. The server assigns
 // the final neighborhood from the submitted coordinates.
 export const neighborhoods: Record<string, Point> = {

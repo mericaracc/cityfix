@@ -1,5 +1,5 @@
 {
-  "name": "cityfix-client",
+  "name": "cityfix-frontend",
   "version": "2.0.0",
   "private": true,
   "type": "module",

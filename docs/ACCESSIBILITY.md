@@ -89,7 +89,7 @@ Lighthouse 13.8, headless Chrome, scripted with Puppeteer.
    already there before phase 16). The bar chart has a table for screen readers that is
    hidden visually. Browsers ignore `width: 1px` on a table, so at 320 px with 125 % text the
    page scrolled sideways (WCAG 1.4.10 Reflow). The hidden box is now a `div` around the table
-   (`client/src/pages/StatusPage.tsx`).
+   (`frontend/src/pages/StatusPage.tsx`).
 
 ## What automated tools cannot prove
 

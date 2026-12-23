@@ -1,4 +1,4 @@
-// Offensive English, Bosnian and Turkish words. This file is the same in server/src and client/src
+// Offensive English, Bosnian and Turkish words. This file is the same in backend/src and frontend/src
 // (a server test compares them), so the form and the API give the same answer.
 // Entries are lowercase and without Bosnian accents: č, ć → c, š → s, ž → z, đ → dj.
 

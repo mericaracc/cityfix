@@ -18,26 +18,26 @@ jobs:
           cache: npm
           cache-dependency-path: |
             package-lock.json
-            server/package-lock.json
-            client/package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
 
       # npm ci installs exactly what the lock files say.
       - name: Install
         run: |
           npm ci
-          npm ci --prefix server
-          npm ci --prefix client
+          npm ci --prefix backend
+          npm ci --prefix frontend
 
-      - name: Typecheck server
+      - name: Typecheck backend
         run: npm run typecheck
 
-      - name: Test server API
-        run: npm --prefix server test
+      - name: Test backend API
+        run: npm --prefix backend test
 
-      - name: Lint and test client
+      - name: Lint and test frontend
         run: |
-          npm --prefix client run lint
-          npm --prefix client test
+          npm --prefix frontend run lint
+          npm --prefix frontend test
 
-      - name: Build (client)
+      - name: Build (frontend)
         run: npm run build

@@ -45,6 +45,6 @@ test('no text in the sample data is treated as offensive', async () => {
 
 test('the client checks the same words as the server', async () => {
   const server = await readFile(new URL('../src/validation/profanity.ts', import.meta.url), 'utf8');
-  const client = await readFile(new URL('../../client/src/profanity.ts', import.meta.url), 'utf8');
+  const client = await readFile(new URL('../../frontend/src/profanity.ts', import.meta.url), 'utf8');
   assert.equal(client, server);
 });
