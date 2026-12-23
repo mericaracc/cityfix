@@ -317,6 +317,7 @@ const bs: Record<string, string> = {
   '{count} residents say it is still broken': 'Broj građana koji kažu da problem i dalje postoji: {count}',
   'Thanks — we told the city': 'Hvala! Obavijestili smo gradske službe.',
   'Report reopened': 'Prijava je ponovo otvorena',
+  'Your vote is saved. If one more neighbor confirms, the report reopens.': 'Tvoj glas je sačuvan. Ako još jedan komšija potvrdi, prijava će se ponovo otvoriti.',
   'Sign in to let the city know': 'Prijavi se i obavijesti gradske službe',
 
   // City status
