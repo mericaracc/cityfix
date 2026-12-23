@@ -23,7 +23,8 @@ async function loadQueue(category: Category | '') {
 export default function ReportQueue({ onUpdated }: ReportQueueProps) {
   const t = useT()
   const showToast = useToast()
-  const [ranked, setRanked] = useState(false)
+  // Staff see the most urgent problems first; they can switch back to support order.
+  const [ranked, setRanked] = useState(true)
   const [now, setNow] = useState(Date.now)
   const weather = useWeather()
   const icy = Boolean(weather?.icyRisk)

@@ -8,7 +8,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 1. Start the server
 
-[backend/src/index.ts lines 1–7](../backend/src/index.ts#L1-L7) · [backend/src/app.ts lines 29–49](../backend/src/app.ts#L27-L47) · [backend/src/app.ts lines 60–71](../backend/src/app.ts#L58-L69)
+[backend/src/index.ts lines 1–7](../backend/src/index.ts#L1-L7) · [backend/src/app.ts lines 27–47](../backend/src/app.ts#L27-L47) · [backend/src/app.ts lines 58–69](../backend/src/app.ts#L58-L69)
 
 `tsx` runs the entry file. It loads the environment and starts listening. `createApp` builds the Express app, so a test can use it without starting the demo. The parsers run before the routes. Unknown `/api` and `/uploads` paths get a JSON 404. The backend serves no pages; Vite serves the frontend on its own port.
 

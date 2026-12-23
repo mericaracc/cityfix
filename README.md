@@ -30,7 +30,7 @@ Screenshots of the running app with the demo data (`npm run seed`).
 
 Use Node.js 22 (22.12 or later in the 22 series) and npm. Run the shell commands from the project root.
 
-The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `backend/data/cityfix.db` and its tables on first start. Tests use a separate file, `backend/data/cityfix-test.db`.
+The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `backend/data/cityfix.db` and its tables on first start. Tests use a separate file, `backend/data/cityfix-test.db`. Foreign keys link votes, history and impact rows to their report and user, UNIQUE constraints stop duplicate emails, tracking codes and votes, and indexes cover the most common lookups. A database made by an older version is rebuilt once on start; its rows are kept.
 
 ### 1. Install
 
@@ -266,5 +266,7 @@ POST /api/reports accepts the same optional strings for JSON and photo forms.
 - `affectedGroups` accepts comma-separated disabled, older, children, strollers, other.
 - `accessEffects` accepts comma-separated blocked, detour, fall, visibility, assistance.
 - `severity` accepts low, medium, high or critical.
+
+The API uses comma-separated text for these choices. The database stores one row per choice in `reportAffectedGroups` and `reportAccessEffects`.
 
 Existing reports remain unchanged. Missing values are omitted from responses.

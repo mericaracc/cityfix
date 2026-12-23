@@ -57,7 +57,9 @@ export default function StillBroken({ report, onUpdate }: StillBrokenProps) {
             {sending ? t('Sending…') : t("It's still broken")}
           </button>
           <p role="status" className={styles.thanks}>
-            {stillBrokenByMe && t('Thanks — we told the city')}
+            {/* The first neighbor's vote is only saved. The report reopens (and staff hear
+                about it) when a second neighbor agrees or the author says it is back. */}
+            {stillBrokenByMe && t('Your vote is saved. If one more neighbor confirms, the report reopens.')}
           </p>
           {error && <p role="alert" className="error-box">{t(error)}</p>}
         </>

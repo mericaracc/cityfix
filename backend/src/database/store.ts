@@ -18,14 +18,29 @@ export function findReport(code: string) {
   return db.prepare('SELECT * FROM reports WHERE code = ?').get(code) as Report | undefined;
 }
 
+// Joins the impact rows back into the "disabled,older" form the API sends and receives.
+function reportImpact(reportId: string): ReportImpact | undefined {
+  const impact = db.prepare('SELECT severity FROM reportImpact WHERE reportId = ?').get(reportId) as
+    { severity: string } | undefined;
+  if (!impact) return undefined;
+  const groups = db.prepare('SELECT groupName FROM reportAffectedGroups WHERE reportId = ? ORDER BY rowid')
+    .all(reportId) as { groupName: string }[];
+  const effects = db.prepare('SELECT effect FROM reportAccessEffects WHERE reportId = ? ORDER BY rowid')
+    .all(reportId) as { effect: string }[];
+  return {
+    affectedGroups: groups.map(row => row.groupName).join(','),
+    accessEffects: effects.map(row => row.effect).join(','),
+    severity: impact.severity,
+  };
+}
+
 // Adds the history and the vote counts from the other tables to one report row.
 export function reportDetails(report: Report, userId?: string): ReportDetails {
   const history = db.prepare('SELECT * FROM statusChanges WHERE reportId = ? ORDER BY at, id')
     .all(report.id) as StatusChange[];
   return {
     ...report,
-    ...db.prepare('SELECT affectedGroups, accessEffects, severity FROM reportImpact WHERE reportId=?')
-      .get(report.id) as ReportImpact | undefined,
+    ...reportImpact(report.id),
     history,
     supporters: countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ?', report.id),
     stillBroken: countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ?', report.id),
@@ -99,8 +114,13 @@ export function addReport(fields: NewReport) {
   };
   insertReport(report);
   if (fields.affectedGroups || fields.accessEffects || fields.severity) {
-    db.prepare('INSERT INTO reportImpact (reportId, affectedGroups, accessEffects, severity) VALUES (?,?,?,?)')
-      .run(report.id, fields.affectedGroups ?? '', fields.accessEffects ?? '', fields.severity ?? '');
+    db.prepare('INSERT INTO reportImpact (reportId, severity) VALUES (?, ?)').run(report.id, fields.severity ?? '');
+    for (const group of (fields.affectedGroups ?? '').split(',').filter(Boolean)) {
+      db.prepare('INSERT INTO reportAffectedGroups (reportId, groupName) VALUES (?, ?)').run(report.id, group);
+    }
+    for (const effect of (fields.accessEffects ?? '').split(',').filter(Boolean)) {
+      db.prepare('INSERT INTO reportAccessEffects (reportId, effect) VALUES (?, ?)').run(report.id, effect);
+    }
   }
   insertStatusChange({
     reportId: report.id, status: 'open', at: createdAt, note: 'Report received',
@@ -172,14 +192,12 @@ export function markStillBroken(code: string, actor: PublicUser) {
   return { report: reportDetails(report, actor.id) };
 }
 
-// Removes the report and every row that points at it. The route deletes the photo files afterwards.
+// Removes the report. ON DELETE CASCADE removes its history, votes, rating and impact rows.
+// Inbox messages keep only the tracking code, so they are deleted here. The route deletes
+// the photo files afterwards.
 export function deleteReport(code: string) {
   const report = findReport(code);
   if (!report) return null;
-  db.prepare('DELETE FROM supports WHERE reportId = ?').run(report.id);
-  db.prepare('DELETE FROM stillBrokenVotes WHERE reportId = ?').run(report.id);
-  db.prepare('DELETE FROM ratings WHERE reportId = ?').run(report.id);
-  db.prepare('DELETE FROM statusChanges WHERE reportId = ?').run(report.id);
   db.prepare('DELETE FROM notifications WHERE code = ?').run(report.code);
   db.prepare('DELETE FROM reports WHERE id = ?').run(report.id);
   return { photos: [report.photo, report.afterPhoto].filter(photo => photo !== null) };
