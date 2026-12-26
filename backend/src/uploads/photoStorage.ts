@@ -1,3 +1,4 @@
+import { demo } from '../config.ts';
 import type { RequestHandler } from 'express';
 import type { ApiRequest } from '../types.ts';
 import type { publicReport } from '../reports/publicReport.ts';
@@ -12,7 +13,7 @@ import { stripMetadata } from './stripMetadata.ts';
 type SaveResult = { status: number; report?: ReturnType<typeof publicReport>; duplicate?: boolean; error?: string };
 type SaveReport = (req: ApiRequest, photo: string | null) => Promise<SaveResult>;
 
-export const defaultUploadsDir = fileURLToPath(new URL('../../uploads/', import.meta.url));
+export const defaultUploadsDir = fileURLToPath(new URL(demo ? '../../demo-uploads/' : '../../uploads/', import.meta.url));
 const invalidPhoto = { status: 400, error: 'Photo must be a JPEG, PNG or WebP image up to 3 MB' };
 
 // Only the first 12 bytes are needed. Browser names and MIME types can be wrong.

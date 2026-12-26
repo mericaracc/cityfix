@@ -13,7 +13,8 @@ vi.mock('../api', () => ({
   getWeather: vi.fn().mockResolvedValue(null),
 }))
 
-vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: null }) }))
+const auth = vi.hoisted(() => ({ useAuth: vi.fn((): { user: { role: string; name: string } | null } => ({ user: null })) }))
+vi.mock('../auth/AuthContext', () => auth)
 
 function showPage() {
   render(
@@ -27,6 +28,17 @@ function showPage() {
     </MemoryRouter>,
   )
 }
+
+test('staff have one dashboard link and no resident report action', () => {
+  auth.useAuth.mockReturnValue({ user: { name: 'Lejla', role: 'admin' } })
+  try {
+    showPage()
+    expect(document.querySelectorAll('header a[href="/admin"]')).toHaveLength(1)
+    expect(document.querySelector('header a[href="/report"]')).toBeNull()
+  } finally {
+    auth.useAuth.mockReturnValue({ user: null })
+  }
+})
 
 test('BS translates the navigation and saves the document language', () => {
   showPage()

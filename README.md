@@ -56,14 +56,20 @@ The backend (`backend/`, Express + SQLite) and the frontend (`frontend/`, React 
 
 | Terminal | Command | Port | Check |
 | --- | --- | --- | --- |
-| 1 · Backend | `cd backend && npm run dev` | 4000 | [Express health](http://localhost:4000/api/health) returns `{"ok":true}`. |
-| 2 · Frontend | `cd frontend && npm run dev` | 5180 | Open [CityFix](http://localhost:5180) and [check the proxy](http://localhost:5180/api/health). |
+| 1 · Backend | `cd backend && npm run dev` | 4000 | [Express health](http://127.0.0.1:4000/api/health) returns `{"ok":true}`. |
+| 2 · Frontend | `cd frontend && npm run dev` | 5180 | Open [CityFix](http://127.0.0.1:5180) and [check the proxy](http://127.0.0.1:5180/api/health). |
 
 From the project root, `npm run dev:backend` and `npm run dev:frontend` do the same. The backend only answers `/api` and `/uploads`; it serves no pages. Vite forwards `/api` and `/uploads` from port 5180 to port 4000.
 
 Stop either terminal independently with Ctrl+C. Restarting Express clears in-memory sessions. Saved reports stay in SQLite. If you prefer a single terminal, run `npm run dev` once with both ports free.
 
 See [How CityFix works](docs/ARCHITECTURE.md) for the request flow, folder guide and troubleshooting.
+
+### Isolated presentation
+
+Run `npm run demo` from the root. Wait for the API and Vite to start, then open [the presentation](http://127.0.0.1:5182/status). The first run creates `backend/data/cityfix-demo.db` and `backend/demo-uploads/`. The demo starts with 16 reports, including 5 fixed. Later runs keep rehearsal changes.
+
+For separate terminals use `npm run demo:backend` and `npm run demo:frontend`. Both environments bind to `127.0.0.1`. The presentation uses ports 4001 and 5182, a separate cookie and its own browser storage. Follow the [demo script](docs/DEMO_SCRIPT.md).
 
 ### Demo accounts
 
@@ -87,7 +93,10 @@ Try **Track** with `CF-K3SZ62` to see a seeded report without signing in.
 | --- | --- |
 | `npm run install:all` | Install all three packages. |
 | `npm run seed` | Replace app data with the demo rows. Hash the passwords and shift the newest report to one hour ago. |
-| `npm run demo:reset` | Reseed and remove uploads except the sample photos. Stop Express first. The command refuses to run if the API port is busy. |
+| `npm run demo` | Start the isolated presentation API and frontend together. |
+| `npm run demo:backend` | Start the presentation API on 4001. |
+| `npm run demo:frontend` | Start the presentation UI on 5182. |
+| `npm run demo:reset` | After stopping the presentation, replace only its rows and remove its non-sample uploads. The regular development database and photos are untouched. |
 | `npm run dev:backend` | Run Express with `tsx watch` on port 4000. |
 | `npm run dev:frontend` | Run Vite on port 5180. |
 | `npm run dev` | Start both development commands with concurrently. |
@@ -234,7 +243,7 @@ Social responsibility web application for Sarajevo.
 
 ### Community demo
 
-Open [/community](http://localhost:5180/community). The four pins marked Demo
+Open [/community](http://127.0.0.1:5180/community). The four pins marked Demo
 are fictional examples. They are not verified accessibility information.
 
 1. As staff, publish a volunteer event for today's Sarajevo date. Include

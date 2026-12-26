@@ -1,11 +1,12 @@
+import { demo } from '../config.ts';
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { CookieOptions, NextFunction, Response } from 'express';
-import { db } from '../database/database.ts';
+import { db } from '../database/connection.ts';
 import type { ApiRequest, PublicUser, User } from '../types.ts';
 
 const deriveKey = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
-const cookieName = 'cf_session';
+const cookieName = demo ? 'cf_demo_session' : 'cf_session';
 const lifetime = 8 * 60 * 60 * 1000;
 
 export async function hashPassword(password: string) {

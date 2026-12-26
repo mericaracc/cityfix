@@ -1,11 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { db } from '../src/database/database.ts';
+import { db } from '../src/database/connection.ts';
+import { reportList } from '../src/database/store.ts';
+import type { Report } from '../src/types.ts';
 import { admin, cookie, createReport, login, removeReport, resident, seeded } from './helpers.ts';
 
 function count(sql: string, ...params: unknown[]) {
   return (db.prepare(sql).get(...params) as { count: number }).count;
 }
+
+test('one batch loads the full list in the same number of queries as one report', t => {
+  const rows = db.prepare('SELECT * FROM reports ORDER BY code').all() as Report[];
+  assert.ok(rows.length > 1);
+  const tracker = t.mock.method(db, 'prepare');
+  const first = reportList([rows[0]], resident.id);
+  const queries = tracker.mock.callCount();
+  const all = reportList(rows, resident.id);
+  assert.equal(tracker.mock.callCount(), 2 * queries);
+  assert.deepEqual(all[0], first[0]);
+  assert.deepEqual(all.map(report => report.code), rows.map(report => report.code));
+});
 
 test('the database itself rejects a second account with the same email', () => {
   const user = seeded.users[0];

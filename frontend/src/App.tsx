@@ -20,7 +20,8 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 
 export default function App() {
   const { language, t } = useLanguage()
-  // Keep the resident's draft mounted while the report lists reload in the new language.
+  // These pages refresh translations without discarding filters or an unfinished draft.
+  const home = useMatch('/')
   const reporting = useMatch('/report')
   // Discard private drafts and report data when the session ends.
   const userId = useAuth().user?.id
@@ -30,7 +31,7 @@ export default function App() {
       <NavBar />
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<p role="status">{t('Loading…')}</p>}>
-          <Routes key={reporting ? 'report' : language}>
+          <Routes key={home || reporting ? 'keep-selection' : language}>
             <Route path="/" element={<HomePage key={userId} />} />
             <Route path="/report" element={<ReportPage key={userId} />} />
             <Route path="/track" element={<TrackPage />} />

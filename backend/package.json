@@ -10,7 +10,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
     "seed": "tsx scripts/seed.ts",
-    "demo:reset": "tsx scripts/resetDemo.ts",
+    "demo": "tsx src/index.ts --demo",
+    "demo:reset": "tsx scripts/resetDemo.ts --demo",
     "test": "node --import tsx --test --test-concurrency=1 \"test/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit"

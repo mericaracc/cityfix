@@ -117,12 +117,16 @@ export default function NavBar() {
     phone.addEventListener('change', update)
     return () => phone.removeEventListener('change', update)
   }, [phone])
-  const reportAction = (
+  const isAdmin = user?.role === 'admin'
+  const mainAction = isAdmin ? (
+    <NavLink to="/admin" className={mobile ? `${styles.link} ${styles.reportLink}` : styles.admin}>
+      {t('Admin')}
+    </NavLink>
+  ) : (
     <NavLink to="/report" className={mobile ? `${styles.link} ${styles.reportLink}` : `primary ${styles.report}`}>
       <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
     </NavLink>
   )
-  const accountPath = user?.role === 'admin' ? '/admin' : '/account'
   const guest = loading
     ? <span role="status" className={styles.loading}>{t('Loading…')}</span>
     : <Link className={styles.signIn} to="/signin">{t('Sign in')}</Link>
@@ -133,7 +137,7 @@ export default function NavBar() {
         <Logo />
         <nav aria-label={t('Main')} className={styles.navigation}>
           <NavLink to="/" className={styles.link}>{t('Map')}</NavLink>
-          {mobile && reportAction}
+          {mobile && mainAction}
           <NavLink to="/track" className={styles.link}>{t('Track')}</NavLink>
           <NavLink to="/community" className={styles.link}>{t('Community')}</NavLink>
           <NavLink to="/awareness" className={styles.link}>{t('Awareness')}</NavLink>
@@ -143,12 +147,13 @@ export default function NavBar() {
         {!mobile && <div className={styles.account}>
           {user ? (
             <>
-              <Link className={styles.name} to={accountPath}>{user.name}</Link>
-              {user.role === 'admin' && <NavLink className={styles.admin} to="/admin">{t('Admin')}</NavLink>}
+              {isAdmin ? <span className={styles.name}>{user.name}</span>
+                : <Link className={styles.name} to="/account">{user.name}</Link>}
+              {isAdmin && mainAction}
               <SignOutButton />
             </>
           ) : guest}
-          {reportAction}
+          {!isAdmin && mainAction}
         </div>}
         {/* Anchor both panels to the end of the row, even when the bell has a button after it.
             The tools stay right-aligned even when the account buttons no longer fit on the same row. */}
@@ -156,9 +161,9 @@ export default function NavBar() {
           <LanguageSwitch />
           <DisplaySettings />
           {!loading && <NotificationBell guest={!user} key={(user?.id ?? "guest") + language} />}
-          {mobile && <div className={styles.mobile}>
+          {mobile && !isAdmin && <div className={styles.mobile}>
             {user ? (
-              <Link className="icon-button" to={accountPath} aria-label={t('My account ({name})', { name: user.name })}>
+              <Link className="icon-button" to="/account" aria-label={t('My account ({name})', { name: user.name })}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="8" r="4" />

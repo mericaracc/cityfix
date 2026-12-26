@@ -108,6 +108,47 @@ function EventDate({ day }: { day: string }) {
   </time>
 }
 
+function EventCard({ event, today, save }: { event: Activity; today: string; save: SaveCivic }) {
+  const t = useT()
+  const { user } = useAuth()
+  return <article className={styles.eventCard}
+    data-completed={Boolean(event.finished)}>
+    <EventDate day={event.day} />
+    <div className={styles.eventInfo}>
+      <h3>{event.title.startsWith('[Demo] ') ? (
+        <>{event.title.slice(7)} <span className={styles.demo}>{t('Demo')}</span></>
+      ) : event.title}</h3>
+      <p>{event.meeting}</p>
+    </div>
+    <div className={styles.eventMeta}>
+      <span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1" />
+        </svg>
+        {t('Registered volunteers')} · {event.participants}
+      </span>
+      {event.lat && event.lng && <a className="text-link" target="_blank" rel="noopener noreferrer"
+        href={`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=17/${event.lat}/${event.lng}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.5" />
+        </svg>
+        {t('Show on map')} ↗︎</a>}
+    </div>
+    {event.finished ? <details className={styles.eventResults}>
+      <summary>{t('Completed · view results')}</summary>
+      {Object.entries(metrics).map(([key, label]) =>
+        <p key={key}>{t(label)} <strong>{event[key as keyof typeof metrics]}</strong></p>)}
+    </details> : user?.role === 'admin' && event.day <= today
+      ? <Results event={event} save={save} />
+      : event.day < today ? <span>{t('Registration closed')}</span>
+        : user?.role === 'resident' && <button className={event.joined ? 'secondary' : 'primary'}
+          onClick={() => save('events/' + event.id + '/join', { join: !event.joined })}>
+          {t(event.joined ? 'Leave event' : 'Join event')}</button>}
+  </article>
+}
+
 export default function CommunityPage() {
   const t = useT()
   const { user } = useAuth()
@@ -139,6 +180,10 @@ export default function CommunityPage() {
     }
   }
   if (!data) return <p className="page-panel" role="status">{t(error || 'Loading…')}</p>
+  // The API supplies today's date in Sarajevo, independent of the visitor's time zone.
+  const upcoming = data.events.filter(event => !event.finished && event.day >= data.today)
+  const past = data.events.filter(event => event.finished || event.day < data.today)
+    .sort((a, b) => b.day.localeCompare(a.day))
   return <div className={styles.page}>
     <h1 className="page-title">{t('Community')}</h1>
     <nav className={styles.actions}>
@@ -151,44 +196,13 @@ export default function CommunityPage() {
       <section id="events" tabIndex={-1} className={`${styles.panel} ${styles.eventPanel}`}>
         <h2 className="section-title">{t('Volunteer events')}</h2>
         {user?.role === 'admin' && <NewEvent today={data.today} save={save} />}
-        {!data.events.length && <p>{t('No events yet. Check back for local activities.')}</p>}
-        {data.events.map(event => <article key={event.id} className={styles.eventCard}
-          data-completed={Boolean(event.finished)}>
-          <EventDate day={event.day} />
-          <div className={styles.eventInfo}>
-            <h3>{event.title.startsWith('[Demo] ') ? (
-              <>{event.title.slice(7)} <span className={styles.demo}>{t('Demo')}</span></>
-            ) : event.title}</h3>
-            <p>{event.meeting}</p>
-          </div>
-          <div className={styles.eventMeta}>
-            <span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="9" cy="8" r="3.5" />
-                <path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a5 5 0 0 1 4 5v1" />
-              </svg>
-              {t('Registered volunteers')} · {event.participants}
-            </span>
-            {event.lat && event.lng && <a className="text-link" target="_blank" rel="noopener noreferrer"
-              href={`https://www.openstreetmap.org/?mlat=${event.lat}&mlon=${event.lng}#map=17/${event.lat}/${event.lng}`}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                <circle cx="12" cy="10" r="2.5" />
-              </svg>
-              {t('Show on map')} ↗︎</a>}
-          </div>
-          {event.finished ? <details className={styles.eventResults}>
-            <summary>{t('Completed · view results')}</summary>
-            {Object.entries(metrics).map(([key, label]) =>
-              <p key={key}>{t(label)} <strong>{event[key as keyof typeof metrics]}</strong></p>)}
-          </details> : user?.role === 'admin' && event.day <= data.today
-            ? <Results event={event} save={save} />
-            : event.day < data.today ? <span>{t('Registration closed')}</span>
-              : user?.role === 'resident' && <button className={event.joined ? 'secondary' : 'primary'}
-                onClick={() => save('events/' + event.id + '/join', { join: !event.joined })}>
-                {t(event.joined ? 'Leave event' : 'Join event')}</button>}
-        </article>)}
+        {!upcoming.length && <p>{t('No upcoming events. Check back soon.')}</p>}
+        {upcoming.map(event => <EventCard key={event.id} event={event} today={data.today} save={save} />)}
       </section>
+      {past.length > 0 && <section className={`${styles.panel} ${styles.eventPanel}`} aria-labelledby="past-events">
+        <h2 id="past-events" className="section-title">{t('Past events')}</h2>
+        {past.map(event => <EventCard key={event.id} event={event} today={data.today} save={save} />)}
+      </section>}
       <ImpactPanel demo={data.events.some(event => event.finished && event.title.startsWith('[Demo] '))} impact={data.impact} />
       <AccessMap places={data.places} save={save} />
     </fieldset>

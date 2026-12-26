@@ -43,6 +43,22 @@ test('residents can join, see impact and update facilities without WebGL', async
   expect(screen.queryByText('Out of service')).toBeNull()
 })
 
+test('today is open and past events appear separately, newest first', async () => {
+  const event = snapshot.events[0]
+  vi.mocked(getCivic).mockResolvedValueOnce({
+    ...snapshot, events: [
+      { ...event, id: 1, day: '2026-12-18', title: 'Earlier' },
+      event,
+      { ...event, id: 2, day: '2026-12-19', title: 'Finished', finished: 1 },
+    ],
+  })
+  show('resident')
+  await screen.findByText('Past events')
+  expect(screen.getAllByRole('article').slice(0, 3).map(card => card.querySelector('h3')?.textContent))
+    .toEqual(['Cleanup', 'Finished', 'Earlier'])
+  expect(screen.getAllByText('Join event')).toHaveLength(1)
+})
+
 test('staff submit measured results and cannot join as volunteers', async () => {
   show('admin')
   fireEvent.click(await screen.findByText('Record results'))

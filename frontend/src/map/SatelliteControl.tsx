@@ -28,15 +28,20 @@ function switchLayer(map: Map, enabled: boolean) {
   map.setPaintProperty('cluster-glow', 'circle-color', enabled ? '#091424' : '#FF5A5F')
 }
 
-export default function SatelliteControl({ map }: { map: Map }) {
+type SatelliteProps = { map: Map; active: boolean; setActive: (active: boolean) => void }
+
+export default function SatelliteControl({ map, active, setActive }: SatelliteProps) {
   const t = useT()
   const [host] = useState(() => {
     const element = document.createElement('div')
     element.className = 'maplibregl-ctrl'
     return element
   })
-  const [active, setActive] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (active !== Boolean(map.getLayer('satellite'))) switchLayer(map, active)
+  }, [map, active])
 
   useEffect(() => {
     // Share MapLibre's bottom-right stack so the control sits above wrapping credits.
@@ -53,11 +58,10 @@ export default function SatelliteControl({ map }: { map: Map }) {
       map.off('error', onError)
       if (map.hasControl(control)) map.removeControl(control)
     }
-  }, [map, host])
+  }, [map, host, setActive])
 
   function toggle() {
     setFailed(false)
-    switchLayer(map, !active)
     setActive(!active)
   }
 

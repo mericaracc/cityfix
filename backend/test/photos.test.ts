@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import request from 'supertest';
-import { db } from '../src/database/database.ts';
+import { db } from '../src/database/connection.ts';
 import { findReport, reportDetails } from '../src/database/store.ts';
 import { publicReport } from '../src/reports/publicReport.ts';
 import {

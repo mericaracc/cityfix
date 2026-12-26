@@ -8,17 +8,17 @@ Follow the [first-run instructions](../README.md#run-locally) once. Open two ter
 
 | Terminal | Start | Expected result |
 | --- | --- | --- |
-| Backend | `npm run dev:backend` | Express listens on port 4000. Open [/api/health](http://localhost:4000/api/health). |
-| Frontend | `npm run dev:frontend` | Vite serves [CityFix](http://localhost:5180). Open the [proxied health check](http://localhost:5180/api/health). |
+| Backend | `npm run dev:backend` | Express listens on port 4000. Open [/api/health](http://127.0.0.1:4000/api/health). |
+| Frontend | `npm run dev:frontend` | Vite serves [CityFix](http://127.0.0.1:5180). Open the [proxied health check](http://127.0.0.1:5180/api/health). |
 
 Both checks should return `{"ok":true}`. Inside either package directory, the equivalent command is `npm run dev`. From the root, `npm run dev` launches both processes together. Run one setup at a time.
 
 ```text
 Browser
-  └─ localhost:5180 · Vite
+  └─ 127.0.0.1:5180 · Vite
        ├─ React pages, components, CSS and client updates
        └─ /api/* and /uploads/* · reverse proxy
-            └─ localhost:4000 · Express
+            └─ 127.0.0.1:4000 · Express
                  ├─ routes → session and role checks → validation
                  ├─ SQLite · backend/data/cityfix.db
                  └─ reviewed photos · backend/uploads/
@@ -30,14 +30,14 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 
 1. [ReportPage](../frontend/src/pages/ReportPage.tsx) collects a location, category, details and optional photo. [api.ts](../frontend/src/api.ts) sends the request to `POST /api/reports`.
 2. [index.ts](../backend/src/index.ts) starts the listener. [app.ts](../backend/src/app.ts) mounts the [report router](../backend/src/routes/reports.ts) at `/api/reports`. The router loads the session and requires a resident before accepting an upload.
-3. [uploads](../backend/src/uploads/uploads.ts) checks the file and removes metadata. [validation](../backend/src/validation/validation.ts) checks the fields. The server uses the signed-in resident's ID.
-4. [store.ts](../backend/src/database/store.ts) writes the report. [database.ts](../backend/src/database/database.ts) opens SQLite and defines tables. [notifications](../backend/src/notifications/notifications.ts) handles inbox updates.
+3. [uploads](../backend/src/uploads/photoStorage.ts) checks the file and removes metadata. [validation](../backend/src/validation/fields.ts) checks the fields. The server uses the signed-in resident's ID.
+4. [store.ts](../backend/src/database/store.ts) writes the report. [connection.ts](../backend/src/database/connection.ts) opens SQLite. [schema.ts](../backend/src/database/schema.ts) creates or migrates tables. [notifications](../backend/src/notifications/inbox.ts) handles inbox updates.
 5. [publicReport](../backend/src/reports/publicReport.ts) selects fields the viewer can see. A new report returns HTTP 201. Repeating the same request ID can return the original report with HTTP 200.
 6. [TrackPage](../frontend/src/pages/TrackPage.tsx) reads a report by code. [CityMap](../frontend/src/components/CityMap.tsx) displays reports on the street or satellite layer.
 
 ## Who may access the admin panel?
 
-[RequireAuth](../frontend/src/auth/RequireAuth.tsx) handles page navigation. The [admin router](../backend/src/routes/admin.ts) independently runs `loadUser`, `requireUser` and `requireAdmin` before every handler. [Session code](../backend/src/auth/auth.ts) reads the cookie and looks up the user. [Login limits](../backend/src/auth/limiter.ts) restrict repeated attempts.
+[RequireAuth](../frontend/src/auth/RequireAuth.tsx) handles page navigation. The [admin router](../backend/src/routes/admin.ts) independently runs `loadUser`, `requireUser` and `requireAdmin` before every handler. [Session code](../backend/src/auth/session.ts) reads the cookie and looks up the user. [Login limits](../backend/src/auth/limiter.ts) restrict repeated attempts.
 
 | Visitor | Direct visit to `/admin` | `GET /api/admin/summary` |
 | --- | --- | --- |
@@ -46,6 +46,12 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 | Administrator | Dashboard | 200 |
 
 [Admin tests](../backend/test/admin.test.ts) check all six routes with guest, resident and revoked admin sessions. The API tests create an Express app directly and use `backend/data/cityfix-test.db`. They run serially because the files share that test database.
+
+## How the database stays consistent
+
+- A migration is a set of changes to the database structure. SQLite must sometimes rebuild a table to add constraints. The migration runs inside one transaction. A failed copy or foreign key check rolls back the changes, including the version number. The connection restores foreign key enforcement even on error.
+- To display a list, [reportList](../backend/src/database/store.ts) groups up to 500 report IDs per batch. It loads history, support votes, reopening votes and impact data by table. A JavaScript Map associates each row with its report. Only public fields leave the API.
+- Development uses `cityfix.db`. The presentation uses `cityfix-demo.db`, a separate photo folder and a different cookie name because browser cookies share a host across ports. Start it with `npm run demo` and open [the demo](http://127.0.0.1:5182). The [presentation script](DEMO_SCRIPT.md) includes the expected counts.
 
 ## Debug one layer at a time
 

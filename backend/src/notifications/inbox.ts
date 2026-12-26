@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { db } from '../database/database.ts';
+import { db } from '../database/connection.ts';
 import type { Actor, Language, Notification, Report } from '../types.ts';
 
 export function publicNotification(notification: Notification, language: Language = 'en') {

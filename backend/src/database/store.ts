@@ -1,9 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { isNewAccount } from '../auth/auth.ts';
-import { db } from './database.ts';
-import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from '../notifications/notifications.ts';
+import { isNewAccount } from '../auth/session.ts';
+import { db } from './connection.ts';
+import { notifyNewReport, notifyPhotoRemoval, notifyStatusChange } from '../notifications/inbox.ts';
 import type {
-  Actor, Change, NewReport, ReportImpact, PublicUser, Report, ReportDetails, StatusChange, User,
+  Actor, Change, NewReport, PublicUser, Report, ReportDetails, StatusChange, User,
 } from '../types.ts';
 
 // better-sqlite3 is synchronous: each query finishes before the next line of JavaScript runs.
@@ -18,37 +18,61 @@ export function findReport(code: string) {
   return db.prepare('SELECT * FROM reports WHERE code = ?').get(code) as Report | undefined;
 }
 
-// Joins the impact rows back into the "disabled,older" form the API sends and receives.
-function reportImpact(reportId: string): ReportImpact | undefined {
-  const impact = db.prepare('SELECT severity FROM reportImpact WHERE reportId = ?').get(reportId) as
-    { severity: string } | undefined;
-  if (!impact) return undefined;
-  const groups = db.prepare('SELECT groupName FROM reportAffectedGroups WHERE reportId = ? ORDER BY rowid')
-    .all(reportId) as { groupName: string }[];
-  const effects = db.prepare('SELECT effect FROM reportAccessEffects WHERE reportId = ? ORDER BY rowid')
-    .all(reportId) as { effect: string }[];
-  return {
-    affectedGroups: groups.map(row => row.groupName).join(','),
-    accessEffects: effects.map(row => row.effect).join(','),
-    severity: impact.severity,
-  };
+// Fetch each related table once per batch. Keep the caller's report order and
+// avoid multiplying votes when a report has several history and impact rows.
+export function reportList(rows: Report[], userId?: string): ReportDetails[] {
+  const details: ReportDetails[] = rows.map(report => ({
+    ...report, history: [], supporters: 0, stillBroken: 0, supportedByMe: false, stillBrokenByMe: false,
+  }));
+  // Keep each IN list below the 999-variable limit on older SQLite builds.
+  for (let start = 0; start < details.length; start += 500) {
+    const batch = details.slice(start, start + 500);
+    const byId = new Map(batch.map(report => [report.id, report]));
+    const ids = batch.map(report => report.id);
+    const placeholders = ids.map(() => '?').join(', ');
+    const where = 'WHERE reportId IN (' + placeholders + ')';
+
+    const history = db.prepare('SELECT * FROM statusChanges ' + where + ' ORDER BY reportId, at, id')
+      .all(...ids) as StatusChange[];
+    for (const change of history) byId.get(change.reportId)!.history.push(change);
+
+    type Vote = { reportId: string; userId: string };
+    const supports = db.prepare('SELECT reportId, userId FROM supports ' + where).all(...ids) as Vote[];
+    for (const vote of supports) {
+      const report = byId.get(vote.reportId)!;
+      report.supporters++;
+      if (vote.userId === userId) report.supportedByMe = true;
+    }
+    const votes = db.prepare('SELECT reportId, userId FROM stillBrokenVotes ' + where).all(...ids) as Vote[];
+    for (const vote of votes) {
+      const report = byId.get(vote.reportId)!;
+      report.stillBroken++;
+      if (vote.userId === userId) report.stillBrokenByMe = true;
+    }
+
+    const impacts = db.prepare(`SELECT reportId, severity FROM reportImpact ${where}`)
+      .all(...ids) as { reportId: string; severity: string }[];
+    if (!impacts.length) continue;
+    for (const row of impacts) byId.get(row.reportId)!.severity = row.severity;
+    // Preserve the order of choices in the API's comma-separated strings.
+    const groups = db.prepare(`SELECT reportId, groupName FROM reportAffectedGroups ${where} ORDER BY rowid`)
+      .all(...ids) as { reportId: string; groupName: string }[];
+    for (const row of groups) {
+      const report = byId.get(row.reportId)!;
+      report.affectedGroups = report.affectedGroups ? report.affectedGroups + ',' + row.groupName : row.groupName;
+    }
+    const effects = db.prepare(`SELECT reportId, effect FROM reportAccessEffects ${where} ORDER BY rowid`)
+      .all(...ids) as { reportId: string; effect: string }[];
+    for (const row of effects) {
+      const report = byId.get(row.reportId)!;
+      report.accessEffects = report.accessEffects ? report.accessEffects + ',' + row.effect : row.effect;
+    }
+  }
+  return details;
 }
 
-// Adds the history and the vote counts from the other tables to one report row.
 export function reportDetails(report: Report, userId?: string): ReportDetails {
-  const history = db.prepare('SELECT * FROM statusChanges WHERE reportId = ? ORDER BY at, id')
-    .all(report.id) as StatusChange[];
-  return {
-    ...report,
-    ...reportImpact(report.id),
-    history,
-    supporters: countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ?', report.id),
-    stillBroken: countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ?', report.id),
-    supportedByMe: userId !== undefined &&
-      countRows('SELECT COUNT(*) AS count FROM supports WHERE reportId = ? AND userId = ?', report.id, userId) > 0,
-    stillBrokenByMe: userId !== undefined &&
-      countRows('SELECT COUNT(*) AS count FROM stillBrokenVotes WHERE reportId = ? AND userId = ?', report.id, userId) > 0,
-  };
+  return reportList([report], userId)[0];
 }
 
 export function insertUser(user: User) {

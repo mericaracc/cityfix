@@ -1,10 +1,10 @@
-import { db } from './database/database.ts';
+import { db } from './database/connection.ts';
 import cookieParser from 'cookie-parser';
 import express from 'express';
-import { createSessions } from './auth/auth.ts';
+import { createSessions } from './auth/session.ts';
 import type { NextFunction, Request, Response } from 'express';
 import type { ApiRequest } from './types.ts';
-import { defaultUploadsDir } from './uploads/uploads.ts';
+import { defaultUploadsDir } from './uploads/photoStorage.ts';
 import { civicRoutes } from './routes/civic.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
