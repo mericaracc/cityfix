@@ -8,7 +8,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 1. Start the server
 
-[backend/src/index.ts lines 1–7](../backend/src/index.ts#L1-L7) · [backend/src/app.ts lines 27–47](../backend/src/app.ts#L27-L47) · [backend/src/app.ts lines 58–69](../backend/src/app.ts#L58-L69)
+[backend/src/index.ts lines 1–14](../backend/src/index.ts#L1-L14) · [backend/src/app.ts lines 27–47](../backend/src/app.ts#L27-L47) · [backend/src/app.ts lines 58–69](../backend/src/app.ts#L58-L69)
 
 `tsx` runs the entry file. It loads the environment and starts listening. `createApp` builds the Express app, so a test can use it without starting the demo. The parsers run before the routes. Unknown `/api` and `/uploads` paths get a JSON 404. The backend serves no pages; Vite serves the frontend on its own port.
 
@@ -16,7 +16,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 2. Open the SQLite file and create the tables
 
-[Open SQLite](../backend/src/database/connection.ts) | [Tables and migration](../backend/src/database/schema.ts) | [Row types](../backend/src/types.ts)
+[Open SQLite](../backend/src/database/connection.ts) | [Tables](../backend/src/database/schema.ts) | [Row types](../backend/src/types.ts)
 
 `new Database(...)` opens `backend/data/cityfix.db` or creates it on first use. The schema module creates the tables and checks references before committing the database version. Column names match the TypeScript fields. A `PRIMARY KEY` identifies a row. Reports use `TEXT` for IDs and `REAL` for coordinates. With `INTEGER PRIMARY KEY AUTOINCREMENT`, SQLite assigns each history entry a new number. `NOT NULL` means a value is required.
 
@@ -32,7 +32,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 ### Stop 4. Sign in and check the role
 
-[backend/src/routes/auth.ts lines 60–90](../backend/src/routes/auth.ts#L60-L90) · [backend/src/auth/session.ts lines 7–29](../backend/src/auth/session.ts#L7-L29) · [backend/src/auth/session.ts lines 36–74](../backend/src/auth/session.ts#L36-L74) · [backend/src/auth/session.ts lines 76–93](../backend/src/auth/session.ts#L76-L93)
+[backend/src/routes/auth.ts lines 60–90](../backend/src/routes/auth.ts#L60-L90) · [backend/src/auth/session.ts lines 8–30](../backend/src/auth/session.ts#L8-L30) · [backend/src/auth/session.ts lines 37–75](../backend/src/auth/session.ts#L37-L75) · [backend/src/auth/session.ts lines 77–94](../backend/src/auth/session.ts#L77-L94)
 
 Follow the email lookup and password check. After a successful login, the browser gets a random ID in the `cf_session` cookie. The server maps it to a user ID and expiry. On later requests `loadUser` looks up the current profile. A restart clears that in-memory map.
 
@@ -56,7 +56,7 @@ The `/mine` route uses `.all(authorId)` to read every matching row. `findReport`
 
 ### Stop 7. Follow a photo
 
-[backend/src/uploads/photoStorage.ts lines 18–46](../backend/src/uploads/photoStorage.ts#L18-L46) · [backend/src/uploads/stripMetadata.ts lines 3–8](../backend/src/uploads/stripMetadata.ts#L3-L8) · [backend/src/uploads/photoStorage.ts lines 50–70](../backend/src/uploads/photoStorage.ts#L50-L70)
+[backend/src/uploads/photoStorage.ts lines 19–47](../backend/src/uploads/photoStorage.ts#L19-L47) · [backend/src/uploads/stripMetadata.ts lines 3–8](../backend/src/uploads/stripMetadata.ts#L3-L8) · [backend/src/uploads/photoStorage.ts lines 51–71](../backend/src/uploads/photoStorage.ts#L51-L71)
 
 Multer holds one upload in memory. The first bytes identify the format. The server strips metadata, writes the cleaned bytes to a hidden file and renames it. The database stores the URL. The `finally` block removes a new file if the write failed or the form was a retry.
 
@@ -72,7 +72,7 @@ The admin route uses JavaScript’s `Array.sort` to put Open first, then In prog
 
 ### Stop 9. Compare the seed, reset and test setup
 
-[backend/scripts/seed.ts lines 33–74](../backend/scripts/seed.ts#L33-L74) · [backend/scripts/seed.ts lines 76–115](../backend/scripts/seed.ts#L76-L115) · [backend/scripts/resetDemo.ts lines 23–43](../backend/scripts/resetDemo.ts#L23-L43) · [backend/test/helpers.ts lines 38–67](../backend/test/helpers.ts#L38-L67) · [backend/test/reports.test.ts lines 241–272](../backend/test/reports.test.ts#L241-L272) · [backend/package.json lines 9–17](../backend/package.json#L9-L17)
+[backend/scripts/seed.ts lines 33–74](../backend/scripts/seed.ts#L33-L74) · [backend/scripts/seed.ts lines 77–121](../backend/scripts/seed.ts#L77-L121) · [backend/scripts/resetDemo.ts lines 24–45](../backend/scripts/resetDemo.ts#L24-L45) · [backend/test/helpers.ts lines 38–67](../backend/test/helpers.ts#L38-L67) · [backend/test/reports.test.ts lines 241–272](../backend/test/reports.test.ts#L241-L272) · [backend/package.json lines 9–17](../backend/package.json#L9-L17)
 
 The seed creates three accounts that can sign in and 51 supporters who cannot. `replaceDatabase` clears all six tables with `DELETE FROM` and inserts the sample rows. The demo reset also removes extra uploads. Server tests share `backend/data/cityfix-test.db` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
 

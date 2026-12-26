@@ -75,12 +75,9 @@ export async function seedDatabase(uploadsDir = defaultUploadsDir, sourceDir = s
   return reports;
 }
 
-// Load the entire fixture at once so a failed import cannot leave half a demo.
+// Empties every table, then stores the seed (or a test snapshot) in them.
+// If an import stops halfway, running the seed again replaces everything.
 export function replaceDatabase(data: Snapshot) {
-  db.transaction(loadSnapshot)(data);
-}
-
-function loadSnapshot(data: Snapshot) {
   db.exec('DELETE FROM meetingPoints; DELETE FROM volunteers; DELETE FROM activities; DELETE FROM observations; DELETE FROM facilities WHERE sample = 0');
   db.exec('DELETE FROM follows');
   db.exec('DELETE FROM ratings');
