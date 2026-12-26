@@ -2,7 +2,7 @@
 
 CityFix helps Sarajevo residents work toward a cleaner, safer and more accessible city. A resident can mark a broken ramp, overflowing bin, pothole or faulty streetlight on a map, add a photo and follow the repair with a tracking code. Neighbors can support the same report, staff can post updates, and everyone can see what has been fixed.
 
-[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [Project specification](SPEC.md)
+[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [How CityFix works](docs/ARCHITECTURE.md)
 
 ## What you can do
 
@@ -188,8 +188,6 @@ The tree shows the main files. Each CSS Module sits beside the component or page
 ```text
 cityfix/
 ├── package.json                  Root commands
-├── SPEC.md                       Requirements by phase
-├── CLAUDE.md                     Project notes
 ├── README.md                     Setup and API reference
 ├── docs/                         Code tour, architecture, demo and audits
 ├── backend/

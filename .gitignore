@@ -11,3 +11,4 @@ backend/uploads/*
 backend/data/db.json.tmp
 backend/data/*.db
 backend/data/*.db-journal
+CLAUDE.md
