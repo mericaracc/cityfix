@@ -2,10 +2,11 @@
 // A reset while the server runs could delete a photo that is being saved,
 // so the server must be stopped first.
 import 'dotenv/config';
+import { demo, port } from '../src/config.ts';
 import { readdir, rm } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { basename, join } from 'node:path';
-import { defaultUploadsDir } from '../src/uploads/uploads.ts';
+import { defaultUploadsDir } from '../src/uploads/photoStorage.ts';
 import { seedDatabase } from './seed.ts';
 
 // True when something already listens on the API port (the CityFix server).
@@ -20,7 +21,8 @@ function serverIsRunning(port: number) {
   });
 }
 
-if (await serverIsRunning(Number(process.env.PORT) || 4000)) {
+if (!demo) throw new Error('Use npm run demo:reset to reset only the presentation database');
+if (await serverIsRunning(port)) {
   console.error('Stop the server first (Ctrl+C), then run npm run demo:reset again.');
   process.exit(1);
 }
@@ -40,4 +42,4 @@ for (const name of await readdir(defaultUploadsDir)) {
 }
 
 console.log(`Demo reset: 16 seed reports restored, ${removed} uploaded photo(s) removed.`);
-console.log('Start the server again with npm run dev. Old sign-ins ended when the server stopped.');
+console.log('Start the server again with npm run demo. Old sign-ins ended when the server stopped.');

@@ -1,11 +1,11 @@
 import type { Request } from 'express';
-import type { createSessions, publicUser } from './auth/auth.ts';
+import type { createSessions, publicUser } from './auth/session.ts';
 
 export type Role = 'resident' | 'admin';
 export type Category = 'roads' | 'garbage' | 'streetlights' | 'accessibility' | 'icy_roads';
 export type Status = 'open' | 'in_progress' | 'fixed';
 
-// One type per table in database.ts: a row from `SELECT *` has exactly these fields.
+// One type per table in database/schema.ts: a row from `SELECT *` has exactly these fields.
 export type User = {
   id: string;
   name: string;

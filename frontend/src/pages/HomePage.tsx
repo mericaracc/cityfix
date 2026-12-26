@@ -34,9 +34,9 @@ function findPlace(query: string) {
 }
 
 export default function HomePage() {
-  const { t, locale } = useLanguage()
+  const { t, locale, language } = useLanguage()
   const { loading: checkingSession } = useAuth()
-  const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports)
+  const { data, error, loading, setData } = useFetch(checkingSession ? null : getReports, language)
   const [category, setCategory] = useState<Category | null>(null)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')

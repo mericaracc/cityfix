@@ -4,17 +4,17 @@ Follow one broken ramp from the first photo to the repair. Presenter A plays Amr
 
 ## Before the audience arrives
 
-- [ ] Complete the [first-run setup](../README.md#run-locally). Stop any previous demo server and check that ports 4000 and 5180 are free.
+- [ ] Install dependencies with `npm run install:all` if needed. Skip `npm run seed`. The demo creates its own database. Stop any previous demo server and check that ports 4001 and 5182 are free.
 - [ ] Rehearse once and save a backup screen recording locally. Check that it plays without Wi-Fi.
 - [ ] Put two matching photos in one easy-to-find folder. Name them `before.jpg` (broken ramp) and `after.jpg` (repaired ramp). Use real JPEG, PNG or WebP images under 3 MB each. Avoid faces, license plates and private details.
 - [ ] Close other apps and extra tabs. Clear browser storage, including cookies, for the local demo site. Start at 100% zoom and check that Tab reaches links and buttons.
-- [ ] Keep two terminals open in the project root. Run `npm run dev:backend` first and `npm run dev:frontend` second. Check [API health](http://localhost:4000/api/health) and [Vite forwarding](http://localhost:5180/api/health).
-- [ ] Only on a disposable demo database, stop the backend after rehearsal and run `npm run demo:reset`. This replaces the data and removes uploaded photos. Restart with `npm run dev:backend`, then reload the frontend and sign in again.
-- [ ] Open [City status](http://localhost:5180/status). Check for 16 total reports and 5 fixed. Leave this page visible. Keep the [demo accounts](../README.md#demo-accounts) and a pen handy. Use **Sign out** before each change of account.
+- [ ] Keep two terminals open in the project root. Run `npm run demo:backend` first and `npm run demo:frontend` second. Check [API health](http://127.0.0.1:4001/api/health) and [Vite forwarding](http://127.0.0.1:5182/api/health).
+- [ ] To restore the presentation data after rehearsal, stop the demo backend and run `npm run demo:reset`. This replaces the data and removes uploaded photos. Restart with `npm run demo:backend`, then reload the frontend and sign in again.
+- [ ] Open [City status](http://127.0.0.1:5182/status). Check for 16 total reports and 5 fixed. Leave this page visible. Keep the [demo accounts](../README.md#demo-accounts) and a pen handy. Use **Sign out** before each change of account.
 
 All numbers below come from the course demo. They describe the sample data only. If you add context about Sarajevo itself, use a figure from [the source notes](SOURCES.md).
 
-**If asked about the two terminals**, show both health checks and explain how they relate. “React runs through Vite on port 5180. Vite forwards API requests to Express on port 4000. Express checks the session and reads SQLite. We can restart either process separately.” See the [architecture guide](ARCHITECTURE.md).
+**If asked about the two terminals**, show both health checks and explain how they relate. “React runs through Vite on port 5182. Vite forwards API requests to Express on port 4001. Express checks the session and reads SQLite. We can restart either process separately.” See the [architecture guide](ARCHITECTURE.md).
 
 ## 0:00–0:35 · A opens City status
 
@@ -86,7 +86,7 @@ All numbers below come from the course demo. They describe the sample data only.
 
 ## 5:55–6:40 · A reports using only the keyboard
 
-**Do** — Stay signed in as Amra. Put the mouse aside. Use **Ctrl+L** or **Command+L**, enter `http://localhost:5180/report` and press **Enter**. Press **Tab** to reveal **Skip to content**, then **Enter**. Increase browser zoom to **200%** with **Ctrl/Command** and **+**.
+**Do** — Stay signed in as Amra. Put the mouse aside. Use **Ctrl+L** or **Command+L**, enter `http://127.0.0.1:5182/report` and press **Enter**. Press **Tab** to reveal **Skip to content**, then **Enter**. Increase browser zoom to **200%** with **Ctrl/Command** and **+**.
 
 1. Tab past the map controls to **Neighborhood**. Use the arrow keys to choose **Grbavica** and confirm it. Point out the pin coordinates. Tab to **Next** and press **Enter**.
 2. Tab to **Roads** and press **Space**. Tab to **Next** and press **Enter**.

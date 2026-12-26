@@ -1,14 +1,14 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { broadcastAlert } from '../notifications/notifications.ts';
-import { db } from '../database/database.ts';
+import { broadcastAlert } from '../notifications/inbox.ts';
+import { db } from '../database/connection.ts';
 import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router } from 'express';
-import { requireAdmin, requireUser } from '../auth/auth.ts';
+import { requireAdmin, requireUser } from '../auth/session.ts';
 import { publicReport, reportNotFound } from '../reports/publicReport.ts';
-import { countRows, deleteReport, reportDetails, reviewReportPhoto, updateReportStatus } from '../database/store.ts';
-import { withPhoto } from '../uploads/uploads.ts';
-import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation/validation.ts';
+import { countRows, deleteReport, reportList, reviewReportPhoto, updateReportStatus } from '../database/store.ts';
+import { withPhoto } from '../uploads/photoStorage.ts';
+import { isCategory, isStatus, normalizeCode, statuses, trimmed } from '../validation/fields.ts';
 
 export function adminRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
@@ -53,10 +53,10 @@ export function adminRoutes(sessions: Sessions, uploadsDir: string) {
     }
 
     const rows = db.prepare('SELECT * FROM reports').all() as Report[];
-    const queue = rows
+    const filtered = rows
       .filter(report => (status === undefined || report.status === status) &&
-        (category === undefined || report.category === category))
-      .map(report => reportDetails(report, req.user!.id));
+        (category === undefined || report.category === category));
+    const queue = reportList(filtered, req.user!.id);
     // Open first, then in progress, then fixed. More support first, then the longest waiting.
     queue.sort((a, b) => statuses.indexOf(a.status) - statuses.indexOf(b.status) ||
       b.supporters - a.supporters || a.createdAt.localeCompare(b.createdAt));

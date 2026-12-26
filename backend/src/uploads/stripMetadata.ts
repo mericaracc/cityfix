@@ -1,4 +1,4 @@
-// uploads.ts already checked the signature. Return null for broken structure
+// photoStorage.ts already checked the signature. Return null for broken structure
 // so the caller can reject the upload without saving any of its bytes.
 export function stripMetadata(bytes: Buffer, extension: string) {
   if (extension === '.jpg') return stripJpeg(bytes);

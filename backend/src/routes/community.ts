@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { requireAdmin, requireResident, requireUser } from '../auth/auth.ts';
-import { db } from '../database/database.ts';
+import { requireAdmin, requireResident, requireUser } from '../auth/session.ts';
+import { db } from '../database/connection.ts';
 import { neighborhoods } from '../reports/neighborhoods.ts';
 import { hasOffensiveWords } from '../validation/profanity.ts';
 import { findReport } from '../database/store.ts';

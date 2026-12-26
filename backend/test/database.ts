@@ -1,4 +1,4 @@
-import { db, testing } from '../src/database/database.ts';
+import { db, testing } from '../src/database/connection.ts';
 import type {
   Notification, Report, Snapshot, StatusChange, User,
 } from '../src/types.ts';

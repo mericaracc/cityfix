@@ -751,7 +751,7 @@ The user asked to use only what the lecture shows, so Prisma and PostgreSQL are 
 - **Packages:** `better-sqlite3` (+ `@types/better-sqlite3`). Removed: `prisma`, `@prisma/client`,
   `@prisma/adapter-pg`, the `prisma/` folder, `prisma.config.ts`, `src/db.ts`, `src/databaseUrl.ts`,
   generated client, `db:test` and `postinstall` scripts, the PostgreSQL service in CI.
-- **`backend/src/database/database.ts`:** opens `backend/data/cityfix.db` (tests: `backend/data/cityfix-test.db`, chosen
+- **`backend/src/database/connection.ts`:** opens `backend/data/cityfix.db` (tests: `backend/data/cityfix-test.db`, chosen
   when `NODE_ENV=test` or under the Node test runner) and runs one `db.exec` with
   `CREATE TABLE IF NOT EXISTS` for `users`, `reports`, `statusChanges`, `supports`, `stillBrokenVotes`,
   `notifications`. Column names equal the TypeScript field names, so a `SELECT *` row is the object.

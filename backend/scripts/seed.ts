@@ -3,12 +3,12 @@ import { addDemoEvents } from './demoEvents.ts';
 import { copyFile, mkdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hashPassword } from '../src/auth/auth.ts';
-import { db } from '../src/database/database.ts';
-import { insertNotification } from '../src/notifications/notifications.ts';
+import { hashPassword } from '../src/auth/session.ts';
+import { db } from '../src/database/connection.ts';
+import { insertNotification } from '../src/notifications/inbox.ts';
 import { insertReport, insertStatusChange, insertUser } from '../src/database/store.ts';
 import type { PublicUser, Snapshot, StoredUser } from '../src/types.ts';
-import { defaultUploadsDir } from '../src/uploads/uploads.ts';
+import { defaultUploadsDir } from '../src/uploads/photoStorage.ts';
 
 const seedPhotosDir = fileURLToPath(new URL('../data/seed-photos/', import.meta.url));
 type Seed = Omit<Snapshot, 'users'> & { users: (PublicUser & { password: string })[] };
@@ -75,8 +75,12 @@ export async function seedDatabase(uploadsDir = defaultUploadsDir, sourceDir = s
   return reports;
 }
 
-// Empties every table, then stores the seed (or a test snapshot) in them.
+// Load the entire fixture at once so a failed import cannot leave half a demo.
 export function replaceDatabase(data: Snapshot) {
+  db.transaction(loadSnapshot)(data);
+}
+
+function loadSnapshot(data: Snapshot) {
   db.exec('DELETE FROM meetingPoints; DELETE FROM volunteers; DELETE FROM activities; DELETE FROM observations; DELETE FROM facilities WHERE sample = 0');
   db.exec('DELETE FROM follows');
   db.exec('DELETE FROM ratings');

@@ -125,7 +125,6 @@ function HomeReports({
           <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
         </svg>
       </button>
-      <SatelliteControl map={map} />
       {open && <ReportPreview report={open} onClose={() => onOpen(null)} onSupportChange={onSupportChange} />}
     </>
   )
@@ -133,12 +132,17 @@ function HomeReports({
 
 export default function CityMap({ heatmap, setHeatmap, ...props }: CityMapProps & MapViewControlProps) {
   const t = useT()
+  // The localized MapLibre instance is replaced when language or theme changes.
+  const [satellite, setSatellite] = useState(false)
   return (
     <div className={styles.map}>
       <MapViewControl heatmap={heatmap} setHeatmap={setHeatmap} />
       <div className={styles.viewport}>
         <BaseMap view={homeView} fallback={t('Map unavailable — use the list.')}>
-          {(map) => <HomeReports map={map} heatmap={heatmap} {...props} />}
+          {(map) => <>
+            <HomeReports map={map} heatmap={heatmap} {...props} />
+            <SatelliteControl map={map} active={satellite} setActive={setSatellite} />
+          </>}
         </BaseMap>
       </div>
     </div>

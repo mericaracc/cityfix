@@ -1,15 +1,15 @@
 import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { db } from '../database/database.ts';
+import { db } from '../database/connection.ts';
 import type { ApiRequest, Category, Report, Sessions } from '../types.ts';
 import { Router, type Response } from 'express';
-import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../auth/auth.ts';
+import { isNewAccount, requireResident, requireUser, tooNewAccount } from '../auth/session.ts';
 import { distanceMeters, nearestNeighborhood } from '../reports/neighborhoods.ts';
 import { publicReport, reportNotFound } from '../reports/publicReport.ts';
 import { avgDaysToFix, statusCounts } from '../reports/reportStats.ts';
-import { addReport, deleteReport, findReport, markStillBroken, reportDetails, setSupport } from '../database/store.ts';
-import { withPhoto } from '../uploads/uploads.ts';
-import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation/validation.ts';
+import { addReport, deleteReport, findReport, markStillBroken, reportDetails, reportList, setSupport } from '../database/store.ts';
+import { withPhoto } from '../uploads/photoStorage.ts';
+import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation/fields.ts';
 
 function coordinate(value: unknown, form: boolean) {
   // FormData sends numbers as text. JSON must supply actual numbers.
@@ -37,7 +37,7 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
     const rows = category === undefined
       ? db.prepare('SELECT * FROM reports ORDER BY createdAt DESC').all()
       : db.prepare('SELECT * FROM reports WHERE category = ? ORDER BY createdAt DESC').all(category);
-    const reports = (rows as Report[]).map(report => reportDetails(report, req.user?.id));
+    const reports = reportList(rows as Report[], req.user?.id);
     res.json({
       reports: reports.map(report => publicReport(report, req.user, req.language)),
       stats: { total: reports.length, ...statusCounts(reports), avgDaysToFix: avgDaysToFix(reports) ?? 0 },
@@ -90,9 +90,8 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
     const candidates = db.prepare(
       'SELECT * FROM reports WHERE category = ? AND status != ? ORDER BY createdAt DESC',
     ).all(category, 'fixed') as Report[];
-    const reports = candidates
-      .filter(report => distanceMeters(lat, lng, report) <= 150)
-      .map(report => reportDetails(report, req.user?.id));
+    const nearby = candidates.filter(report => distanceMeters(lat, lng, report) <= 150);
+    const reports = reportList(nearby, req.user?.id);
     res.json({ reports: reports.map(report => publicReport(report, req.user, req.language)) });
   });
 
@@ -100,7 +99,7 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
     const authorId = req.user!.id;
     const rows = db.prepare('SELECT * FROM reports WHERE authorId = ? ORDER BY createdAt DESC')
       .all(authorId) as Report[];
-    const reports = rows.map(report => reportDetails(report, authorId));
+    const reports = reportList(rows, authorId);
     res.json({ reports: reports.map(report => publicReport(report, req.user, req.language)) });
   });
 

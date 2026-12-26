@@ -1,11 +1,11 @@
-import { db } from '../database/database.ts';
+import { db } from '../database/connection.ts';
 import type { ApiRequest, Report, Sessions } from '../types.ts';
 import { Router } from 'express';
 import { neighborhoods } from '../reports/neighborhoods.ts';
 import { publicReport } from '../reports/publicReport.ts';
 import { avgDaysToFix, dayMs, statusCounts } from '../reports/reportStats.ts';
-import { reportDetails } from '../database/store.ts';
-import { categories } from '../validation/validation.ts';
+import { reportList } from '../database/store.ts';
+import { categories } from '../validation/fields.ts';
 
 export function statusRoutes(sessions: Sessions) {
   const router = Router();
@@ -30,9 +30,7 @@ export function statusRoutes(sessions: Sessions) {
     });
 
     // The five unfixed reports with the most support; newest first when tied.
-    const top = reports
-      .filter(report => report.status !== 'fixed')
-      .map(report => reportDetails(report, req.user?.id));
+    const top = reportList(reports.filter(report => report.status !== 'fixed'), req.user?.id);
     top.sort((a, b) => b.supporters - a.supporters || b.createdAt.localeCompare(a.createdAt));
     const topOpen = top.slice(0, 5).map(report => publicReport(report, req.user, req.language));
 
