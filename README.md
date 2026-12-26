@@ -18,13 +18,13 @@ CityFix helps Sarajevo residents work toward a cleaner, safer and more accessibl
 
 ### Screenshots
 
-![CityFix home page in the dark theme: a 3D night map of central Sarajevo with category pins, and the list of recent reports](docs/screenshots/home-dark.png)
+![CityFix home page in the dark theme: the weather strip, five category filters, a 3D night map of central Sarajevo with category pins and the list of recent reports](docs/screenshots/home-dark.png)
 
 | Light theme | Phone |
 |---|---|
-| ![CityFix home page in the light theme with the light map and the same report pins](docs/screenshots/home-light.png) | ![CityFix home page on a phone: header, category buttons and the night map with pins](docs/screenshots/phone-dark.png) |
+| ![CityFix home page in the light theme with the light map and the same report pins](docs/screenshots/home-light.png) | ![CityFix home page on a phone: header with Report a problem, category buttons and the night map with pins](docs/screenshots/phone-dark.png) |
 
-Screenshots of the running app with the demo data (`npm run seed`).
+Screenshots of the running app with the presentation data (`npm run demo`).
 
 ## Run locally
 
