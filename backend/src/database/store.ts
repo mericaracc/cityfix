@@ -27,48 +27,64 @@ export function reportList(rows: Report[], userId?: string): ReportDetails[] {
   // Keep each IN list below the 999-variable limit on older SQLite builds.
   for (let start = 0; start < details.length; start += 500) {
     const batch = details.slice(start, start + 500);
-    const byId = new Map(batch.map(report => [report.id, report]));
+    const reportsById = new Map(batch.map(report => [report.id, report]));
     const ids = batch.map(report => report.id);
     const placeholders = ids.map(() => '?').join(', ');
     const where = 'WHERE reportId IN (' + placeholders + ')';
-
-    const history = db.prepare('SELECT * FROM statusChanges ' + where + ' ORDER BY reportId, at, id')
-      .all(...ids) as StatusChange[];
-    for (const change of history) byId.get(change.reportId)!.history.push(change);
-
-    type Vote = { reportId: string; userId: string };
-    const supports = db.prepare('SELECT reportId, userId FROM supports ' + where).all(...ids) as Vote[];
-    for (const vote of supports) {
-      const report = byId.get(vote.reportId)!;
-      report.supporters++;
-      if (vote.userId === userId) report.supportedByMe = true;
-    }
-    const votes = db.prepare('SELECT reportId, userId FROM stillBrokenVotes ' + where).all(...ids) as Vote[];
-    for (const vote of votes) {
-      const report = byId.get(vote.reportId)!;
-      report.stillBroken++;
-      if (vote.userId === userId) report.stillBrokenByMe = true;
-    }
-
-    const impacts = db.prepare(`SELECT reportId, severity FROM reportImpact ${where}`)
-      .all(...ids) as { reportId: string; severity: string }[];
-    if (!impacts.length) continue;
-    for (const row of impacts) byId.get(row.reportId)!.severity = row.severity;
-    // Preserve the order of choices in the API's comma-separated strings.
-    const groups = db.prepare(`SELECT reportId, groupName FROM reportAffectedGroups ${where} ORDER BY rowid`)
-      .all(...ids) as { reportId: string; groupName: string }[];
-    for (const row of groups) {
-      const report = byId.get(row.reportId)!;
-      report.affectedGroups = report.affectedGroups ? report.affectedGroups + ',' + row.groupName : row.groupName;
-    }
-    const effects = db.prepare(`SELECT reportId, effect FROM reportAccessEffects ${where} ORDER BY rowid`)
-      .all(...ids) as { reportId: string; effect: string }[];
-    for (const row of effects) {
-      const report = byId.get(row.reportId)!;
-      report.accessEffects = report.accessEffects ? report.accessEffects + ',' + row.effect : row.effect;
-    }
+    const query = { ids, where, reportsById };
+    loadHistory(query);
+    loadVotes(query, userId);
+    loadImpacts(query);
   }
   return details;
+}
+
+type ReportBatch = {
+  ids: string[];
+  where: string;
+  reportsById: Map<string, ReportDetails>;
+};
+
+function loadHistory({ ids, where, reportsById }: ReportBatch) {
+  const history = db.prepare('SELECT * FROM statusChanges ' + where + ' ORDER BY reportId, at, id')
+    .all(...ids) as StatusChange[];
+  for (const change of history) reportsById.get(change.reportId)!.history.push(change);
+}
+
+function loadVotes({ ids, where, reportsById }: ReportBatch, userId?: string) {
+  type Vote = { reportId: string; userId: string };
+  const supports = db.prepare('SELECT reportId, userId FROM supports ' + where).all(...ids) as Vote[];
+  for (const vote of supports) {
+    const report = reportsById.get(vote.reportId)!;
+    report.supporters++;
+    if (vote.userId === userId) report.supportedByMe = true;
+  }
+  const votes = db.prepare('SELECT reportId, userId FROM stillBrokenVotes ' + where).all(...ids) as Vote[];
+  for (const vote of votes) {
+    const report = reportsById.get(vote.reportId)!;
+    report.stillBroken++;
+    if (vote.userId === userId) report.stillBrokenByMe = true;
+  }
+}
+
+function loadImpacts({ ids, where, reportsById }: ReportBatch) {
+  const impacts = db.prepare(`SELECT reportId, severity FROM reportImpact ${where}`)
+    .all(...ids) as { reportId: string; severity: string }[];
+  if (!impacts.length) return;
+  for (const row of impacts) reportsById.get(row.reportId)!.severity = row.severity;
+  // Preserve the order of choices in the API's comma-separated strings.
+  const groups = db.prepare(`SELECT reportId, groupName FROM reportAffectedGroups ${where} ORDER BY rowid`)
+    .all(...ids) as { reportId: string; groupName: string }[];
+  for (const row of groups) {
+    const report = reportsById.get(row.reportId)!;
+    report.affectedGroups = report.affectedGroups ? report.affectedGroups + ',' + row.groupName : row.groupName;
+  }
+  const effects = db.prepare(`SELECT reportId, effect FROM reportAccessEffects ${where} ORDER BY rowid`)
+    .all(...ids) as { reportId: string; effect: string }[];
+  for (const row of effects) {
+    const report = reportsById.get(row.reportId)!;
+    report.accessEffects = report.accessEffects ? report.accessEffects + ',' + row.effect : row.effect;
+  }
 }
 
 export function reportDetails(report: Report, userId?: string): ReportDetails {

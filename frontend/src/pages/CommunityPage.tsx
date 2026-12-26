@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { getCivic, updateCivic, type Activity, type Impact } from '../api'
+import { getCivic, updateCivic, type Activity, type ActivityMetrics, type Impact, type RequestFields } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { useLanguage, useT } from '../i18n/useLanguage'
 import { errorMessage } from '../errors'
@@ -10,11 +10,20 @@ import type { Point } from '../types'
 import AccessMap from '../components/AccessMap'
 import styles from './CommunityPage.module.css'
 
-const metrics = {
-  sites: 'Sites cleaned', kg: 'Waste collected (kg)', trees: 'Trees planted',
-  parks: 'Parks cleaned', hours: 'Volunteer hours',
-}
-export type SaveCivic = (path: string, fields: Record<string, string | number | boolean>) => Promise<boolean>
+// Only the summary has a completed count. Staff enter the five results below.
+const metrics: { key: keyof ActivityMetrics; label: string }[] = [
+  { key: 'sites', label: 'Sites cleaned' },
+  { key: 'kg', label: 'Waste collected (kg)' },
+  { key: 'trees', label: 'Trees planted' },
+  { key: 'parks', label: 'Parks cleaned' },
+  { key: 'hours', label: 'Volunteer hours' },
+]
+const totals: { key: keyof Impact; label: string }[] = [
+  { key: 'completed', label: 'Completed events' },
+  ...metrics,
+]
+
+export type SaveCivic = (path: string, fields: RequestFields) => Promise<boolean>
 
 const impactIcons = {
   completed: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18M9 15l2 2 4-4',
@@ -28,19 +37,18 @@ const impactIcons = {
 function ImpactPanel({ impact, demo }: { impact: Impact, demo: boolean }) {
   const { t, locale } = useLanguage()
   const format = new Intl.NumberFormat(locale)
-  const labels = { completed: 'Completed events', ...metrics }
   return <section id="impact" tabIndex={-1} className={`${styles.panel} ${styles.impactPanel}`}>
     <h2 className="section-title">{t('Environmental impact')}</h2>
     <p>{t(demo ? 'Totals include completed demo events.' : 'Staff-reported results from completed events only.')}</p>
     <dl className={styles.metrics}>
-      {(Object.keys(labels) as (keyof typeof labels)[]).map(key =>
+      {totals.map(({ key, label }) =>
         <div key={key}>
           <dt>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d={impactIcons[key]} />
             </svg>
-            {t(labels[key])}
+            {t(label)}
           </dt>
           <dd>{format.format(impact[key])}</dd>
         </div>)}
@@ -86,10 +94,11 @@ function Results({ event, save }: { event: Activity; save: SaveCivic }) {
     <form className={styles.form} onSubmit={e => {
       e.preventDefault()
       const values = new FormData(e.currentTarget)
-      const results = Object.fromEntries(Object.keys(metrics).map(key => [key, Number(values.get(key))]))
+      const results: Record<string, number> = {}
+      for (const { key } of metrics) results[key] = Number(values.get(key))
       void save('events/' + event.id + '/finish', results)
     }}>
-      {Object.entries(metrics).map(([key, label]) =>
+      {metrics.map(({ key, label }) =>
         <label key={key}>{t(label)}<input className="form-input" type="number" min="0" max="100000"
           defaultValue="0" required name={key} /></label>)}
       <p>{t('Final results cannot be edited. Check before saving.')}</p>
@@ -108,9 +117,30 @@ function EventDate({ day }: { day: string }) {
   </time>
 }
 
-function EventCard({ event, today, save }: { event: Activity; today: string; save: SaveCivic }) {
+type EventProps = { event: Activity; today: string; save: SaveCivic }
+
+function EventAction({ event, today, save }: EventProps) {
   const t = useT()
   const { user } = useAuth()
+  if (event.finished) {
+    return <details className={styles.eventResults}>
+      <summary>{t('Completed · view results')}</summary>
+      {metrics.map(({ key, label }) =>
+        <p key={key}>{t(label)} <strong>{event[key]}</strong></p>)}
+    </details>
+  }
+  // Staff can still record results after registration closes.
+  if (user?.role === 'admin' && event.day <= today) return <Results event={event} save={save} />
+  if (event.day < today) return <span>{t('Registration closed')}</span>
+  if (user?.role !== 'resident') return null
+  return <button className={event.joined ? 'secondary' : 'primary'}
+    onClick={() => save('events/' + event.id + '/join', { join: !event.joined })}>
+    {t(event.joined ? 'Leave event' : 'Join event')}
+  </button>
+}
+
+function EventCard({ event, today, save }: EventProps) {
+  const t = useT()
   return <article className={styles.eventCard}
     data-completed={Boolean(event.finished)}>
     <EventDate day={event.day} />
@@ -136,16 +166,7 @@ function EventCard({ event, today, save }: { event: Activity; today: string; sav
         </svg>
         {t('Show on map')} ↗︎</a>}
     </div>
-    {event.finished ? <details className={styles.eventResults}>
-      <summary>{t('Completed · view results')}</summary>
-      {Object.entries(metrics).map(([key, label]) =>
-        <p key={key}>{t(label)} <strong>{event[key as keyof typeof metrics]}</strong></p>)}
-    </details> : user?.role === 'admin' && event.day <= today
-      ? <Results event={event} save={save} />
-      : event.day < today ? <span>{t('Registration closed')}</span>
-        : user?.role === 'resident' && <button className={event.joined ? 'secondary' : 'primary'}
-          onClick={() => save('events/' + event.id + '/join', { join: !event.joined })}>
-          {t(event.joined ? 'Leave event' : 'Join event')}</button>}
+    <EventAction event={event} today={today} save={save} />
   </article>
 }
 

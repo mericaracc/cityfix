@@ -5,6 +5,9 @@ import type {
 } from './types'
 
 type Fields = Record<string, string | number>
+export type RequestFields = Record<string, string | number | boolean>
+type RequestBody = RequestFields | FormData
+type PublicAlert = Pick<Notification, 'id' | 'note' | 'at'>
 type Credentials = { email: string; password: string }
 type ReportList = { reports: PublicReport[] }
 type ReportResult = { report: PublicReport }
@@ -19,7 +22,7 @@ function requestLanguage() {
   return document.documentElement.lang === 'bs' ? 'bs' : 'en'
 }
 
-async function request<T>(path: string, body?: Record<string, string | number | boolean> | FormData, method = body ? 'POST' : 'GET'): Promise<T> {
+async function request<T>(path: string, body?: RequestBody, method = body ? 'POST' : 'GET'): Promise<T> {
   // The browser adds the multipart boundary when it sends FormData.
   const headers: Record<string, string> = { 'Accept-Language': requestLanguage() }
   const json = body !== undefined && !(body instanceof FormData)
@@ -128,7 +131,7 @@ export function setSupport(code: string, supported: boolean) {
 
 export const sendAlert = (message: string) => request<{ sent: number }>('/admin/alert', { message })
 export async function getPublicAlerts(): Promise<Notification[]> {
-  const { alerts } = await request<{ alerts: Pick<Notification, 'id' | 'note' | 'at'>[] }>('/notifications/public')
+  const { alerts } = await request<{ alerts: PublicAlert[] }>('/notifications/public')
   return alerts.map(item => ({ ...item, code: '', title: 'Alert', status: 'alert', read: false }))
 }
 
@@ -139,11 +142,30 @@ export function markStillBroken(code: string) {
   return request<ReportResult>('/reports/' + encodeURIComponent(code) + '/still-broken', undefined, 'POST')
 }
 
-export type Impact = Record<'kg' | 'trees' | 'hours' | 'sites' | 'parks' | 'completed', number>
-export type Activity = Omit<Impact, 'completed'> & {
-  id: number; title: string; meeting: string; day: string
-  lat: number | null; lng: number | null; participants: number; joined: number; finished: number
+export interface ActivityMetrics {
+  sites: number
+  kg: number
+  trees: number
+  parks: number
+  hours: number
 }
+
+export interface Impact extends ActivityMetrics {
+  completed: number
+}
+
+export interface Activity extends ActivityMetrics {
+  id: number
+  title: string
+  meeting: string
+  day: string
+  lat: number | null
+  lng: number | null
+  participants: number
+  joined: number
+  finished: number
+}
+
 export type Facility = Point & {
   id: number; name: string; kind: string; sample: number
   working: number | null; unavailable: number | null; mine: number | null; latest: string | null
@@ -151,6 +173,6 @@ export type Facility = Point & {
 export function getCivic() {
   return request<{ events: Activity[]; impact: Impact; places: Facility[]; today: string }>('/civic')
 }
-export function updateCivic(path: string, fields: Record<string, string | number | boolean>) {
+export function updateCivic(path: string, fields: RequestFields) {
   return request<unknown>('/civic/' + path, fields)
 }

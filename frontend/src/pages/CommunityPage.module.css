@@ -20,8 +20,7 @@
   border-radius: 1.25rem;
   scroll-margin-top: 1rem;
 }
-.panel summary { color: rgb(var(--cyan-ink)); font-weight: 700; }
-.panel summary { cursor: pointer; padding-block: .6rem; }
+.panel summary { color: rgb(var(--cyan-ink)); font-weight: 700; cursor: pointer; padding-block: .6rem; }
 .panel p { color: rgb(var(--secondary)); }
 .actions, .notice {
   display: flex;
@@ -33,17 +32,19 @@
 .form { margin: 1rem 0; max-width: 38rem; }
 .form label { display: grid; gap: .35rem; min-width: 0; }
 .impactPanel, .eventPanel { container-type: inline-size; }
+.eventCard, .metrics > div {
+  border: 1px solid var(--edge-color);
+  border-radius: 1rem;
+}
 .eventCard {
   display: grid;
   grid-template-columns: 4.6rem minmax(0, 1fr) minmax(12rem, auto);
   align-items: center;
   gap: .9rem 1.25rem;
   padding: 1.1rem 1.25rem;
-  border: 1px solid var(--edge-color);
-  border-radius: 1rem;
   background: linear-gradient(110deg, rgb(var(--cyan) / .065), rgb(var(--cyan) / .015));
 }
-.eventCard[data-completed="true"] {
+.eventCard[data-completed="true"], .metrics > div {
   background: linear-gradient(110deg, rgb(var(--lime) / .07), rgb(var(--cyan) / .025));
 }
 .eventDate {
@@ -110,9 +111,6 @@
   justify-content: flex-end;
   gap: .35rem;
   padding: 1.15rem 1rem 1.15rem 5rem;
-  border: 1px solid var(--edge-color);
-  border-radius: 1rem;
-  background: linear-gradient(110deg, rgb(var(--lime) / .07), rgb(var(--cyan) / .025));
 }
 .metrics dt {
   font-size: .93rem;

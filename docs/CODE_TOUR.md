@@ -18,7 +18,7 @@ A resident sends a report from React. Express checks the request. The server use
 
 [Open SQLite](../backend/src/database/connection.ts) | [Tables](../backend/src/database/schema.ts) | [Row types](../backend/src/types.ts)
 
-`new Database(...)` opens `backend/data/cityfix.db` or creates it on first use. The schema module creates the tables and checks references before committing the database version. Column names match the TypeScript fields. A `PRIMARY KEY` identifies a row. Reports use `TEXT` for IDs and `REAL` for coordinates. With `INTEGER PRIMARY KEY AUTOINCREMENT`, SQLite assigns each history entry a new number. `NOT NULL` means a value is required.
+`new Database(...)` opens `backend/data/cityfix.db` or creates it on first use. The schema module creates missing tables and rejects the older layout with combined impact choices. Column names match the TypeScript fields. A `PRIMARY KEY` identifies a row. Reports use `TEXT` for IDs and `REAL` for coordinates. With `INTEGER PRIMARY KEY AUTOINCREMENT`, SQLite assigns each history entry a new number. `NOT NULL` means a value is required.
 
 **Check yourself** — Which column links a history entry to a report? Can that column be `NULL`?
 
@@ -40,7 +40,7 @@ Follow the email lookup and password check. After a successful login, the browse
 
 ### Stop 5. Check what the browser sends
 
-[backend/src/validation/fields.ts lines 4–23](../backend/src/validation/fields.ts#L4-L23) · [backend/src/validation/fields.ts lines 25–53](../backend/src/validation/fields.ts#L25-L53) · [backend/src/validation/profanity.ts lines 6–54](../backend/src/validation/profanity.ts#L6-L54) · [backend/src/routes/reports.ts lines 12–16](../backend/src/routes/reports.ts#L12-L16)
+[backend/src/validation/fields.ts lines 4–45](../backend/src/validation/fields.ts#L4-L45) · [backend/src/validation/fields.ts lines 47–75](../backend/src/validation/fields.ts#L47-L75) · [backend/src/validation/profanity.ts lines 6–54](../backend/src/validation/profanity.ts#L6-L54) · [backend/src/routes/reports.ts lines 35–64](../backend/src/routes/reports.ts#L35-L64)
 
 The server checks types and values at runtime. Multipart coordinates arrive as text. JSON coordinates must already be numbers. Try a long string of digits as the description. It can pass the length check and still fail the word check. Then `hasOffensiveWords` removes accents, reads `sh1t` as `shit` and compares each whole word with the English, Bosnian and Turkish lists. The client has an identical copy of `profanity.ts`.
 
@@ -48,7 +48,7 @@ The server checks types and values at runtime. Multipart coordinates arrive as t
 
 ### Stop 6. Read a report and choose public fields
 
-[backend/src/routes/reports.ts lines 82–88](../backend/src/routes/reports.ts#L82-L88) · [backend/src/routes/reports.ts lines 90–94](../backend/src/routes/reports.ts#L90-L94) · [store.ts](../backend/src/database/store.ts) · [backend/src/reports/publicReport.ts lines 5–32](../backend/src/reports/publicReport.ts#L5-L32)
+[backend/src/routes/reports.ts lines 83–89](../backend/src/routes/reports.ts#L83-L89) · [backend/src/routes/reports.ts lines 91–95](../backend/src/routes/reports.ts#L91-L95) · [store.ts](../backend/src/database/store.ts) · [backend/src/reports/publicReport.ts lines 5–32](../backend/src/reports/publicReport.ts#L5-L32)
 
 The `/mine` route uses `.all(authorId)` to read every matching row. `findReport` uses `.get(code)` to read one. The `?` in `WHERE code = ?` is a placeholder. Passing the code separately prevents SQL injection. `reportDetails` adds history, counts and the viewer’s votes. `publicReport` chooses which fields to send and who can see a pending photo.
 
@@ -74,7 +74,7 @@ The admin route uses JavaScript’s `Array.sort` to put Open first, then In prog
 
 [backend/scripts/seed.ts lines 33–74](../backend/scripts/seed.ts#L33-L74) · [backend/scripts/seed.ts lines 77–121](../backend/scripts/seed.ts#L77-L121) · [backend/scripts/resetDemo.ts lines 24–45](../backend/scripts/resetDemo.ts#L24-L45) · [backend/test/helpers.ts lines 38–67](../backend/test/helpers.ts#L38-L67) · [backend/test/reports.test.ts lines 241–272](../backend/test/reports.test.ts#L241-L272) · [backend/package.json lines 9–17](../backend/package.json#L9-L17)
 
-The seed creates three accounts that can sign in and 51 supporters who cannot. `replaceDatabase` clears all six tables with `DELETE FROM` and inserts the sample rows. The demo reset also removes extra uploads. Server tests share `backend/data/cityfix-test.db` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
+The seed creates three accounts that can sign in and 51 supporters who cannot. `replaceDatabase` clears the previous sample data with `DELETE FROM` and inserts the sample rows. The demo reset also removes extra uploads. Server tests share `backend/data/cityfix-test.db` and run one file at a time. The helper restores a snapshot before each case and uses a temporary folder for photos.
 
 **Check yourself** — Why can one test send parallel requests even though the test files run in sequence?
 
@@ -92,13 +92,13 @@ Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace 
 
 [frontend/src/main.tsx lines 1–19](../frontend/src/main.tsx#L1-L19) · [frontend/src/App.tsx lines 17–42](../frontend/src/App.tsx#L17-L42) · [frontend/src/auth/RequireAuth.tsx lines 10–22](../frontend/src/auth/RequireAuth.tsx#L10-L22)
 
-`BrowserRouter` comes from `react-router`. Language, session and toast providers wrap the app. A language change remounts the routes so they fetch translated data. Keys based on the user ID clear old page state when the account changes. `RequireAuth` saves a return path in `next`.
+`BrowserRouter` comes from `react-router`. Language, session and toast providers wrap the app. The home and report forms keep their state across language changes. Other routes remount to load translated data. Keys based on the user ID clear old page state when the account changes. `RequireAuth` saves a return path in `next`.
 
 **Check yourself** — Why does Express still check the admin role?
 
 ### Stop 12. Trace a request and a session change
 
-[frontend/src/api.ts lines 22–49](../frontend/src/api.ts#L22-L49) · [frontend/src/useFetch.ts](../frontend/src/useFetch.ts) · [frontend/src/auth/AuthProvider.tsx lines 9–41](../frontend/src/auth/AuthProvider.tsx#L9-L41) · [frontend/src/auth/AuthContext.ts lines 16–22](../frontend/src/auth/AuthContext.ts#L16-L22)
+[frontend/src/api.ts lines 25–52](../frontend/src/api.ts#L25-L52) · [frontend/src/useFetch.ts](../frontend/src/useFetch.ts) · [frontend/src/auth/AuthProvider.tsx lines 9–41](../frontend/src/auth/AuthProvider.tsx#L9-L41) · [frontend/src/auth/AuthContext.ts lines 16–22](../frontend/src/auth/AuthContext.ts#L16-L22)
 
 `request` adds the cookie credentials and language header. A 401 outside login and the session check tells this tab to clear its user. Other tabs have their own React state. `useFetch` ignores a late response after its effect has been cleaned up. Callers pass a stable API function or wrap a request with `useCallback` so only a change to its inputs or refresh key triggers another request.
 
@@ -106,17 +106,17 @@ Compare `ReportDetails` on the server with `PublicReport` in the browser. Trace 
 
 ### Stop 13. Filter the list and draw the map
 
-[frontend/src/pages/HomePage.tsx lines 56–65](../frontend/src/pages/HomePage.tsx#L56-L65) · [frontend/src/pages/HomePage.tsx lines 113–117](../frontend/src/pages/HomePage.tsx#L113-L117) · [frontend/src/pages/HomePage.tsx lines 184–188](../frontend/src/pages/HomePage.tsx#L184-L188) · [frontend/src/components/CityMap.tsx lines 52–76](../frontend/src/components/CityMap.tsx#L52-L76) · [frontend/src/components/ReportPreview.tsx lines 17–61](../frontend/src/components/ReportPreview.tsx#L17-L61) · [frontend/src/map/clusters.ts lines 18–31](../frontend/src/map/clusters.ts#L18-L31) · [frontend/src/map/BaseMap.tsx lines 51–99](../frontend/src/map/BaseMap.tsx#L51-L99)
+[frontend/src/pages/HomePage.tsx lines 36–48](../frontend/src/pages/HomePage.tsx#L36-L48) · [frontend/src/pages/HomePage.tsx lines 125–133](../frontend/src/pages/HomePage.tsx#L125-L133) · [frontend/src/pages/HomePage.tsx lines 191–207](../frontend/src/pages/HomePage.tsx#L191-L207) · [frontend/src/components/CityMap.tsx lines 52–76](../frontend/src/components/CityMap.tsx#L52-L76) · [frontend/src/components/ReportPreview.tsx lines 17–61](../frontend/src/components/ReportPreview.tsx#L17-L61) · [frontend/src/map/clusters.ts lines 18–31](../frontend/src/map/clusters.ts#L18-L31) · [frontend/src/map/BaseMap.tsx lines 51–99](../frontend/src/map/BaseMap.tsx#L51-L99)
 
-The list and map both receive `visible`. Status counts use `matches`; All counts `found`, because it also clears the category. City totals come from the original response. A pin calls `onOpen` with its code, and `ReportPreview` shows that report over the map with its photo, Me too and a details link. The card looks the report up in `visible`, so a filter that hides the report closes it. Pins use clusters. The heatmap needs individual points. The page imports its map directly. `BaseMap` catches startup failures and listens for map errors. The list stays usable.
+The list and map both receive `visible`. In `filterReports`, status counts use `categoryReports`. All clears only the status filter. City totals come from the original response. A pin calls `onOpen` with its code, and `ReportPreview` shows that report over the map with its photo, Me too and a details link. The card looks the report up in `visible`, so a filter that hides the report closes it. Pins use clusters. The heatmap needs individual points. React loads the map with `lazy`. `BaseMap` catches startup failures and listens for map errors. The list stays usable.
 
 **Check yourself** — Why would a single point for a whole cluster make the heatmap misleading?
 
 ### Stop 14. Submit the four-step form
 
-[frontend/src/pages/ReportPage.tsx lines 24–36](../frontend/src/pages/ReportPage.tsx#L24-L36) · [frontend/src/pages/ReportPage.tsx lines 55–95](../frontend/src/pages/ReportPage.tsx#L55-L95) · [frontend/src/pages/ReportPage.tsx lines 186–194](../frontend/src/pages/ReportPage.tsx#L186-L194) · [frontend/src/components/YourReports.tsx lines 9–32](../frontend/src/components/YourReports.tsx#L9-L32) · [frontend/src/components/LocationPicker.tsx lines 65–90](../frontend/src/components/LocationPicker.tsx#L65-L90) · [frontend/src/api.ts lines 93–95](../frontend/src/api.ts#L93-L95) · [frontend/src/pages/ReportPage.test.tsx lines 165–176](../frontend/src/pages/ReportPage.test.tsx#L165-L176)
+[frontend/src/pages/ReportPage.tsx lines 26–48](../frontend/src/pages/ReportPage.tsx#L26-L48) · [frontend/src/pages/ReportPage.tsx lines 56–121](../frontend/src/pages/ReportPage.tsx#L56-L121) · [frontend/src/pages/ReportPage.tsx lines 181–201](../frontend/src/pages/ReportPage.tsx#L181-L201) · [frontend/src/components/YourReports.tsx lines 9–32](../frontend/src/components/YourReports.tsx#L9-L32) · [frontend/src/components/LocationPicker.tsx lines 65–90](../frontend/src/components/LocationPicker.tsx#L65-L90) · [frontend/src/api.ts lines 112–119](../frontend/src/api.ts#L112-L119) · [frontend/src/pages/ReportPage.test.tsx lines 165–176](../frontend/src/pages/ReportPage.test.tsx#L165-L176)
 
-Above the form, `YourReports` loads the resident's own reports with `getMyReports` and shows the newest three with their status. One `ReportForm` holds the pin, category, text, photo and request ID. The neighborhood list can place the pin without a map. The first three submits check the current step. Step four calls `createReport`. Read the test that retries after an error.
+Above the form, `YourReports` loads the resident's own reports with `getMyReports` and shows the newest three with their status. One `ReportForm` holds the pin, category, text, photo and request ID. The neighborhood list can place the pin without a map. On each of the first three steps, `firstInvalidField` identifies the control that needs focus. Step four calls `createReport`. Read the test that retries after an error.
 
 **Check yourself** — Which value must stay the same for the server to return the first tracking code?
 
@@ -156,7 +156,7 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 1. Open the [seed report](../backend/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [store.ts](../backend/src/database/store.ts) makes a code and [frontend/src/components/ReportSuccess.tsx lines 32–46](../frontend/src/components/ReportSuccess.tsx#L32-L46) shows it.
 2. Follow `/track/CF-3CYQ9B` through [frontend/src/App.tsx lines 29–30](../frontend/src/App.tsx#L29-L30) and [frontend/src/pages/TrackPage.tsx lines 86–91](../frontend/src/pages/TrackPage.tsx#L86-L91).
-3. Find the GET request in [frontend/src/api.ts lines 97–98](../frontend/src/api.ts#L97-L98). Read the lookup in [backend/src/routes/reports.ts lines 90–94](../backend/src/routes/reports.ts#L90-L94).
+3. Find the GET request in [frontend/src/api.ts lines 119–120](../frontend/src/api.ts#L119-L120). Read the lookup in [backend/src/routes/reports.ts lines 91–95](../backend/src/routes/reports.ts#L91-L95).
 4. Explain which fields reach [frontend/src/components/ReportHistory.tsx lines 14–35](../frontend/src/components/ReportHistory.tsx#L14-L35) when Amra opens the page and when Lejla opens it.
 
 ## Rehearse as a team

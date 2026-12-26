@@ -23,6 +23,18 @@ import styles from './ReportPage.module.css'
 
 type ReportFormProps = { userId: string; onSuccess: (report: PublicReport) => void; onDiscard: () => void }
 
+// Focus the first error in the current step so keyboard users can correct it.
+function firstInvalidField({ step, pin, category, details }: Draft) {
+  if (step === 1 && !pin) return '#neighborhood'
+  if (step === 2 && !category) return '#report-categories button'
+  if (step === 3) {
+    for (const field of reportFields) {
+      if (reportFieldError(details[field.name], field)) return '#' + field.name
+    }
+  }
+  return null
+}
+
 function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
   const { t, language } = useLanguage()
   const [params] = useSearchParams()
@@ -67,12 +79,10 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
 
   function next(form: HTMLFormElement) {
     setAttempted(true)
-    // Only validated coordinates reach this form from LocationPicker.
-    if (step === 1 && !pin) return form.querySelector<HTMLElement>('#neighborhood')?.focus()
-    if (step === 2 && !category) return form.querySelector<HTMLButtonElement>('#report-categories button')?.focus()
-    if (step === 3) {
-      const invalid = reportFields.find((field) => reportFieldError(details[field.name], field))
-      if (invalid) return document.getElementById(invalid.name)?.focus()
+    const invalidField = firstInvalidField(draft)
+    if (invalidField) {
+      form.querySelector<HTMLElement>(invalidField)?.focus()
+      return
     }
     goToStep(step + 1)
   }
@@ -112,6 +122,7 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
     }
   }
 
+  const submitLabel = sending ? 'Sending…' : 'Submit report'
   return (
     <form noValidate onSubmit={handleSubmit} className={styles.form}>
       <ReportSteps step={step} />
@@ -183,7 +194,7 @@ function ReportForm({ userId, onSuccess, onDiscard }: ReportFormProps) {
           </button>
         )}
         <button type="submit" className="primary" disabled={sending}>
-          {step < 4 ? t('Next') : sending ? t('Sending…') : t('Submit report')}
+          {step < 4 ? t('Next') : t(submitLabel)}
         </button>
       </div>
     </form>

@@ -35,6 +35,17 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 5. [publicReport](../backend/src/reports/publicReport.ts) selects fields the viewer can see. A new report returns HTTP 201. Repeating the same request ID can return the original report with HTTP 200.
 6. [TrackPage](../frontend/src/pages/TrackPage.tsx) reads a report by code. [CityMap](../frontend/src/components/CityMap.tsx) displays reports on the street or satellite layer.
 
+## Read the code by task
+
+| Task | Where to start | What to look for |
+| --- | --- | --- |
+| Use the main action | [NavBar](../frontend/src/components/NavBar.tsx) | `useMobileMenu` follows the 640 px breakpoint. The action moves into the menu on a phone. Staff see Admin. Residents and guests see Report a problem. |
+| Submit a report | [ReportPage](../frontend/src/pages/ReportPage.tsx) and [fields](../backend/src/validation/fields.ts) | `firstInvalidField` helps the user correct one step. The server validates the request independently. `readImpact` accepts empty optional fields and rejects duplicate or unknown choices. |
+| Read the map and list | [HomePage](../frontend/src/pages/HomePage.tsx) | `filterReports` searches the text, applies the category and counts all statuses in that category. The status filter limits the visible results. Both the map and list use those results. |
+| Load related records | [store](../backend/src/database/store.ts) | `reportList` groups up to 500 reports at a time. `loadHistory`, `loadVotes` and `loadImpacts` match rows by report ID. Separate queries avoid counting a vote twice when a report has two history entries. |
+| Review and export | [ReportQueue](../frontend/src/components/admin/ReportQueue.tsx) and [queueTools](../frontend/src/components/admin/queueTools.ts) | `queueRows` scores each visible report once per render. It sorts a new list so staff can restore server order. CSV export follows the displayed filters and order. |
+| Volunteer | [CommunityPage](../frontend/src/pages/CommunityPage.tsx) | `EventAction` uses the Sarajevo date and role. Residents can join today. Staff can record results today or later. Completed events show their results. |
+
 ## Who may access the admin panel?
 
 [RequireAuth](../frontend/src/auth/RequireAuth.tsx) handles page navigation. The [admin router](../backend/src/routes/admin.ts) independently runs `loadUser`, `requireUser` and `requireAdmin` before every handler. [Session code](../backend/src/auth/session.ts) reads the cookie and looks up the user. [Login limits](../backend/src/auth/limiter.ts) restrict repeated attempts.

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { makeReport } from '../../test/fixtures'
-import { priority, reportCsv } from './queueTools'
+import { priority, queueRows, reportCsv } from './queueTools'
 
 const now = Date.parse('2026-03-02T10:00:00Z')
 
@@ -25,4 +25,16 @@ test('resident impact informs queue order and CSV without bypassing fixed status
   expect(reportCsv([ramp], false, now)).toContain('"High"')
   expect(priority({ ...ramp, severity: 'critical', accessEffects: 'blocked,fall' }, false, now).score).toBe(60)
   expect(priority({ ...ramp, status: 'fixed' }, false, now).score).toBe(-1)
+})
+
+test('switching priority off restores the original order, including ties', () => {
+  const reports = [
+    makeReport({ code: 'CF-111111' }),
+    makeReport({ code: 'CF-222222' }),
+    makeReport({ code: 'CF-333333', severity: 'critical' }),
+  ]
+  const ranked = queueRows(reports, true, false, now)
+  expect(ranked.map(row => row.report.code)).toEqual(['CF-333333', 'CF-111111', 'CF-222222'])
+  const original = queueRows(reports, false, false, now)
+  expect(original.map(row => row.report.code)).toEqual(['CF-111111', 'CF-222222', 'CF-333333'])
 })

@@ -33,6 +33,20 @@ function findPlace(query: string) {
   return name ? { name, ...neighborhoods[name] } : null
 }
 
+function filterReports(reports: PublicReport[], query: string, category: Category | null, status: string, sort: string) {
+  const searchResults = reports.filter(report => {
+    if (!query) return true
+    const fields = [report.title, report.description, report.neighborhood]
+    return fields.some(field => searchText(field).includes(query))
+  })
+  // The status tabs count all reports in the category, including hidden statuses.
+  const categoryReports = searchResults.filter(report => !category || report.category === category)
+  const visible = categoryReports.filter(report => !status || report.status === status)
+  // The API sends newest first, which also breaks ties on support.
+  if (sort === 'support') visible.sort((a, b) => b.supporters - a.supporters)
+  return { searchResults, categoryReports, visible }
+}
+
 export default function HomePage() {
   const { t, locale, language } = useLanguage()
   const { loading: checkingSession } = useAuth()
@@ -56,15 +70,10 @@ export default function HomePage() {
   }
 
   const query = searchText(search.trim())
-  const found = (data?.reports ?? []).filter((report) => !query ||
-    [report.title, report.description, report.neighborhood].some((field) => searchText(field).includes(query)))
-  // Count each status before applying the status filter.
-  const matches = found.filter((report) => !category || report.category === category)
-
   const place = findPlace(query)
-  const visible = matches.filter(report => !status || report.status === status)
-  // The API sends newest first, which also breaks ties on support.
-  if (sort === 'support') visible.sort((a, b) => b.supporters - a.supporters)
+  const { searchResults, categoryReports, visible } = filterReports(
+    data?.reports ?? [], query, category, status, sort,
+  )
 
   // A new filter must not move the camera to an old selection or keep a hidden report open.
   function closeReport() {
@@ -144,7 +153,7 @@ export default function HomePage() {
           <div className={styles.statuses} role="group" aria-label={t('Filter by status')}>
             {Object.entries(statusFilters).map(([key, item]) => {
               const all = key === ''
-              const count = all ? matches.length : matches.filter((report) => report.status === key).length
+              const count = all ? categoryReports.length : categoryReports.filter((report) => report.status === key).length
               return (
                 <button
                   key={key}
@@ -186,7 +195,7 @@ export default function HomePage() {
         </p>
         {data && !visible.length && (
           <div className={styles.empty}>
-            <p>{place && !found.length ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
+            <p>{place && !searchResults.length ? t('No reports in {place} yet.', { place: place.name }) : t('No reports match.')}</p>
             <button type="button" className="secondary" onClick={clearFilters}>{t('Clear filters')}</button>
           </div>
         )}

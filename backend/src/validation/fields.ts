@@ -13,6 +13,28 @@ export function isStatus(value: unknown): value is Status {
   return statuses.some(status => status === value);
 }
 
+export function coordinate(value: unknown, form: boolean) {
+  // FormData sends numbers as text. JSON must supply actual numbers.
+  if (form) return Number(trimmed(value));
+  return typeof value === 'number' ? value : NaN;
+}
+
+// The same comma-separated codes work with JSON and multipart photo uploads.
+function validChoices(value: unknown, allowed: string[]): value is string {
+  if (typeof value !== 'string' || value.length > 100) return false;
+  if (!value) return true;
+  const choices = value.split(',');
+  return choices.every(code => allowed.includes(code)) && new Set(choices).size === choices.length;
+}
+
+export function readImpact(fields: Record<string, unknown>) {
+  const { affectedGroups = '', accessEffects = '', severity = '' } = fields;
+  if (!validChoices(affectedGroups, ['disabled', 'older', 'children', 'strollers', 'other'])) return null;
+  if (!validChoices(accessEffects, ['blocked', 'detour', 'fall', 'visibility', 'assistance'])) return null;
+  if (typeof severity !== 'string' || !['', 'low', 'medium', 'high', 'critical'].includes(severity)) return null;
+  return { affectedGroups, accessEffects, severity };
+}
+
 export function reportLocationError(category: string, lat: number, lng: number) {
   if (!isCategory(category)) return 'Invalid category';
   if (!Number.isFinite(lat) || lat < 43.82 || lat > 43.88 ||

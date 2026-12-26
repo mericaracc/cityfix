@@ -106,9 +106,7 @@ function HeaderInfo() {
   )
 }
 
-export default function NavBar() {
-  const { language, t } = useLanguage()
-  const { user, loading } = useAuth()
+function useMobileMenu() {
   // Move the same action between the menu and the account area at the CSS breakpoint.
   const [phone] = useState(() => window.matchMedia('(width < 640px)'))
   const [mobile, setMobile] = useState(phone.matches)
@@ -117,13 +115,21 @@ export default function NavBar() {
     phone.addEventListener('change', update)
     return () => phone.removeEventListener('change', update)
   }, [phone])
+  return mobile
+}
+
+export default function NavBar() {
+  const { language, t } = useLanguage()
+  const { user, loading } = useAuth()
+  const mobile = useMobileMenu()
   const isAdmin = user?.role === 'admin'
+  const mobileLink = `${styles.link} ${styles.reportLink}`
   const mainAction = isAdmin ? (
-    <NavLink to="/admin" className={mobile ? `${styles.link} ${styles.reportLink}` : styles.admin}>
+    <NavLink to="/admin" className={mobile ? mobileLink : styles.admin}>
       {t('Admin')}
     </NavLink>
   ) : (
-    <NavLink to="/report" className={mobile ? `${styles.link} ${styles.reportLink}` : `primary ${styles.report}`}>
+    <NavLink to="/report" className={mobile ? mobileLink : `primary ${styles.report}`}>
       <span aria-hidden="true" className={styles.plus}>+</span>{t('Report a problem')}
     </NavLink>
   )
@@ -145,15 +151,12 @@ export default function NavBar() {
         </nav>
         <HeaderInfo />
         {!mobile && <div className={styles.account}>
-          {user ? (
-            <>
-              {isAdmin ? <span className={styles.name}>{user.name}</span>
-                : <Link className={styles.name} to="/account">{user.name}</Link>}
-              {isAdmin && mainAction}
-              <SignOutButton />
-            </>
-          ) : guest}
-          {!isAdmin && mainAction}
+          {!user && guest}
+          {user && isAdmin && <span className={styles.name}>{user.name}</span>}
+          {user && !isAdmin && <Link className={styles.name} to="/account">{user.name}</Link>}
+          {user && !isAdmin && <SignOutButton />}
+          {mainAction}
+          {isAdmin && <SignOutButton />}
         </div>}
         {/* Anchor both panels to the end of the row, even when the bell has a button after it.
             The tools stay right-aligned even when the account buttons no longer fit on the same row. */}

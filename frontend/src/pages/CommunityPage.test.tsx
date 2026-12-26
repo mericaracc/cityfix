@@ -76,3 +76,20 @@ test('completed sample results are identified as demo data', async () => {
   show('guest')
   expect(await screen.findByText('Totals include completed demo events.')).toBeTruthy()
 })
+
+test('staff can finish a past event but cannot record future or completed results', async () => {
+  const event = snapshot.events[0]
+  vi.mocked(getCivic).mockResolvedValueOnce({
+    ...snapshot,
+    events: [
+      { ...event, day: '2026-12-19' },
+      { ...event, id: 13, day: '2026-12-21' },
+      { ...event, id: 14, finished: 1 },
+    ],
+  })
+  show('admin')
+  fireEvent.click(await screen.findByText('Record results'))
+  fireEvent.click(screen.getByText('Complete event'))
+  await screen.findByText('Changes saved')
+  expect(updateCivic).toHaveBeenCalledWith('events/12/finish', { trees: 0, kg: 0, sites: 0, parks: 0, hours: 0 })
+})

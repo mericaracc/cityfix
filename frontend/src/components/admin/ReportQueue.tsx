@@ -2,7 +2,7 @@ import type { Category, PublicReport, StatusChange } from '../../types'
 import { useT } from '../../i18n/useLanguage'
 import { useEffect, useState } from 'react'
 import useWeather from '../../useWeather'
-import { priority, reportCsv, downloadCsv } from './queueTools'
+import { queueRows, reportCsv, downloadCsv } from './queueTools'
 import useFetch from '../../useFetch'
 import { deleteReport, getAdminReports, updateReportStatus } from '../../api'
 import { categories } from '../../categories'
@@ -89,8 +89,13 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
     }
   }
 
-  const visible = [...reportsFor(status)]
-  if (ranked) visible.sort((a, b) => priority(b, icy, now).score - priority(a, icy, now).score)
+  const visible = queueRows(reportsFor(status), ranked, icy, now)
+
+  function exportVisibleReports() {
+    const reportsInOrder = visible.map(row => row.report)
+    downloadCsv(reportCsv(reportsInOrder, icy, now))
+  }
+
   return (
     <section className={styles.queue} aria-labelledby="queue-title">
       <h2 className="section-title" id="queue-title" tabIndex={-1}>{t('Report queue')}</h2>
@@ -100,7 +105,7 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
           {t('Sort by priority')}
         </label>
         <button className="secondary" disabled={!visible.length || saving}
-          onClick={() => downloadCsv(reportCsv(visible, icy, now))}>{t('Download CSV')} ({visible.length})</button>
+          onClick={exportVisibleReports}>{t('Download CSV')} ({visible.length})</button>
       </div>
       <details>
         <summary>{t('How priority works')}</summary>
@@ -153,11 +158,11 @@ export default function ReportQueue({ onUpdated }: ReportQueueProps) {
       {reports && visible.length === 0 && <p role="status" className={`glass ${styles.empty}`}>{t('No reports match these filters.')}</p>}
       {visible.length > 0 && (
         <ul className={styles.list}>
-          {visible.map((report) => (
+          {visible.map(({ report, priority }) => (
             <AdminReportRow
               key={report.code}
               report={report}
-              priority={priority(report, icy, now)}
+              priority={priority}
               editing={editingCode === report.code}
               updated={updatedCode === report.code}
               saving={saving}

@@ -21,6 +21,13 @@ export function priority(report: PublicReport, icy: boolean, now: number) {
   return { score, label: 'Low', tone: 'light' }
 }
 
+// Score each row once. Sorting these rows keeps the API order available when ranking is off.
+export function queueRows(reports: PublicReport[], ranked: boolean, icy: boolean, now: number) {
+  const rows = reports.map(report => ({ report, priority: priority(report, icy, now) }))
+  if (ranked) rows.sort((a, b) => b.priority.score - a.priority.score)
+  return rows
+}
+
 function cell(value: string | number) {
   // Quoting separates fields. A leading apostrophe also keeps formulas inert in spreadsheets.
   const text = String(value)
@@ -29,8 +36,9 @@ function cell(value: string | number) {
 }
 
 export function reportCsv(reports: PublicReport[], icy: boolean, now: number) {
-  const rows = reports.map(r => [
-    r.code, r.title, r.category, r.neighborhood, r.status, r.supporters, r.createdAt, priority(r, icy, now).label,
+  const rows = reports.map(report => [
+    report.code, report.title, report.category, report.neighborhood, report.status,
+    report.supporters, report.createdAt, priority(report, icy, now).label,
   ])
   rows.unshift(['Code', 'Title', 'Category', 'Neighborhood', 'Status', 'Supporters', 'Created', 'Priority'])
   return '\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n')

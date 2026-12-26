@@ -9,21 +9,9 @@ import { publicReport, reportNotFound } from '../reports/publicReport.ts';
 import { avgDaysToFix, statusCounts } from '../reports/reportStats.ts';
 import { addReport, deleteReport, findReport, markStillBroken, reportDetails, reportList, setSupport } from '../database/store.ts';
 import { withPhoto } from '../uploads/photoStorage.ts';
-import { isCategory, normalizeCode, reportError, reportLocationError, trimmed } from '../validation/fields.ts';
-
-function coordinate(value: unknown, form: boolean) {
-  // FormData sends numbers as text. JSON must supply actual numbers.
-  if (form) return Number(trimmed(value));
-  return typeof value === 'number' ? value : NaN;
-}
-
-// The same comma-separated codes work with JSON and multipart photo uploads.
-function validChoices(value: unknown, allowed: string[]): value is string {
-  if (typeof value !== 'string' || value.length > 100) return false;
-  if (!value) return true;
-  const choices = value.split(',');
-  return choices.every(code => allowed.includes(code)) && new Set(choices).size === choices.length;
-}
+import {
+  coordinate, isCategory, normalizeCode, readImpact, reportError, reportLocationError, trimmed,
+} from '../validation/fields.ts';
 
 export function reportRoutes(sessions: Sessions, uploadsDir: string) {
   const router = Router();
@@ -55,14 +43,11 @@ export function reportRoutes(sessions: Sessions, uploadsDir: string) {
     const error = reportError(title, description, category, lat, lng, requestId);
     if (error) return { status: 400, error };
 
-    const { affectedGroups = '', accessEffects = '', severity = '' } = req.body;
-    if (!validChoices(affectedGroups, ['disabled', 'older', 'children', 'strollers', 'other']) ||
-        !validChoices(accessEffects, ['blocked', 'detour', 'fall', 'visibility', 'assistance']) ||
-        typeof severity !== 'string' || !['', 'low', 'medium', 'high', 'critical'].includes(severity)) {
-      return { status: 400, error: 'Invalid impact or severity' };
-    }
+    const impact = readImpact(req.body);
+    if (!impact) return { status: 400, error: 'Invalid impact or severity' };
+
     const saved = addReport({
-      affectedGroups, accessEffects, severity,
+      ...impact,
       title, description, category: category as Category, lat, lng, photo,
       requestId: requestId as string | undefined,
       authorId: req.user!.id,
