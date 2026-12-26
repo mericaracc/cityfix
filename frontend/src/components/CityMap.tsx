@@ -50,6 +50,20 @@ type CityMapProps = {
   onSupportChange: (code: string, support: Support) => void
 }
 
+function showFilteredArea(map: Map, focused: boolean, place: Point | null, reports: PublicReport[]) {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
+  const angle = { pitch: homeView.pitch, bearing: homeView.bearing, duration: motion }
+  if (!focused || (!place && !reports.length)) {
+    map.easeTo({ ...homeView, duration: motion })
+  } else if (place) {
+    map.easeTo({ center: [place.lng, place.lat], zoom: 15.5, ...angle })
+  } else {
+    const bounds = new LngLatBounds()
+    for (const report of reports) bounds.extend([report.lng, report.lat])
+    map.fitBounds(bounds, { padding: 80, maxZoom: 15.5, ...angle })
+  }
+}
+
 function HomeReports({
   map, reports, category, selected, focused, place, openCode, onOpen, onSupportChange, heatmap,
 }: CityMapProps & { map: Map; heatmap: boolean }) {
@@ -84,18 +98,7 @@ function HomeReports({
     if (selected) return
     // Wait until typing pauses, so the camera does not jump to a new spot after every letter.
     const timer = setTimeout(() => {
-      const matches = currentReports.current
-      const motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
-      const angle = { pitch: homeView.pitch, bearing: homeView.bearing, duration: motion }
-      if (!focused || (!place && !matches.length)) {
-        map.easeTo({ ...homeView, duration: motion })
-      } else if (place) {
-        map.easeTo({ center: [place.lng, place.lat], zoom: 15.5, ...angle })
-      } else if (matches.length) {
-        const bounds = new LngLatBounds()
-        for (const report of matches) bounds.extend([report.lng, report.lat])
-        map.fitBounds(bounds, { padding: 80, maxZoom: 15.5, ...angle })
-      }
+      showFilteredArea(map, focused, place, currentReports.current)
     }, focused ? 500 : 0)
     return () => clearTimeout(timer)
   }, [map, category, focused, ids, place, selected])

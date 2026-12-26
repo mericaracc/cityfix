@@ -15,13 +15,16 @@ function validDay(day: unknown): day is string {
 }
 
 function eventsForDashboard(user: string) {
-  return db.prepare(`SELECT activities.*, meetingPoints.lat, meetingPoints.lng,
-    count(volunteers.userId) AS participants,
-    count(CASE WHEN volunteers.userId = ? THEN 1 END) AS joined
+  const events = db.prepare(`SELECT activities.*, meetingPoints.lat, meetingPoints.lng,
+    count(volunteers.userId) AS participants
     FROM activities
     LEFT JOIN meetingPoints ON meetingPoints.activity = activities.id
     LEFT JOIN volunteers ON volunteers.activity = activities.id
-    GROUP BY activities.id ORDER BY finished, day, activities.id`).all(user);
+    GROUP BY activities.id ORDER BY finished, day, activities.id`).all() as { id: number }[];
+  const registrations = db.prepare('SELECT activity FROM volunteers WHERE userId = ?').all(user) as
+    { activity: number }[];
+  const joined = new Set(registrations.map(row => row.activity));
+  return events.map(event => ({ ...event, joined: Number(joined.has(event.id)) }));
 }
 
 function impactForDashboard() {
@@ -31,11 +34,14 @@ function impactForDashboard() {
 }
 
 function placesForDashboard(user: string) {
-  return db.prepare(`SELECT facilities.*, sum(observations.available = 1) AS working,
-    sum(observations.available = 0) AS unavailable, max(observations.observed) AS latest,
-    max(CASE WHEN observations.userId = ? THEN observations.available END) AS mine
+  const places = db.prepare(`SELECT facilities.*, sum(observations.available = 1) AS working,
+    sum(observations.available = 0) AS unavailable, max(observations.observed) AS latest
     FROM facilities LEFT JOIN observations ON observations.facility = facilities.id
-    GROUP BY facilities.id ORDER BY sample, facilities.id DESC`).all(user);
+    GROUP BY facilities.id ORDER BY sample, facilities.id DESC`).all() as { id: number }[];
+  const observations = db.prepare('SELECT facility, available FROM observations WHERE userId = ?').all(user) as
+    { facility: number; available: number }[];
+  const mine = new Map(observations.map(row => [row.facility, row.available]));
+  return places.map(place => ({ ...place, mine: mine.get(place.id) ?? null }));
 }
 
 export function civicRoutes(sessions: Sessions) {
