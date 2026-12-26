@@ -10,10 +10,11 @@ export default function useFetch<T, A = void>(
   const [previous, setPrevious] = useState({ load, refreshKey, arg })
 
   // Never display the previous report while its replacement is loading.
-  if (previous.load !== load || previous.arg !== arg || previous.refreshKey !== refreshKey) {
+  const requestChanged = previous.load !== load || previous.arg !== arg
+  if (requestChanged || previous.refreshKey !== refreshKey) {
     setPrevious({ load, refreshKey, arg })
     // Keep the existing summary visible during a background refresh.
-    if (previous.load !== load || previous.arg !== arg) setData(null)
+    if (requestChanged) setData(null)
     setError('')
   }
 
