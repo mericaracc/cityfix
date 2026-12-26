@@ -17,18 +17,16 @@ export function addDemoEvents() {
   const insert = db.prepare(`INSERT INTO activities(title,meeting,day,finished,kg,parks,sites,trees,hours)
     VALUES (?,?,?,?,?,?,?,?,?)`);
   const point = db.prepare('INSERT INTO meetingPoints(activity,lat,lng) VALUES (?,?,?)');
-  db.transaction(() => {
-    for (const event of examples) {
-      const title = '[Demo] ' + event.title;
-      if (exists.get(title)) continue;
-      const day = new Date(today);
-      day.setUTCDate(day.getUTCDate() + event.days);
-      const r = event.result;
-      const row = insert.run(title, event.meeting, day.toISOString().slice(0, 10), Number(Boolean(r)),
-        r?.kg ?? 0, r?.parks ?? 0, r?.sites ?? 0, r?.trees ?? 0, r?.hours ?? 0);
-      point.run(row.lastInsertRowid, event.lat, event.lng);
-    }
-  })();
+  for (const event of examples) {
+    const title = '[Demo] ' + event.title;
+    if (exists.get(title)) continue;
+    const day = new Date(today);
+    day.setUTCDate(day.getUTCDate() + event.days);
+    const r = event.result;
+    const row = insert.run(title, event.meeting, day.toISOString().slice(0, 10), Number(Boolean(r)),
+      r?.kg ?? 0, r?.parks ?? 0, r?.sites ?? 0, r?.trees ?? 0, r?.hours ?? 0);
+    point.run(row.lastInsertRowid, event.lat, event.lng);
+  }
 }
 
 // Add examples to an existing local demo without resetting its users or reports.

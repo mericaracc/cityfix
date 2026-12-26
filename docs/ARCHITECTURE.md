@@ -31,7 +31,7 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 1. [ReportPage](../frontend/src/pages/ReportPage.tsx) collects a location, category, details and optional photo. [api.ts](../frontend/src/api.ts) sends the request to `POST /api/reports`.
 2. [index.ts](../backend/src/index.ts) starts the listener. [app.ts](../backend/src/app.ts) mounts the [report router](../backend/src/routes/reports.ts) at `/api/reports`. The router loads the session and requires a resident before accepting an upload.
 3. [uploads](../backend/src/uploads/photoStorage.ts) checks the file and removes metadata. [validation](../backend/src/validation/fields.ts) checks the fields. The server uses the signed-in resident's ID.
-4. [store.ts](../backend/src/database/store.ts) writes the report. [connection.ts](../backend/src/database/connection.ts) opens SQLite. [schema.ts](../backend/src/database/schema.ts) creates or migrates tables. [notifications](../backend/src/notifications/inbox.ts) handles inbox updates.
+4. [store.ts](../backend/src/database/store.ts) writes the report. [connection.ts](../backend/src/database/connection.ts) opens SQLite. [schema.ts](../backend/src/database/schema.ts) creates the tables. [notifications](../backend/src/notifications/inbox.ts) handles inbox updates.
 5. [publicReport](../backend/src/reports/publicReport.ts) selects fields the viewer can see. A new report returns HTTP 201. Repeating the same request ID can return the original report with HTTP 200.
 6. [TrackPage](../frontend/src/pages/TrackPage.tsx) reads a report by code. [CityMap](../frontend/src/components/CityMap.tsx) displays reports on the street or satellite layer.
 
@@ -49,7 +49,7 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 
 ## How the database stays consistent
 
-- A migration is a set of changes to the database structure. SQLite must sometimes rebuild a table to add constraints. The migration runs inside one transaction. A failed copy or foreign key check rolls back the changes, including the version number. The connection restores foreign key enforcement even on error.
+- Tables are created with `CREATE TABLE IF NOT EXISTS`, as in the course. When the table structure changes, delete the `.db` file in `backend/data` and run `npm run seed`. A database from before 23 December 2026 stops the server with that message. CityFix uses no migrations and no transactions.
 - To display a list, [reportList](../backend/src/database/store.ts) groups up to 500 report IDs per batch. It loads history, support votes, reopening votes and impact data by table. A JavaScript Map associates each row with its report. Only public fields leave the API.
 - Development uses `cityfix.db`. The presentation uses `cityfix-demo.db`, a separate photo folder and a different cookie name because browser cookies share a host across ports. Start it with `npm run demo` and open [the demo](http://127.0.0.1:5182). The [presentation script](DEMO_SCRIPT.md) includes the expected counts.
 
