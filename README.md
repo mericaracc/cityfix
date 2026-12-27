@@ -30,7 +30,7 @@ Screenshots of the running app with the presentation data (`npm run demo`).
 
 Use Node.js 22 (22.12 or later in the 22 series) and npm. Run the shell commands from the project root.
 
-The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `backend/data/cityfix.db` and its tables on first start. Tests use a separate file, `backend/data/cityfix-test.db`. Foreign keys link votes, history and impact rows to their report and user, UNIQUE constraints stop duplicate emails, tracking codes and votes, and indexes cover the most common lookups. A database made by an older version is rebuilt once on start; its rows are kept.
+The database is SQLite, a single file that better-sqlite3 opens inside the server process. There is no database server to install. The server creates `backend/data/cityfix.db` and its tables on first start. Tests use a separate file, `backend/data/cityfix-test.db`. Foreign keys link votes, history and impact rows to their report and user, UNIQUE constraints stop duplicate emails, tracking codes and votes, and indexes cover the most common lookups. The tables are created with `CREATE TABLE IF NOT EXISTS`, so there are no migrations. If the table structure changes, the server stops with a message instead of guessing: delete the `.db` file in `backend/data` and run `npm run seed`.
 
 ### 1. Install
 
@@ -150,7 +150,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | GET | `/api/status` | Public | 200 `{totals, fixedLast30Days, avgDaysToFix, byNeighborhood, byCategory, topOpen}` |
 | GET | `/uploads/<filename>` | Author or staff for pending photos, otherwise public | 200 image at the URL returned in `photo` or `afterPhoto` |
 
-- Categories are `roads`, `garbage`, `streetlights` and `accessibility`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of 35 centers determines the neighborhood.
+- Categories are `roads`, `garbage`, `streetlights`, `accessibility` and `icy_roads`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of 35 centers determines the neighborhood.
 - Codes start with `CF-` followed by six uppercase letters or digits. An unknown code returns 404 with “No report with this tracking code”.
 - The queue sorts `open`, `in_progress`, then `fixed`. Within a status, higher support comes first, then older reports. Any change to a different status needs a public note of 3–200 trimmed characters.
 - Report list stats include `total`, `open`, `inProgress`, `fixed` and `avgDaysToFix`. With no timed fixes the list returns 0 for the average, while City status returns `null`. The admin summary uses `in_progress` in `counts.byStatus`.
@@ -237,7 +237,7 @@ cityfix/
 
 Social responsibility web application for Sarajevo.
 
-`Team: <names>`
+Team: Meriç Araç, Yunus Yedek and Atacan Acar.
 
 ### Community demo
 
