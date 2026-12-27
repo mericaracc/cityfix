@@ -1,6 +1,6 @@
 # CityFix code tour
 
-Read all 18 stops. Take turns at the keyboard. One person opens the linked lines, one explains the code and one asks the question. Swap roles every stop.
+Read all 22 stops. Take turns at the keyboard. One person opens the linked lines, one explains the code and one asks the question. Swap roles every stop.
 
 A resident sends a report from React. Express checks the request. The server uses better-sqlite3 to save rows in a SQLite file. The API sends JSON back to React. Photo files live on disk. The server keeps sessions in memory.
 
@@ -152,6 +152,40 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 
 **Check yourself** — What would break if the module renamed the `light` class on the root element?
 
+## Part 3 — Weather, icy roads, Community and Awareness
+
+### Stop 19. Fetch the weather and score icy roads
+
+[backend/src/routes/weather.ts lines 11–55](../backend/src/routes/weather.ts#L11-L55) · [frontend/src/useWeather.ts lines 5–16](../frontend/src/useWeather.ts#L5-L16) · [frontend/src/components/NavBar.tsx lines 61–74](../frontend/src/components/NavBar.tsx#L61-L74) · [frontend/src/components/admin/queueTools.ts lines 3–22](../frontend/src/components/admin/queueTools.ts#L3-L22)
+
+The browser never calls Open-Meteo itself. It asks `/api/weather`, and Express fetches the current Sarajevo weather with an 8-second timeout, keeps the answer for 10 minutes and returns 502 on failure. `icyRisk` is true at 1 °C or below with rain or snow. `useWeather` refreshes every 10 minutes and clears its timer on unmount. The navigation bar shows the strip, the Awareness page picks a matching tip, and the staff queue adds 30 priority points to `icy_roads` reports while the risk lasts. `icy_roads` is the fifth category in [backend/src/validation/fields.ts](../backend/src/validation/fields.ts#L4) and [frontend/src/categories.ts lines 27–31](../frontend/src/categories.ts#L27-L31).
+
+**Check yourself** — Why does the server cache the weather instead of each browser calling Open-Meteo? What does the strip show when the API returns 502?
+
+### Stop 20. Join a volunteer event and update an accessible place
+
+[backend/src/routes/civic.ts lines 50–125](../backend/src/routes/civic.ts#L50-L125) · [frontend/src/pages/CommunityPage.tsx lines 173–207](../frontend/src/pages/CommunityPage.tsx#L173-L207) · [backend/src/routes/community.ts lines 25–62](../backend/src/routes/community.ts#L25-L62)
+
+`GET /api/civic` is public and returns events, impact totals, accessible places and today's Sarajevo date. Staff create events and places and record the results of a finished event. Residents join or leave an event and report whether a place works. Each write checks its input and role, and `INSERT OR IGNORE` or `INSERT OR REPLACE` keeps one row per resident. After a save, `CommunityPage` loads the whole civic state again. The community routes store followed neighborhoods and the author's rating of a fixed report.
+
+**Check yourself** — Why does the page split events with the server's `today` and not the visitor's clock? Which status code tells the page that registration has closed?
+
+### Stop 21. Choose today's awareness tip
+
+[frontend/src/pages/Awareness.tsx lines 34–60](../frontend/src/pages/Awareness.tsx#L34-L60) · [frontend/src/pages/awarenessContent.ts](../frontend/src/pages/awarenessContent.ts#L8)
+
+The Awareness page needs no API of its own. Its guides live in `awarenessContent.ts` in both languages and are filtered by topic. The daily tip changes at Sarajevo midnight. When the weather shows ice, snow or rain, the page avoids repeating the weather-related card as the general tip of the day.
+
+**Check yourself** — Where does the text come from when a visitor switches to Bosnian? Why does the date use the `Europe/Sarajevo` time zone?
+
+### Stop 22. Send a staff alert to everyone
+
+[backend/src/routes/admin.ts lines 18–24](../backend/src/routes/admin.ts#L18-L24) · [backend/src/notifications/inbox.ts lines 29–43](../backend/src/notifications/inbox.ts#L29-L43) · [backend/src/routes/notifications.ts lines 10–15](../backend/src/routes/notifications.ts#L10-L15) · [frontend/src/components/NotificationBell.tsx lines 46–68](../frontend/src/components/NotificationBell.tsx#L46-L68)
+
+Staff write one message of up to 300 characters. The server adds it to every inbox that can sign in and to a separate `public:alerts` inbox. Signed-in users read their own notifications. Guests read `/api/notifications/public`, and the bell remembers which alerts they have seen in `localStorage`.
+
+**Check yourself** — Why does a guest's read state live in the browser and not in SQLite?
+
 ## Trace one code together
 
 1. Open the [seed report](../backend/data/seed.json#L700) with code `CF-3CYQ9B`. For new reports, [store.ts](../backend/src/database/store.ts) makes a code and [frontend/src/components/ReportSuccess.tsx lines 32–46](../frontend/src/components/ReportSuccess.tsx#L32-L46) shows it.
@@ -164,7 +198,8 @@ Vite gives the local `.card` class a unique name. React gets that name from `sty
 | Student | Lead the first round | Explain on the next round |
 | --- | --- | --- |
 | 1 | Stops 1–6, from Express to the public response | Stops 13–18 |
-| 2 | Stops 7–12, from uploads to client requests | Stops 1–6 |
-| 3 | Stops 13–18, from the map to themes | Stops 7–12 |
+| 2 | Stops 7–12, from uploads to client requests | Stops 19–22 |
+| 3 | Stops 13–18, from the map to themes | Stops 1–6 |
+| All | Stops 19–22, weather, Community, Awareness and alerts | Stops 7–12 |
 
 Finish with the [live demo](DEMO_SCRIPT.md).

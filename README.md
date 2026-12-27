@@ -140,14 +140,30 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 | GET | `/api/reports/:code` | Public | 200 `{report}` including history, case-insensitive lookup |
 | POST | `/api/reports/:code/support` | Resident | Add support once → 200 `{supporters, supportedByMe:true}`. Supporting your own report returns 403. |
 | DELETE | `/api/reports/:code/support` | Resident | Remove support → 200 `{supporters, supportedByMe:false}` |
+| DELETE | `/api/reports/:code` | Resident | Author only: delete own report, its history and photos → 204. Another resident's report returns 404. |
 | GET | `/api/admin/summary` | Admin | 200 `{counts:{byStatus, byCategory}, photosToReview, users:{residents, admins}}` |
 | GET | `/api/admin/reports` | Admin | Optional `status` and `category` query filters → 200 `{reports}` in queue order |
 | PATCH | `/api/admin/reports/:code` | Admin | `status, note` and optional file `afterPhoto` only when moving to `fixed` → 200 `{report}` |
 | PATCH | `/api/admin/reports/:code/photo` | Admin | `action` of `approve` or `remove` for a pending photo → 200 `{report}` |
+| DELETE | `/api/admin/reports/:code` | Admin | Delete any report, its history and photos → 204 |
+| POST | `/api/admin/alert` | Admin | `message` of 1–300 characters → 200 `{sent}`: one notification per account that can sign in, plus a public copy |
 | GET | `/api/notifications` | Signed in | 200 `{notifications, unread}`: own, newest first, max 50 |
 | POST | `/api/notifications/read` | Signed in | Mark all own notifications read → 200 `{unread:0}` |
+| GET | `/api/notifications/public` | Public | 200 `{alerts}`: the 20 newest staff alerts, for guests |
 | POST | `/api/reports/:code/still-broken` | Resident | Only on `fixed` reports → 200 `{report}`. The author or two residents can reopen it. |
 | GET | `/api/status` | Public | 200 `{totals, fixedLast30Days, avgDaysToFix, byNeighborhood, byCategory, topOpen}` |
+| GET | `/api/weather` | Public | 200 `{location, current:{temperature, feelsLike, humidity, precipitation, snowfall, windSpeed}, icyRisk}` from Open-Meteo, cached for 10 minutes. `icyRisk` is true at 1 °C or below with rain or snow. 502 if Open-Meteo fails. |
+| GET | `/api/community/follows` | Resident | 200 `{names}`: followed neighborhoods |
+| POST | `/api/community/follows` | Resident | `name` (one of the 35 neighborhoods), `follow` (boolean) → 200 `{names}` |
+| GET | `/api/community/ratings` | Admin | 200 `{ratings}`: residents' ratings of fixed reports |
+| GET | `/api/community/ratings/:code` | Resident | Author of a fixed report → 200 `{rating}` or `{rating:null}` |
+| POST | `/api/community/ratings/:code` | Resident | Author of a fixed report: `stars` 1–5, optional `comment` up to 500 characters → 200 `{rating}` |
+| GET | `/api/civic` | Public | 200 `{events, impact, places, today}`: volunteer events, their totals and accessible places |
+| POST | `/api/civic/events` | Admin | `title, meeting, day, lat, lng` → 201 `{id}` |
+| POST | `/api/civic/events/:id/join` | Resident | `join` (boolean) → 204. Closed events return 409. |
+| POST | `/api/civic/events/:id/finish` | Admin | `kg, trees, hours, sites, parks` as whole numbers → 204, on or after the event day |
+| POST | `/api/civic/places` | Admin | `name, kind` (Ramp, Lift, Accessible parking or Accessible toilet), `lat, lng` → 201 `{id}` |
+| POST | `/api/civic/places/:id` | Resident | `available` (boolean) → 204, replaces your own observation |
 | GET | `/uploads/<filename>` | Author or staff for pending photos, otherwise public | 200 image at the URL returned in `photo` or `afterPhoto` |
 
 - Categories are `roads`, `garbage`, `streetlights`, `accessibility` and `icy_roads`. Titles take 5–80 characters and descriptions 10–1000 after trimming. JSON coordinates must be numbers within latitude 43.82–43.88 and longitude 18.30–18.45. The nearest of 35 centers determines the neighborhood.
