@@ -70,6 +70,17 @@ Lighthouse 13.8, headless Chrome, scripted with Puppeteer.
 | Reflow at 320 px | 5 public pages at 100 % and 125 % text | No horizontal page scroll after one fix (below) |
 | Looks unchanged | Screenshots of 7 pages × 2 widths × 3 themes and 24 open-panel, focus and form-error states, compared pixel by pixel with the phase 17 build | Identical apart from anti-aliasing noise |
 
+## Check before the presentation
+
+Measured on 26 December 2026 with axe-core in headless Chrome, using the WCAG 2.0/2.1/2.2 A + AA
+and best-practice rules. This is the figure on the accessibility slide.
+
+- **Pages (11):** home, track (form and result), Community, Awareness, City status, sign in, register,
+  admin sign in, report form, account and the admin queue.
+- **Variants (2):** English, dark theme, 1280 px, and Bosnian, light theme, 390 px.
+- **Result:** 26 checks, **0 violations**. The track form and result were checked separately, and
+  Community was checked both signed out and signed in.
+
 ## Problems found and fixed during the audit
 
 1. **Language buttons** said "EN" / "BS" on screen but were named "English" / "Bosanski"

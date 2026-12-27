@@ -16,10 +16,10 @@ Use only these figures on slides, and say the year out loud.
 - **Use on slide:** why CityFix has an "accessibility" category and why the site itself is
   accessible (Lighthouse 100, axe 0 violations, text size and high contrast settings).
 
-## 2. Garbage: illegal dumps come back
+## 2. Garbage: new illegal dumps keep appearing
 
 - **Figure:** in four months more than 170 illegal dumps were removed in Sarajevo,
-  and 70 came back.
+  and 70 new ones appeared.
 - **Who said it:** Mladen Pandurević, the responsible minister ("resorni ministar") in Canton Sarajevo,
   quoted in the article.
 - **Date:** 7 September 2025.
