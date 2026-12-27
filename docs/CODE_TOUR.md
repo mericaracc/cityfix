@@ -201,5 +201,3 @@ Staff write one message of up to 300 characters. The server adds it to every inb
 | 2 | Stops 7–12, from uploads to client requests | Stops 19–22 |
 | 3 | Stops 13–18, from the map to themes | Stops 1–6 |
 | All | Stops 19–22, weather, Community, Awareness and alerts | Stops 7–12 |
-
-Finish with the [live demo](DEMO_SCRIPT.md).

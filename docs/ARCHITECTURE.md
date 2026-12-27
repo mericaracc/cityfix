@@ -62,7 +62,7 @@ The browser uses relative URLs such as `/api/reports`. [Vite](../frontend/vite.c
 
 - Tables are created with `CREATE TABLE IF NOT EXISTS`, as in the course. When the table structure changes, delete the `.db` file in `backend/data` and run `npm run seed`. A database from before 23 December 2026 stops the server with that message. CityFix uses no migrations and no transactions.
 - To display a list, [reportList](../backend/src/database/store.ts) groups up to 500 report IDs per batch. It loads history, support votes, reopening votes and impact data by table. A JavaScript Map associates each row with its report. Only public fields leave the API.
-- Development uses `cityfix.db`. The presentation uses `cityfix-demo.db`, a separate photo folder and a different cookie name because browser cookies share a host across ports. Start it with `npm run demo` and open [the demo](http://127.0.0.1:5182). The [presentation script](DEMO_SCRIPT.md) includes the expected counts.
+- Development uses `cityfix.db`. The presentation uses `cityfix-demo.db`, a separate photo folder and a different cookie name because browser cookies share a host across ports. Start it with `npm run demo` and open [the demo](http://127.0.0.1:5182).
 
 ## Debug one layer at a time
 

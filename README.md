@@ -2,7 +2,7 @@
 
 CityFix helps Sarajevo residents work toward a cleaner, safer and more accessible city. A resident can mark a broken ramp, overflowing bin, pothole or faulty streetlight on a map, add a photo and follow the repair with a tracking code. Neighbors can support the same report, staff can post updates, and everyone can see what has been fixed.
 
-[Live demo script](docs/DEMO_SCRIPT.md) · [Code tour](docs/CODE_TOUR.md) · [How CityFix works](docs/ARCHITECTURE.md)
+[Code tour](docs/CODE_TOUR.md) · [How CityFix works](docs/ARCHITECTURE.md)
 
 ## What you can do
 
@@ -69,7 +69,7 @@ See [How CityFix works](docs/ARCHITECTURE.md) for the request flow, folder guide
 
 Run `npm run demo` from the root. Wait for the API and Vite to start, then open [the presentation](http://127.0.0.1:5182/status). The first run creates `backend/data/cityfix-demo.db` and `backend/demo-uploads/`. The demo starts with 16 reports, including 5 fixed. Later runs keep rehearsal changes.
 
-For separate terminals use `npm run demo:backend` and `npm run demo:frontend`. Both environments bind to `127.0.0.1`. The presentation uses ports 4001 and 5182, a separate cookie and its own browser storage. Follow the [demo script](docs/DEMO_SCRIPT.md).
+For separate terminals use `npm run demo:backend` and `npm run demo:frontend`. Both environments bind to `127.0.0.1`. The presentation uses ports 4001 and 5182, a separate cookie and its own browser storage.
 
 ### Demo accounts
 
@@ -184,7 +184,7 @@ Paths below include the full prefix. **Public** means no sign-in is required. Pr
 
 ## Accessibility
 
-Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recent reports** reaches the text list. On the report form, **Neighborhood** places a pin without a mouse. Controls have visible focus, text labels and error announcements. Status labels accompany colors, and toggle buttons expose their pressed state. City status includes a screen-reader table for the category bars. Layouts adapt to smaller windows and zoom, and reduced-motion settings limit animation. Try the keyboard and 200% zoom exercise in the [demo script](docs/DEMO_SCRIPT.md).
+Use **Tab** to reveal **Skip to content**. On the home page, **Skip map to recent reports** reaches the text list. On the report form, **Neighborhood** places a pin without a mouse. Controls have visible focus, text labels and error announcements. Status labels accompany colors, and toggle buttons expose their pressed state. City status includes a screen-reader table for the category bars. Layouts adapt to smaller windows and zoom, and reduced-motion settings limit animation.
 
 See the [accessibility audit](docs/ACCESSIBILITY.md) for measured results and steps to repeat the checks.
 
@@ -205,7 +205,7 @@ The tree shows the main files. Each CSS Module sits beside the component or page
 cityfix/
 ├── package.json                  Root commands
 ├── README.md                     Setup and API reference
-├── docs/                         Code tour, architecture, demo and audits
+├── docs/                         Code tour, architecture and audits
 ├── backend/
 │   ├── package.json              Server commands and dependencies
 │   ├── .env.example              Optional local settings
